@@ -1,6 +1,9 @@
 import { nextTick, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import type { ExpenseRow, ExpenseStoredState } from "../lib/expense-tracker.ts";
-import type { ExpenseTrendPoint } from "../lib/expense-dashboard-view.ts";
+import type {
+  ExpenseDateRange,
+  ExpenseTrendPoint,
+} from "../lib/expense-dashboard-view.ts";
 import {
   createDefaultBudget,
   getExpenseMonthISO,
@@ -20,6 +23,15 @@ export type ExpenseDashboardSummary = {
   dailyTrend?: ExpenseTrendPoint[];
 };
 
+function isExpenseDate(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  return (
+    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) &&
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === day
+  );
+}
+
 export function useExpenseDashboard(signedIn: Ref<boolean>) {
   const currency = ref<"USD" | "KHR">("USD");
   const budget = ref(createDefaultBudget());
@@ -38,9 +50,10 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
   const hasAppliedFilter = ref(false);
   const loading = ref(false);
   const entryDate = ref(todayISO());
-  const searchedDate = ref<string | null>(null);
+  const searchedRange = ref<ExpenseDateRange | null>(null);
   const loadingEntries = ref(false);
   const entrySearchError = ref("");
+  const entryDeleteError = ref("");
   const editingSaving = ref(false);
   const editError = ref("");
   const loadingSummary = ref(false);
@@ -195,6 +208,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     )
       return;
     if (signedIn.value && !(await persist())) return;
+    if (loading.value || loadingEntries.value || editingSaving.value) return;
     const range = { from: dateFrom.value, to: dateTo.value };
     error.value = "";
     loading.value = true;
@@ -218,13 +232,9 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     }
   }
 
-  async function searchEntries(day = entryDate.value) {
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-      !Number.isFinite(Date.parse(`${day}T00:00:00Z`)) ||
-      new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
-    ) {
-      entrySearchError.value = "Choose a valid day to search.";
+  async function searchEntries(from = entryDate.value, to = from) {
+    if (!isExpenseDate(from) || !isExpenseDate(to) || from > to) {
+      entrySearchError.value = "products.expenses.invalid_history_dates";
       return false;
     }
     if (
@@ -236,23 +246,24 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
       return false;
     loadingEntries.value = true;
     entrySearchError.value = "";
+    entryDeleteError.value = "";
+    const range = { from, to };
     try {
       if (signedIn.value && !(await persist())) return false;
       if (signedIn.value) {
         const entries = await $fetch<ExpenseRow[]>("/api/expenses/entries", {
-          query: { from: day, to: day },
+          query: range,
         });
         if (disposed) return false;
         savedRows = entries.map((row) => ({ ...row }));
         rows.value = entries;
       }
-      searchedDate.value = day;
-      entryDate.value = day;
+      searchedRange.value = range;
+      if (from === to) entryDate.value = from;
       await nextTick();
       return true;
     } catch {
-      entrySearchError.value =
-        "Could not load entries for this day. Try searching again.";
+      entrySearchError.value = "products.expenses.history_load_failed";
       return false;
     } finally {
       loadingEntries.value = false;
@@ -260,22 +271,52 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     }
   }
 
-  async function updateEntry(draft: ExpenseRow) {
-    editError.value = "";
+  function isInEntryHistory(date: string) {
+    const range = searchedRange.value;
+    return range && date >= range.from && date <= range.to;
+  }
+
+  async function mutateEntry(
+    write: () => Promise<void>,
+    reportError: (conflict: boolean) => void,
+  ) {
     if (
-      !draft.id ||
       !ready.value ||
+      disposed ||
+      loading.value ||
       editingSaving.value ||
       loadingEntries.value
     )
       return false;
-    if (!(await persist())) {
-      editError.value = saveError.value;
-      return false;
+
+    // Reserve the list while flushing autosave, then publish the mutation for callers that need to wait.
+    editingSaving.value = true;
+    try {
+      if (!(await persist()) || disposed) return false;
+      editPromise = (async () => {
+        try {
+          await write();
+          await nextTick();
+          await refreshSummary();
+          return true;
+        } catch (caught) {
+          const status = caught as { statusCode?: number; status?: number } | null;
+          reportError((status?.statusCode ?? status?.status) === 409);
+          return false;
+        }
+      })();
+      return await editPromise;
+    } finally {
+      editPromise = null;
+      editingSaving.value = false;
     }
-    editPromise = (async () => {
-      editingSaving.value = true;
-      try {
+  }
+
+  async function updateEntry(draft: ExpenseRow) {
+    if (!draft.id) return false;
+    editError.value = "";
+    const updated = await mutateEntry(
+      async () => {
         let saved = { ...draft };
         if (signedIn.value) {
           const result = await $fetch<{ rows: ExpenseRow[] }>(
@@ -298,11 +339,11 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
           if (!resultRow) throw new Error("Missing saved entry");
           saved = resultRow;
         }
-        // The read-only list changes only after the server confirms the modal's explicit Save.
+        // Signed-in history only holds the queried period. Guest rows also feed the local summary.
         if (
           signedIn.value &&
-          searchedDate.value &&
-          saved.date !== searchedDate.value
+          searchedRange.value &&
+          !isInEntryHistory(saved.date)
         ) {
           savedRows = savedRows.filter((row) => row.id !== saved.id);
           rows.value = rows.value.filter((row) => row.id !== saved.id);
@@ -314,22 +355,41 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
             row.id === saved.id ? { ...saved } : row,
           );
         }
-        await nextTick();
-        await refreshSummary();
-        return true;
-      } catch (caught) {
-        const status = caught as { statusCode?: number; status?: number };
-        editError.value =
-          (status.statusCode ?? status.status) === 409
-            ? "This entry changed elsewhere. Close this dialog and search again to load the latest version."
-            : "Could not save this entry. Your changes are still in this dialog. Try again.";
-        return false;
-      } finally {
-        editingSaving.value = false;
-        editPromise = null;
-      }
-    })();
-    return await editPromise;
+      },
+      (conflict) => {
+        editError.value = conflict
+          ? "This entry changed elsewhere. Close this dialog and search again to load the latest version."
+          : "Could not save this entry. Your changes are still in this dialog. Try again.";
+      },
+    );
+    if (!updated && !editError.value) editError.value = saveError.value;
+    return updated;
+  }
+
+  async function deleteEntry(row: ExpenseRow) {
+    const { id, updatedAt } = row;
+    if (!id || !updatedAt || !signedIn.value) return false;
+    const isCurrent = rows.value.some(
+      (current) => current.id === id && current.updatedAt === updatedAt,
+    );
+    if (!isCurrent) return false;
+    entryDeleteError.value = "";
+    return await mutateEntry(
+      async () => {
+        await $fetch("/api/expenses/entries", {
+          method: "PATCH",
+          body: { upserts: [], deleted: [{ id, updatedAt }] },
+        });
+        // Update the saved snapshot first so autosave doesn't send the deletion a second time.
+        savedRows = savedRows.filter((current) => current.id !== id);
+        rows.value = rows.value.filter((current) => current.id !== id);
+      },
+      (conflict) => {
+        entryDeleteError.value = conflict
+          ? "products.expenses.delete_entry_conflict"
+          : "products.expenses.delete_entry_failed";
+      },
+    );
   }
 
   async function initialize(example?: ExpenseStoredState | null) {
@@ -393,7 +453,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     }
     // Floating quick entry already saved this row; mirroring it must never issue another write.
     if (
-      searchedDate.value === row.date &&
+      isInEntryHistory(row.date) &&
       row.id &&
       !rows.value.some((item) => item.id === row.id)
     ) {
@@ -421,9 +481,10 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     hasAppliedFilter,
     loading,
     entryDate,
-    searchedDate,
+    searchedRange,
     loadingEntries,
     entrySearchError,
+    entryDeleteError,
     editingSaving,
     editError,
     loadingSummary,
@@ -435,6 +496,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     applyFilter,
     searchEntries,
     updateEntry,
+    deleteEntry,
     initialize,
     appendRows,
     acceptSavedEntry,

@@ -87,7 +87,7 @@ test("day search results render read-only text with Edit buttons", async () => {
       },
     ],
     date: "2026-10-01",
-    searchedDate: "2026-10-01",
+    searchedRange: { from: "2026-10-01", to: "2026-10-01" },
     loading: false,
     busy: false,
     error: "",
@@ -141,7 +141,7 @@ test("day search results render total row with sum of daily entries", async () =
       },
     ],
     date: "2026-11-11",
-    searchedDate: "2026-11-11",
+    searchedRange: { from: "2026-11-11", to: "2026-11-11" },
     loading: false,
     busy: false,
     error: "",
@@ -161,7 +161,7 @@ test("saved entries show a loading state while the selected day is loading", asy
     currency: "USD",
     rows: [savedEntry],
     date: "2026-10-01",
-    searchedDate: null,
+    searchedRange: null,
     loading: true,
     busy: false,
     error: "",
@@ -171,6 +171,33 @@ test("saved entries show a loading state while the selected day is loading", asy
   const html = await renderToString(app);
   assert.match(html, /Loading entries…/);
   assert.doesNotMatch(html, /Lunch|Edit Food entry/);
+});
+
+test("period history groups dated entries newest first and renders a delete action per saved row", async () => {
+  const app = createSSRApp(History, {
+    currency: "USD",
+    rows: [
+      savedEntry,
+      { ...savedEntry, id: "newer", date: "2026-10-05", note: "Dinner" },
+      { ...savedEntry, id: "outside", date: "2026-09-30", note: "Outside period" },
+    ],
+    date: savedEntry.date,
+    searchedRange: { from: "2026-10-01", to: "2026-10-07" },
+    loading: false,
+    busy: false,
+    canDelete: true,
+    error: "",
+  });
+  app.component("ModernDateInput", () => h("span", "Date picker"));
+  app.component("MoneyAmount", () => h("span"));
+  const html = await renderToString(app);
+  assert.match(html, /Last 7 days/);
+  assert.match(html, /This month/);
+  assert.match(html, /2026-10-01 – 2026-10-07 · 2/);
+  assert.match(html, /<time datetime="2026-10-05">2026-10-05<\/time>[\s\S]*Dinner[\s\S]*<time datetime="2026-10-01">2026-10-01<\/time>[\s\S]*Lunch/);
+  assert.match(html, /Delete Food entry for 2026-10-05/);
+  assert.match(html, /Delete Food entry for 2026-10-01/);
+  assert.doesNotMatch(html, /Outside period/);
 });
 
 function mountForm(initialRow: typeof savedEntry, submit: (row: any) => void) {

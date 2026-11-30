@@ -333,12 +333,15 @@
             :rows="rows"
             :currency="currency"
             :income-visible="incomeVisible"
-            :searched-date="searchedDate"
+            :searched-range="searchedRange"
             :loading="loadingEntries || !ready"
             :busy="entryBusy"
-            :error="localizeToolError(entrySearchError, isKhmer)"
+            :can-delete="signedIn"
+            :error="entryHistoryError"
             @search="searchEntries()"
+            @search-period="searchHistoryPeriod"
             @edit="openEditor"
+            @delete="deleteSavedEntry"
             @toggle-income="incomeVisible = !incomeVisible"
           />
         </template>
@@ -354,19 +357,22 @@
           class="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5"
         />
       </div>
-      <!-- A failed summary request must not hide successfully loaded daily entries. -->
+      <!-- A failed summary request must not hide successfully loaded entries. -->
       <ExpenseEntryHistory
         v-else
         v-model:date="entryDate"
         :rows="rows"
         :currency="currency"
         :income-visible="incomeVisible"
-        :searched-date="searchedDate"
+        :searched-range="searchedRange"
         :loading="loadingEntries"
         :busy="entryBusy"
-        :error="localizeToolError(entrySearchError, isKhmer)"
+        :can-delete="signedIn"
+        :error="entryHistoryError"
         @search="searchEntries()"
+        @search-period="searchHistoryPeriod"
         @edit="openEditor"
+        @delete="deleteSavedEntry"
         @toggle-income="incomeVisible = !incomeVisible"
       />
     </section>
@@ -483,9 +489,10 @@ const {
   dateTo,
   activeRange,
   entryDate,
-  searchedDate,
+  searchedRange,
   loadingEntries,
   entrySearchError,
+  entryDeleteError,
   editingSaving,
   editError,
   loading,
@@ -498,6 +505,7 @@ const {
   applyFilter,
   searchEntries,
   updateEntry,
+  deleteEntry,
   initialize,
   appendRows,
   acceptSavedEntry,
@@ -505,6 +513,10 @@ const {
 const editingEntry = ref<ExpenseRow | null>(null);
 const incomeVisible = ref(false);
 const netBalanceVisible = ref(false);
+const entryHistoryError = computed(() => {
+  const message = entrySearchError.value || entryDeleteError.value;
+  return message ? t(message) : "";
+});
 // Revealing one period must not automatically reveal another period or currency.
 watch(
   [() => activeRange.value.from, () => activeRange.value.to, currency],
@@ -513,6 +525,9 @@ watch(
     netBalanceVisible.value = false;
   },
 );
+watch(searchedRange, () => {
+  incomeVisible.value = false;
+});
 const entryBusy = computed(
   () =>
     !ready.value ||
@@ -700,6 +715,11 @@ async function retrySave() {
   await persist();
 }
 
+async function searchHistoryPeriod(preset: "week" | "month") {
+  const { from, to } = getExpensePresetRange(preset);
+  await searchEntries(from, to);
+}
+
 function storeGuestDraft() {
   sessionStorage.setItem(
     "chlatwork-expense-login-draft",
@@ -728,6 +748,13 @@ async function saveEditedEntry(row: ExpenseRow) {
   if (!(await updateEntry(row))) return;
   editingEntry.value = null;
   if (signedIn.value) showSavedNotice();
+}
+
+async function deleteSavedEntry(row: ExpenseRow) {
+  if (!signedIn.value || entryBusy.value || !row.updatedAt) return;
+  const prompt = t("products.expenses.confirm_delete_entry", { date: row.date });
+  if (!window.confirm(prompt)) return;
+  await deleteEntry(row);
 }
 
 function handleFloatingQuickExpense(event: Event) {

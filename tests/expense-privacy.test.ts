@@ -94,7 +94,7 @@ const rows = [
 const historyProps = {
   currency: "USD",
   date: "2026-10-01",
-  searchedDate: "2026-10-01",
+  searchedRange: { from: "2026-10-01", to: "2026-10-01" },
   rows,
   loading: false,
   busy: false,

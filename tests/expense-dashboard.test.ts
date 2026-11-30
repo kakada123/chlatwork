@@ -76,7 +76,7 @@ test("opening the dashboard displays the selected day without fetching full hist
     ]);
     assert.equal(dashboard.hasAppliedFilter.value, false);
     assert.equal(dashboard.rows.value[0].id, entry.id);
-    assert.equal(dashboard.searchedDate.value, "2026-10-01");
+    assert.deepEqual(dashboard.searchedRange.value, { from: "2026-10-01", to: "2026-10-01" });
     assert.equal(dashboard.summary.value?.totalSpent, 5);
   } finally {
     unmount();
@@ -222,7 +222,7 @@ test("searching a specific day requests only that day and keeps the dashboard ra
     reads.length = 0;
     await dashboard.searchEntries("2026-10-01");
     assert.deepEqual(reads, [{ from: "2026-10-01", to: "2026-10-01" }]);
-    assert.equal(dashboard.searchedDate.value, "2026-10-01");
+    assert.deepEqual(dashboard.searchedRange.value, { from: "2026-10-01", to: "2026-10-01" });
     assert.deepEqual(dashboard.activeRange.value, range);
     assert.equal(dashboard.rows.value[0].id, entry.id);
   } finally {
@@ -279,6 +279,121 @@ test("a failed modal save leaves the read-only entry unchanged", async () => {
     );
     assert.equal(dashboard.rows.value[0].amount, "5");
     assert.match(dashboard.editError.value, /changed elsewhere/);
+  } finally {
+    unmount();
+  }
+});
+
+test("period history loads only the requested dates and accepts quick entries in that range", async () => {
+  const reads: unknown[] = [];
+  const { dashboard, unmount } = mountDashboard(async (path, options) => {
+    assert.equal(options?.method, undefined);
+    if (path.endsWith("entries")) {
+      reads.push(options.query);
+      return [{ ...entry }];
+    }
+    if (path.endsWith("summary")) return totals;
+    return { currency: "USD", rows: [] };
+  });
+  try {
+    await dashboard.initialize();
+    const activeRange = { ...dashboard.activeRange.value };
+    const entryDate = dashboard.entryDate.value;
+    const range = { from: "2026-10-01", to: "2026-10-07" };
+    reads.length = 0;
+    assert.equal(await dashboard.searchEntries(range.from, range.to), true);
+    assert.deepEqual(reads, [range]);
+    assert.deepEqual(dashboard.searchedRange.value, range);
+    assert.deepEqual(dashboard.activeRange.value, activeRange);
+    assert.equal(dashboard.entryDate.value, entryDate);
+
+    dashboard.acceptSavedEntry({ ...entry, id: "inside", date: "2026-10-07" });
+    dashboard.acceptSavedEntry({ ...entry, id: "outside", date: "2026-10-08" });
+    assert.deepEqual(dashboard.rows.value.map((row) => row.id), [entry.id, "inside"]);
+    assert.equal(await dashboard.searchEntries(range.to, range.from), false);
+    assert.deepEqual(reads, [range]);
+  } finally {
+    unmount();
+  }
+});
+
+test("editing a date keeps the row in history until it moves outside the selected period", async () => {
+  const { dashboard, unmount } = mountDashboard(async (path, options) => {
+    if (options?.method) {
+      return { rows: [{ ...options.body.upserts[0], updatedAt: "2026-10-21T00:00:00.000Z" }] };
+    }
+    if (path.endsWith("entries")) return [{ ...entry }];
+    if (path.endsWith("summary")) return totals;
+    return { currency: "USD", rows: [] };
+  });
+  try {
+    await dashboard.initialize();
+    await dashboard.searchEntries("2026-10-01", "2026-10-31");
+    assert.equal(await dashboard.updateEntry({ ...entry, date: "2026-10-31" }), true);
+    assert.equal(dashboard.rows.value[0].date, "2026-10-31");
+    assert.equal(await dashboard.updateEntry({ ...dashboard.rows.value[0], date: "2026-11-01" }), true);
+    assert.deepEqual(dashboard.rows.value, []);
+  } finally {
+    unmount();
+  }
+});
+
+test("deletion sends the saved version and refreshes totals only after success", async () => {
+  const writes: unknown[] = [];
+  let summaryReads = 0;
+  let completeDelete!: () => void;
+  const pendingDelete = new Promise<void>((resolve) => { completeDelete = resolve; });
+  const { dashboard, unmount } = mountDashboard(async (path, options) => {
+    if (options?.method === "PATCH") {
+      writes.push(options.body);
+      await pendingDelete;
+      return { rows: [] };
+    }
+    if (path.endsWith("entries")) return [{ ...entry }];
+    if (path.endsWith("summary")) {
+      summaryReads++;
+      return writes.length ? { ...totals, totalSpent: 0 } : totals;
+    }
+    return { currency: "USD", rows: [] };
+  });
+  try {
+    await dashboard.initialize();
+    await dashboard.searchEntries(entry.date);
+    const previousReads = summaryReads;
+    const deleting = dashboard.deleteEntry(dashboard.rows.value[0]);
+    await nextTick();
+    assert.equal(dashboard.rows.value.length, 1);
+    assert.equal(await dashboard.searchEntries("2026-10-02"), false);
+    assert.equal(await dashboard.deleteEntry(dashboard.rows.value[0]), false);
+    assert.equal(summaryReads, previousReads);
+    completeDelete();
+    assert.equal(await deleting, true);
+    assert.deepEqual(writes, [
+      { upserts: [], deleted: [{ id: entry.id, updatedAt: entry.updatedAt }] },
+    ]);
+    assert.deepEqual(dashboard.rows.value, []);
+    assert.equal(dashboard.summary.value?.totalSpent, 0);
+    await dashboard.persist();
+    assert.equal(writes.length, 1);
+  } finally {
+    completeDelete();
+    unmount();
+  }
+});
+
+test("a stale delete keeps the row and prompts the user to refresh the list", async () => {
+  const { dashboard, unmount } = mountDashboard(async (path, options) => {
+    if (options?.method === "PATCH") throw { statusCode: 409 };
+    if (path.endsWith("entries")) return [{ ...entry }];
+    if (path.endsWith("summary")) return totals;
+    return { currency: "USD", rows: [] };
+  });
+  try {
+    await dashboard.initialize();
+    await dashboard.searchEntries(entry.date);
+    assert.equal(await dashboard.deleteEntry(dashboard.rows.value[0]), false);
+    assert.deepEqual(dashboard.rows.value, [entry]);
+    assert.equal(dashboard.entryDeleteError.value, "products.expenses.delete_entry_conflict");
   } finally {
     unmount();
   }

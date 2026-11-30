@@ -3,13 +3,14 @@ import { moneyCentsToNumber, moneyNumberToCents } from "./money.ts";
 
 export type ExpensePeriodPreset =
   "today" | "week" | "month" | "last-month" | "year";
+export type ExpenseDateRange = { from: string; to: string };
 export type ExpenseTrendMode = "daily" | "weekly" | "monthly";
 export type ExpenseTrendPoint = { date: string; spent: number; income: number };
 
 export function getExpensePresetRange(
   preset: ExpensePeriodPreset,
   now = new Date(),
-) {
+): ExpenseDateRange {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let end = new Date(start);
   if (preset === "week") start.setDate(start.getDate() - 6);
