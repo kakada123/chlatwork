@@ -1,4 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap');
+@font-face {
+  font-family: "Google Sans";
+  src: url("~/assets/fonts/GoogleSans[GRAD,opsz,wght].ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Google Sans";
+  src: url("~/assets/fonts/GoogleSans-Italic[GRAD,opsz,wght].ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -16,7 +30,19 @@
 /* Restrict local faces to Khmer glyphs on mixed-language English pages. */
 @font-face {
   font-family: "Khmer Google Sans";
-  src: local("Google Sans");
+  src: url("~/assets/fonts/GoogleSans[GRAD,opsz,wght].ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF;
+}
+
+@font-face {
+  font-family: "Khmer Google Sans";
+  src: url("~/assets/fonts/GoogleSans-Italic[GRAD,opsz,wght].ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
   unicode-range: U+1780-17FF, U+19E0-19FF;
 }
 @font-face {

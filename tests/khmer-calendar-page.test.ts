@@ -303,7 +303,7 @@ test("calendar renders real Khmer controls, lunar details and source links", asy
   assert.match(html, /ប្រតិទិនខ្មែរ/);
   assert.match(html, /ថ្ងៃនេះ/);
   assert.match(html, /ព\.ស\./);
-  assert.match(html, /lang="km"/);
+  assert.match(html, /<main[^>]*class="[^"]*\bfont-khmer\b[^"]*"[^>]*lang="km"/);
   assert.match(html, /Asia\/Phnom_Penh/);
   assert.match(html, /aria-pressed="true"/);
   assert.match(html, /<caption/);
@@ -455,14 +455,14 @@ test("roster mode SSR renders successfully with ?mode=roster and hides khae khme
   assert.ok(html.includes("PRD"), "Should render PRD in legend or summary");
   assert.ok(html.includes("PHL"), "Should render PHL in legend or summary");
   assert.ok(html.includes("AL"), "Should render AL in legend or summary");
-  assert.ok(!html.includes('class="lunar-date"'), "Should not render lunar-date in roster mode grid");
+  assert.doesNotMatch(html, /class="[^"]*\blunar-date\b/, "Roster mode hides lunar dates");
 
   // Default mode should render lunar-date
   const defaultApp = vue.createSSRApp(loadPage(true));
   defaultApp.component("NuxtLink", { template: "<a><slot /></a>" });
   defaultApp.component("ModernSelect", ModernSelect);
   const defaultHtml = await renderToString(defaultApp);
-  assert.ok(defaultHtml.includes('class="lunar-date"'), "Default calendar mode must preserve lunar-date");
+  assert.match(defaultHtml, /class="lunar-date font-khmer" lang="km"/);
 });
 
  test("calendar product content follows the shared header language and honors explicit language links", async () => {

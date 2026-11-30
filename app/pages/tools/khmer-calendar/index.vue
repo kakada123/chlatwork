@@ -467,7 +467,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main ref="calendarRoot" class="khmer-calendar" :class="{ 'is-roster': calendarMode === 'roster', 'has-product-header': Boolean(calendarProduct) }" :lang="(khmer ? 'km' : 'en')">
+  <main
+    ref="calendarRoot"
+    class="khmer-calendar"
+    :class="{
+      'font-khmer': khmer,
+      'is-roster': calendarMode === 'roster',
+      'has-product-header': Boolean(calendarProduct),
+    }"
+    :lang="khmer ? 'km' : 'en'"
+  >
     <header class="calendar-header">
       <div class="brand-row">
         <NuxtLink v-if="!calendarProduct" to="/tools" class="back-link"
@@ -596,7 +605,7 @@ onBeforeUnmount(() => {
           <div class="month-toolbar">
             <div class="month-heading">
               <h2 aria-live="polite">{{ monthTitle }}</h2>
-              <p v-if="calendarMode !== 'roster'" lang="km">{{ lunarMonths }}</p>
+              <p v-if="calendarMode !== 'roster'" class="font-khmer" lang="km">{{ lunarMonths }}</p>
               <p v-else class="assignment-coverage" :class="{ 'is-incomplete': roster.summary.value.unassignedDays > 0 }" role="status" aria-live="polite">
                 {{ khmer ? "បានកំណត់" : "Assigned" }}
                 <strong>{{ digits(roster.summary.value.totalDays - roster.summary.value.unassignedDays) }} / {{ digits(roster.summary.value.totalDays) }}</strong>
@@ -771,7 +780,7 @@ onBeforeUnmount(() => {
                         class="today-dot"
                         aria-hidden="true"
                     /></span>
-                    <span v-if="calendarMode !== 'roster'" class="lunar-date" lang="km"
+                    <span v-if="calendarMode !== 'roster'" class="lunar-date font-khmer" lang="km"
                       >{{ lunarLabel(day)
                       }}<span class="lunar-month">
                         {{ day.lunar.monthName }}</span
@@ -955,7 +964,7 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
               />
             </div>
-            <div class="selected-lunar" lang="km">
+            <div class="selected-lunar font-khmer" lang="km">
               <p>
                 {{ lunarText("tools.khmerCalendar.lunarSelected", { weekday: KHMER_WEEKDAYS[detail.weekday], lunar: lunarLabel(detail), month: detail.lunar.monthName }) }}
               </p>
@@ -977,11 +986,11 @@ onBeforeUnmount(() => {
                 </div>
                 <div>
                   <dt>{{ t("tools.khmerCalendar.animalYear") }}</dt>
-                  <dd lang="km">{{ detail.lunar.animalYearName }}</dd>
+                  <dd class="font-khmer" lang="km">{{ detail.lunar.animalYearName }}</dd>
                 </div>
                 <div>
                   <dt>{{ t("tools.khmerCalendar.sakCycle") }}</dt>
-                  <dd lang="km">{{ detail.lunar.sakName }}</dd>
+                  <dd class="font-khmer" lang="km">{{ detail.lunar.sakName }}</dd>
                 </div>
               </dl>
             </details>
@@ -2385,7 +2394,6 @@ summary:focus-visible {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 246, 233, 0.25);
-  font-family: var(--content-khmer-font), "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 .edit-roster-btn {
   display: inline-flex;

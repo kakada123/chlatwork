@@ -86,7 +86,7 @@ useHead(() => ({
 </script>
 
 <template>
-  <main class="calendar-detail" :lang="(khmer ? 'km' : 'en')">
+  <main class="calendar-detail" :class="{ 'font-khmer': khmer }" :lang="khmer ? 'km' : 'en'">
     <div class="detail-shell">
       <header class="detail-header">
         <NuxtLink :to="calendarMonthPath(day.date, khmer)" class="back-link"
@@ -137,10 +137,10 @@ useHead(() => ({
           <p class="date-month">{{ month }} {{ digits(day.date.year) }}</p>
           <div class="lunar-block">
             <h2>{{ t("tools.khmerCalendar.khmerLunarDate") }}</h2>
-            <p lang="km">
+            <p class="font-khmer" lang="km">
               {{ lunarText("tools.khmerCalendar.lunarMonth", { lunar: toKhmerDigits(day.lunar.day) + day.lunar.moonPhaseName, month: day.lunar.monthName }) }}
             </p>
-            <p lang="km">
+            <p class="font-khmer" lang="km">
               {{ lunarText("tools.khmerCalendar.lunarYear", { animalYear: day.lunar.animalYearName, sakName: day.lunar.sakName, beYear: toKhmerDigits(day.lunar.beYear) }) }}
             </p>
           </div>

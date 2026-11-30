@@ -126,6 +126,8 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
     v-if="productInfo"
     data-product-header
     class="product-header sticky top-0 z-50 shrink-0 border-b border-slate-200 bg-white/95 text-slate-950 backdrop-blur dark:border-white/10 dark:bg-neutral-950/95 dark:text-white"
+    :class="{ 'font-khmer': product === 'calendar' && isKhmer }"
+    :lang="product === 'calendar' ? (isKhmer ? 'km' : 'en') : undefined"
   >
     <div
       class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:px-6"

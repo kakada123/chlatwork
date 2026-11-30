@@ -42,6 +42,7 @@ test("a shared date renders lunar details, every overlapping event, and its own 
   assert.match(html, /International Labour Day/);
   assert.match(html, /Visak Bochea/);
   assert.match(html, /Khmer lunar date/);
+  assert.match(html, /<p class="font-khmer" lang="km">/);
   assert.match(html, /Back to calendar/);
   assert.match(
     html,
@@ -74,7 +75,7 @@ test("a specific holiday leads the page and social preview without losing the da
 
 test("default links render Khmer and unverified years retain the coverage warning", async () => {
   const { html } = await renderDetail("2028-01-01");
-  assert.match(html, /lang="km"/);
+  assert.match(html, /<main[^>]*class="[^"]*\bfont-khmer\b[^"]*"[^>]*lang="km"/);
   assert.match(html, /២០២៨/);
   assert.match(html, /មិនទាន់មានបញ្ជីថ្ងៃឈប់សម្រាកផ្លូវការ/);
 });
