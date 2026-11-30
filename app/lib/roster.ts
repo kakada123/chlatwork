@@ -224,7 +224,7 @@ export function computeMonthlyRosterSummary(
     }
 
     if (entry.leaveCode) {
-      if (entry.leaveCode === "PRD" && entry.status !== "CANCELLED") {
+      if (entry.leaveCode === "PRD") {
         prdUsed++;
       } else if (entry.leaveCode === "H1" || entry.leaveCode === "H2") {
         halfDaysCount++;
@@ -234,7 +234,7 @@ export function computeMonthlyRosterSummary(
     // Working day count
     if (entry.leaveCode === "H1" || entry.leaveCode === "H2") {
       workingDays++;
-    } else if (entry.shiftCode && entry.status !== "CANCELLED") {
+    } else if (entry.shiftCode) {
       const shift = shiftsByCode.get(entry.shiftCode);
       if (shift && shift.isActive) {
         if (!entry.leaveCode) {

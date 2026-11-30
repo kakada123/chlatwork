@@ -136,6 +136,12 @@ const monthCells = computed(() => {
   return cells;
 });
 
+const monthWeeks = computed(() =>
+  Array.from({ length: monthCells.value.length / 7 }, (_, week) =>
+    monthCells.value.slice(week * 7, week * 7 + 7),
+  ),
+);
+
 const weekdays = computed(() => {
   return props.khmer
     ? ["ចន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍", "អាទិត្យ"]
@@ -533,47 +539,50 @@ async function copyImageToClipboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        <tr v-for="rowIdx in Math.ceil(monthCells.length / 7)" :key="rowIdx">
+                        <tr v-for="(week, weekIndex) in monthWeeks" :key="weekIndex">
                           <td
-                            v-for="colIdx in 7"
-                            :key="colIdx"
-                            :style="{ backgroundColor: getRosterDayColors(monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry)?.light, '--roster-code-ink': getRosterDayColors(monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry)?.text }"
+                            v-for="cell in week"
+                            :key="cell.dateKey"
+                            :style="{
+                              backgroundColor: getRosterDayColors(cell.entry)?.light,
+                              '--roster-code-ink': getRosterDayColors(cell.entry)?.text,
+                            }"
                             class="border border-slate-200 p-2 align-top h-20"
                             :class="{
-                              'bg-slate-50/50': !monthCells[(rowIdx - 1) * 7 + (colIdx - 1)]?.dayNumber,
-                              'bg-red-50/20': colIdx === 7,
+                              'bg-slate-50/50': cell.dayNumber === null,
+                              'bg-red-50/20': cell.weekday === 0,
                             }"
                           >
-                            <template v-if="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)]?.dayNumber">
+                            <template v-if="cell.dayNumber !== null">
                               <div class="flex items-center justify-between">
-                                <span class="font-bold text-slate-900" :class="colIdx === 7 ? 'text-red-600' : ''">
-                                  {{ d(monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].dayNumber!) }}
+                                <span class="font-bold text-slate-900" :class="{ 'text-red-600': cell.weekday === 0 }">
+                                  {{ d(cell.dayNumber) }}
                                 </span>
                               </div>
 
                               <!-- Roster Entry Badge -->
-                              <div v-if="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry" class="mt-1 flex flex-col items-start gap-1">
+                              <div v-if="cell.entry" class="mt-1 flex flex-col items-start gap-1">
                                 <!-- Leave -->
                                 <RosterEntryBadge
-                                  v-if="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry?.leaveCode"
-                                  :code="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry!.leaveCode!"
-                                  :leave-code="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry!.leaveCode"
+                                  v-if="cell.entry.leaveCode"
+                                  :code="cell.entry.leaveCode"
+                                  :leave-code="cell.entry.leaveCode"
                                   :show-description="false"
                                 />
 
                                 <!-- Shift -->
                                 <RosterEntryBadge
-                                  v-if="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry?.shiftCode"
-                                  :code="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry!.shiftCode!"
-                                  :shift="shiftsByCode.get(monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry!.shiftCode!)"
+                                  v-if="cell.entry.shiftCode"
+                                  :code="cell.entry.shiftCode"
+                                  :shift="shiftsByCode.get(cell.entry.shiftCode)"
                                 />
 
                                 <!-- Note snippet -->
                                 <div
-                                  v-if="monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry?.note"
+                                  v-if="cell.entry.note"
                                   class="mt-0.5 break-words text-[9px] text-slate-500"
-                                  >
-                                  {{ monthCells[(rowIdx - 1) * 7 + (colIdx - 1)].entry?.note }}
+                                >
+                                  {{ cell.entry.note }}
                                 </div>
                               </div>
                             </template>
