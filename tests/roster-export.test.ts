@@ -9,7 +9,9 @@ import ts from "../api/node_modules/typescript/lib/typescript.js";
 import { toKhmerDigits } from "../app/lib/khmer-calendar.ts";
 import { renderToString } from "vue/server-renderer";
 import {
+  balanceBucketForLeave,
   getRosterDayColors,
+  leaveHalfDayCost,
   computeMonthlyRosterSummary,
   DEFAULT_PREFERENCES,
   DEFAULT_SHIFTS,
@@ -19,6 +21,7 @@ function loadExport(
   capture: (...args: any[]) => Promise<string>,
   pdf?: any,
   render = false,
+  props: Record<string, unknown> = {},
 ) {
   const filename = new URL(
     "../app/components/roster/RosterExportModal.vue",
@@ -41,7 +44,7 @@ function loadExport(
     "html-to-image": { toPng: capture },
     jspdf: { __esModule: true, default: pdf },
     "~/lib/khmer-calendar": { toKhmerDigits },
-    "~/lib/roster": { getRosterDayColors },
+    "~/lib/roster": { balanceBucketForLeave, getRosterDayColors, leaveHalfDayCost },
     "~/components/roster/RosterEntryBadge.vue": { __esModule: true, default: loadCalendarComponent("app/components/roster/RosterEntryBadge.vue") },
   };
   const module = { exports: {} as any };
@@ -57,7 +60,7 @@ function loadExport(
   );
   if (render) return module.exports.default;
   return module.exports.default.setup(
-    { year: 2026, month: 11, days: [], khmer: false },
+    { year: 2026, month: 11, days: [], khmer: false, ...props },
     { expose() {}, emit() {} },
   );
 }
@@ -148,12 +151,29 @@ test("shared export card omits remaining PHL and AL balances in both languages",
       context,
     );
     const html = context.teleports.body;
+    assert.match(html, /aria-pressed="true"[^>]*>\s*(Calendar|ប្រតិទិន)/);
+    assert.match(html, /aria-pressed="false"[^>]*>\s*(Legacy|បែបចាស់)/);
     assert.ok(!html.includes(khmer ? toKhmerDigits(8675309) : "8675309"));
     assert.ok(!html.includes(khmer ? toKhmerDigits(1234567) : "1234567"));
     assert.ok(html.includes(khmer ? "បានប្រើ" : "Used"));
     assert.ok(html.includes("PHL"));
     assert.ok(html.includes("AL"));
   }
+});
+
+test("legacy roster totals count only the selected month's scheduled leave", () => {
+  const component = loadExport(async () => "", undefined, false, {
+    days: [
+      { entryDate: "2026-10-31", leaveCode: "PHL", status: "CONFIRMED" },
+      { entryDate: "2026-11-01", leaveCode: "PRD", status: "DRAFT" },
+      { entryDate: "2026-11-02", leaveCode: "PHL", status: "REQUESTED" },
+      { entryDate: "2026-11-03", leaveCode: "AL", status: "CONFIRMED" },
+      { entryDate: "2026-11-04", leaveCode: "H1", status: "DRAFT" },
+      { entryDate: "2026-11-05", leaveCode: "PRD", status: "CANCELLED" },
+    ],
+  });
+
+  assert.deepEqual(component.legacyLeaveTotals.value, { PRD: 1, PHL: 1, AL: 1.5 });
 });
 
 test("export keeps full-day colors with plain codes and times instead of icon badges", async () => {
