@@ -75,6 +75,7 @@ test("all page routes inherit the app shell unless they are responsive immersive
     "app/pages/love-probation.vue",
     "app/pages/m/[slug].vue",
     "app/pages/most-annoying.vue",
+    "app/pages/our-story.vue",
     "app/pages/tools/khmer-calendar/date/[date].vue",
     "app/pages/tools/khmer-calendar/index.vue",
     "app/pages/u/[slug].vue",
@@ -88,6 +89,8 @@ test("all page routes inherit the app shell unless they are responsive immersive
   const invitation = readFileSync("app/pages/i/[token].vue", "utf8");
   const publicMoment = readFileSync("app/pages/m/[slug].vue", "utf8");
   const loveExperience = readFileSync("app/pages/love-probation.vue", "utf8");
+  const story = readFileSync("app/pages/our-story.vue", "utf8");
+  const storyStyles = readFileSync("app/assets/css/our-story.css", "utf8");
 
   assert.match(invitation, /width:\s*min\(100%,\s*680px\)/);
   assert.match(invitation, /min-height:\s*100vh/);
@@ -95,6 +98,9 @@ test("all page routes inherit the app shell unless they are responsive immersive
   assert.match(publicMoment, /font-size:\s*clamp\(/);
   assert.match(loveExperience, /@media \(max-width:\s*560px\)/);
   assert.match(loveExperience, /\.love-page \{\s*padding:\s*28px 14px 24px;/);
+  assert.match(story, /blankCanvas:\s*true/);
+  assert.match(storyStyles, /height:\s*100dvh/);
+  assert.match(storyStyles, /scroll-snap-type:\s*y mandatory/);
 });
 
 test("global mobile safeguards contain route content and keep overlays above navigation", () => {

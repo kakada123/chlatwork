@@ -123,6 +123,7 @@ export default defineNuxtConfig({
     port: 3001,
   },
   runtimeConfig: {
+    ourStoryInviteToken: "",
     authApiBaseUrl: nodeEnv.NUXT_AUTH_API_BASE_URL || "",
     appOrigin: nodeEnv.NUXT_APP_ORIGIN || "",
     telegramBotUsername: nodeEnv.NUXT_TELEGRAM_BOT_USERNAME || "",

@@ -1,4 +1,4 @@
-import { isPrepPublicPath } from "~/lib/prephub-sharing";
+import { isPrivateLinkPath } from "~/lib/prephub-sharing";
 import { nextTick } from "vue";
 import {
   GOOGLE_CONSENT_UPDATE_EVENT,
@@ -18,7 +18,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const privacyFlags = window as unknown as Record<string, unknown>;
   const disableKey = "ga-disable-" + measurementId;
   const protectShare = (path: string) => {
-    if (isPrepPublicPath(path)) privacyFlags[disableKey] = true;
+    if (isPrivateLinkPath(path)) privacyFlags[disableKey] = true;
   };
   protectShare(window.location.pathname);
   // Block before History API updates, including automatic events from enhanced measurement.
@@ -32,7 +32,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       window.location.hostname !== productionHostname ||
       privacyFlags[disableKey] === true ||
       !window.gtag ||
-      isPrepPublicPath(fullPath) ||
+      isPrivateLinkPath(fullPath) ||
       fullPath === lastTrackedPath
     ) {
       return;
