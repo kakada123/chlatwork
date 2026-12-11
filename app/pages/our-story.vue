@@ -1,6 +1,21 @@
 <script setup lang="ts">
-import { ArrowDown, AudioLines, Heart, VolumeX } from "lucide-vue-next";
+import {
+  ArrowDown,
+  AudioLines,
+  ChevronDown,
+  Heart,
+  VolumeX,
+} from "lucide-vue-next";
+import StoryParticles from "~/components/our-story/StoryParticles.vue";
 import StorySky from "~/components/our-story/StorySky.vue";
+import StorySticker from "~/components/our-story/StorySticker.vue";
+import StoryText from "~/components/our-story/StoryText.vue";
+import {
+  provideStoryMotion,
+  vStoryMagnetic,
+  type StoryBurstOptions,
+  type StoryParticleKind,
+} from "~/composables/useStoryMotion";
 import {
   STORY_CHAPTERS,
   STORY_DATE_LABEL,
@@ -40,16 +55,23 @@ const StoryChapter = defineAsyncComponent(
 const stage = useTemplateRef<HTMLElement>("stage");
 const audio = useTemplateRef<HTMLAudioElement>("soundtrack");
 const introButton = useTemplateRef<HTMLButtonElement>("intro-button");
+const envelope = useTemplateRef<HTMLElement>("envelope");
+const glow = useTemplateRef<HTMLElement>("glow");
+const particles =
+  useTemplateRef<InstanceType<typeof StoryParticles>>("particles");
 const content = shallowRef<StoryContent>();
 const loading = ref(true);
 const inviteError = ref(false);
 const opened = ref(false);
+const opening = ref(false);
 const musicPlaying = ref(false);
 const reading = ref(false);
 const active = ref(0);
 const visited = ref(new Set([0]));
 const collected = ref(new Set<number>());
 const reduced = ref(false);
+const fine = ref(false);
+const idle = ref(false);
 const pointer = reactive({ x: 0, y: 0 });
 const progress = computed(() => (active.value + 1) / STORY_CHAPTERS.length);
 const chapterNumber = computed(() => String(active.value + 1).padStart(2, "0"));
@@ -59,6 +81,10 @@ const introPhoto = computed(() =>
 let observer: IntersectionObserver | undefined;
 let stageResize: ResizeObserver | undefined;
 let motion: MediaQueryList | undefined;
+let finePointer: MediaQueryList | undefined;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+let lastActivity = 0;
+const timers = new Set<ReturnType<typeof setTimeout>>();
 let pointerFrame = 0;
 let disposed = false;
 let resumeSoundtrack = false;
@@ -66,6 +92,59 @@ const request = new AbortController();
 
 function updateMotion() {
   reduced.value = motion?.matches ?? false;
+  fine.value = finePointer?.matches ?? false;
+}
+
+function later(callback: () => void, delay: number) {
+  const timer = setTimeout(() => {
+    timers.delete(timer);
+    if (!disposed) callback();
+  }, delay);
+  timers.add(timer);
+}
+
+function burst(
+  x: number,
+  y: number,
+  kind?: StoryParticleKind,
+  count?: number,
+  options?: StoryBurstOptions,
+) {
+  particles.value?.burst(x, y, kind, count, options);
+}
+
+provideStoryMotion({ reduced, fine, idle, burst });
+
+// After a quiet moment, gentle hints invite the visitor to keep exploring.
+function scheduleIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => (idle.value = true), 7000);
+}
+
+function markActivity() {
+  const now = performance.now();
+  if (idle.value) idle.value = false;
+  if (now - lastActivity < 400) return;
+  lastActivity = now;
+  scheduleIdle();
+}
+
+function answerPress(event: MouseEvent) {
+  const control = (event.target as Element | null)?.closest("button");
+  if (!control) return;
+  if (event.detail === 0) {
+    const { left, top, width, height } = control.getBoundingClientRect();
+    particles.value?.ripple(left + width / 2, top + height / 2);
+  } else particles.value?.ripple(event.clientX, event.clientY);
+}
+
+function tapHearts(event: PointerEvent) {
+  markActivity();
+  // Touch has no hover, so a tap on the scene itself answers with a few hearts.
+  if (event.pointerType === "mouse" || !event.isPrimary) return;
+  if ((event.target as Element | null)?.closest("button, a, [data-no-tap]"))
+    return;
+  burst(event.clientX, event.clientY, "hearts", 5);
 }
 
 async function loadStory() {
@@ -139,15 +218,25 @@ async function goTo(index: number) {
 }
 
 function movePointer(event: PointerEvent) {
+  markActivity();
   if (reduced.value || event.pointerType !== "mouse" || !stage.value) return;
-  const { width, height, left, top } = stage.value.getBoundingClientRect();
+  const scroller = stage.value;
+  const { width, height, left, top } = scroller.getBoundingClientRect();
   const x = ((event.clientX - left) / width) * 2 - 1;
   const y = ((event.clientY - top) / height) * 2 - 1;
+  const { clientX, clientY } = event;
   if (pointerFrame) cancelAnimationFrame(pointerFrame);
   pointerFrame = requestAnimationFrame(() => {
     pointerFrame = 0;
     pointer.x = x;
     pointer.y = y;
+    // Parallax layers read these directly, so pointer motion never re-renders Vue components.
+    scroller.style.setProperty("--px", x.toFixed(3));
+    scroller.style.setProperty("--py", y.toFixed(3));
+    if (glow.value) {
+      glow.value.style.opacity = "1";
+      glow.value.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
+    }
   });
 }
 
@@ -155,6 +244,9 @@ function resetPointer() {
   if (pointerFrame) cancelAnimationFrame(pointerFrame);
   pointerFrame = 0;
   pointer.x = pointer.y = 0;
+  stage.value?.style.removeProperty("--px");
+  stage.value?.style.removeProperty("--py");
+  if (glow.value) glow.value.style.opacity = "0";
 }
 
 async function toggleMusic() {
@@ -173,19 +265,39 @@ async function toggleMusic() {
   }
 }
 
-function openEnvelope() {
-  if (!content.value) return;
+async function openEnvelope() {
+  if (!content.value || opening.value) return;
   if (opened.value) {
     goTo(1);
     return;
   }
-  opened.value = true;
   if (window.matchMedia("(pointer: coarse)").matches) navigator.vibrate?.(18);
+  // Start the soundtrack inside the click so browsers accept it as a user gesture.
   if (!musicPlaying.value) void toggleMusic();
+  if (reduced.value || !envelope.value) {
+    opened.value = true;
+    return;
+  }
+  // The flap lifts first, then the letter rises and hearts escape before the copy changes.
+  opening.value = true;
+  const seal = envelope.value.getBoundingClientRect();
+  const x = seal.left + seal.width / 2;
+  const y = seal.top + seal.height * 0.3;
+  await new Promise<void>((resolve) => {
+    later(() => {
+      burst(x, y, "hearts", 16, { angle: -90, spread: 120, speed: 1.1 });
+      burst(x, y, "petals", 12, { angle: -90, spread: 160, speed: 0.9 });
+    }, 520);
+    later(() => {
+      opened.value = true;
+      opening.value = false;
+      resolve();
+    }, 1250);
+  });
 }
 
 async function openCoverEnvelope() {
-  openEnvelope();
+  await openEnvelope();
   // The cover button disappears after opening, so keep keyboard focus in the invitation.
   await nextTick();
   introButton.value?.focus({ preventScroll: true });
@@ -205,13 +317,22 @@ function setReading(playing: boolean) {
 
 onMounted(() => {
   motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   motion.addEventListener("change", updateMotion);
+  finePointer.addEventListener("change", updateMotion);
+  window.addEventListener("keydown", markActivity);
   updateMotion();
+  scheduleIdle();
   void loadStory();
 });
 
 onBeforeUnmount(() => {
   disposed = true;
+  clearTimeout(idleTimer);
+  timers.forEach(clearTimeout);
+  timers.clear();
+  window.removeEventListener("keydown", markActivity);
+  finePointer?.removeEventListener("change", updateMotion);
   request.abort();
   stageResize?.disconnect();
   observer?.disconnect();
@@ -222,7 +343,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="story" lang="km" :style="{ '--story-progress': progress }">
+  <main
+    class="story"
+    :class="{ 'story--idle': idle && content }"
+    lang="km"
+    :data-motion="reduced ? 'reduced' : 'full'"
+    :style="{ '--story-progress': progress }"
+    @click.capture="answerPress"
+  >
+    <StoryParticles ref="particles" :reduced="reduced" :fine="fine" />
+    <div v-if="fine && !reduced" ref="glow" class="story-glow" aria-hidden="true"></div>
     <header class="story-top">
       <button
         class="story-mark"
@@ -237,6 +367,7 @@ onBeforeUnmount(() => {
       </button>
       <button
         v-if="content"
+        v-story-magnetic="0.2"
         class="story-sound"
         type="button"
         :aria-pressed="musicPlaying"
@@ -266,6 +397,8 @@ onBeforeUnmount(() => {
       aria-label="ជំពូកនៃរឿងរបស់យើង"
       @pointermove="movePointer"
       @pointerleave="resetPointer"
+      @pointerdown="tapHearts"
+      @scroll.passive="markActivity"
     >
       <section
         class="story-scene story-intro"
@@ -295,22 +428,32 @@ onBeforeUnmount(() => {
               {{ description }}
             </p>
             <div v-if="opened && content" class="story-open-note" role="status">
-              <p v-for="paragraph in content.invitation.message" :key="paragraph">
-                {{ paragraph }}
-              </p>
+              <StoryText
+                v-for="(paragraph, index) in content.invitation.message"
+                :key="paragraph"
+                :text="paragraph"
+                :delay="index * 650"
+              />
             </div>
-            <button
-              v-if="content"
-              ref="intro-button"
-              class="story-primary"
-              type="button"
-              @click="openEnvelope"
-            >
-              {{ opened ? "បន្ត" : "បើកសំបុត្រ" }}
-              <ArrowDown v-if="opened" :size="17" aria-hidden="true" />
-              <Heart v-else :size="17" aria-hidden="true" />
-            </button>
-            <p v-else-if="!loading" class="story-access" role="status">
+            <div v-if="content" class="story-cta">
+              <button
+                ref="intro-button"
+                v-story-magnetic
+                class="story-primary"
+                :class="{ 'story-primary--invite': !opened }"
+                type="button"
+                data-story-hint
+                @click="openEnvelope"
+              >
+                {{ opened ? "បន្ត" : "បើកសំបុត្រ" }}
+                <ArrowDown v-if="opened" :size="17" aria-hidden="true" />
+                <Heart v-else :size="17" aria-hidden="true" />
+              </button>
+              <span class="story-cta-sparkles" aria-hidden="true"
+                ><i>✦</i><i>♥</i><i>✧</i></span
+              >
+            </div>
+            <p v-if="!content && !loading" class="story-access" role="status">
               {{
                 inviteError
                   ? "សូមបើកតំណអញ្ជើញផ្ទាល់ខ្លួនរបស់អូន។"
@@ -322,7 +465,10 @@ onBeforeUnmount(() => {
           <div
             class="story-cover"
             :style="{ '--pointer-x': pointer.x, '--pointer-y': pointer.y }"
-            :class="{ 'story-cover--open': opened }"
+            :class="{
+              'story-cover--open': opened,
+              'story-cover--opening': opening,
+            }"
           >
             <div
               class="story-orbit story-orbit--outer"
@@ -349,17 +495,38 @@ onBeforeUnmount(() => {
                 >♡</span
               >
             </figure>
-            <button
-              v-if="content && !opened"
-              class="story-envelope"
-              type="button"
-              :aria-label="`បើកសំបុត្រ · ${content.invitation.recipient}`"
-              @click="openCoverEnvelope"
-            >
-              <span class="story-envelope-fold" aria-hidden="true"></span>
-              <span class="story-envelope-seal" aria-hidden="true">♥</span>
-              <span class="story-envelope-label">{{ content.invitation.recipient }}</span>
-            </button>
+            <Transition name="story-envelope">
+              <div v-if="content && !opened" class="story-envelope-float">
+                <button
+                  ref="envelope"
+                  class="story-envelope"
+                  type="button"
+                  data-story-hint
+                  :aria-label="`បើកសំបុត្រ · ${content.invitation.recipient}`"
+                  @click="openCoverEnvelope"
+                >
+                  <span class="story-envelope-letter" aria-hidden="true"
+                    >♡</span
+                  >
+                  <span class="story-envelope-pocket" aria-hidden="true"></span>
+                  <span class="story-envelope-fold" aria-hidden="true"></span>
+                  <span class="story-envelope-seal" aria-hidden="true">♥</span>
+                  <span class="story-envelope-label">{{
+                    content.invitation.recipient
+                  }}</span>
+                </button>
+                <span class="story-hand" aria-hidden="true">👉</span>
+              </div>
+            </Transition>
+            <StorySticker
+              v-if="content"
+              class="story-cover-bear"
+              kind="bear"
+              :mood="opening ? 'excited' : opened ? 'happy' : 'idle'"
+              :active="active === 0"
+              label="ឱបតុក្កតាខ្លាឃ្មុំ"
+              reaction="🤗"
+            />
           </div>
         </div>
         <button
@@ -368,7 +535,9 @@ onBeforeUnmount(() => {
           type="button"
           @click="goTo(1)"
         >
-          <ArrowDown :size="13" aria-hidden="true" />
+          <span class="story-scroll-arrows" aria-hidden="true"
+            ><ArrowDown :size="13" /><ArrowDown :size="13"
+          /></span>
           <span>អូសឡើងដើម្បីអានបន្ត</span>
         </button>
       </section>
@@ -392,9 +561,20 @@ onBeforeUnmount(() => {
             :pointer="pointer"
             :reduced="reduced"
             :collected="collected"
+            :visited-count="visited.size"
             @collect="collected.add($event)"
             @reading="setReading"
+            @navigate="goTo"
           />
+          <button
+            v-if="index + 2 < STORY_CHAPTERS.length"
+            class="story-next"
+            type="button"
+            :aria-label="`បន្ត · ${STORY_CHAPTERS[index + 2]?.title}`"
+            @click="goTo(index + 2)"
+          >
+            <ChevronDown :size="20" aria-hidden="true" />
+          </button>
         </section>
       </template>
     </div>
@@ -425,3 +605,4 @@ onBeforeUnmount(() => {
 </template>
 
 <style src="~/assets/css/our-story.css"></style>
+<style src="~/assets/css/our-story-magic.css"></style>

@@ -1,21 +1,35 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, Heart } from "lucide-vue-next";
+import StorySticker from "./StorySticker.vue";
+import StoryText from "./StoryText.vue";
+import { vStoryMagnetic, useStoryMotion } from "~/composables/useStoryMotion";
 import type { StoryContent } from "~/lib/our-story";
 
 const props = defineProps<{
   memories: StoryContent["memories"];
   pointer: { x: number; y: number };
+  active: boolean;
 }>();
 
+const { burstAt } = useStoryMotion();
+const stack = useTemplateRef<HTMLElement>("stack");
 const selected = ref(0);
 const caption = ref(false);
 const offset = ref(0);
+const peeking = ref(false);
 let drag: { id: number; start: number } | undefined;
 let dragged = false;
 
 function show(index: number) {
   selected.value = (index + props.memories.length) % props.memories.length;
   caption.value = false;
+  burstAt(stack.value?.querySelector('[data-rank="front"]'), "sparkles", 6);
+}
+
+function toggleCaption() {
+  caption.value = !caption.value;
+  if (caption.value)
+    burstAt(stack.value?.querySelector('[data-rank="front"]'), "hearts", 7);
 }
 
 function start(event: PointerEvent, index: number) {
@@ -50,7 +64,7 @@ function selectOrReveal(index: number, event: MouseEvent) {
     dragged = false;
     return;
   }
-  if (index === selected.value) caption.value = !caption.value;
+  if (index === selected.value) toggleCaption();
   else show(index);
 }
 
@@ -76,12 +90,27 @@ function cardRank(index: number) {
       '--drag-x': offset + 'px',
     }"
   >
-    <div class="story-photo-stack">
+    <div
+      ref="stack"
+      class="story-photo-stack"
+      @pointerenter="peeking = $event.pointerType === 'mouse'"
+      @pointerleave="peeking = false"
+      @keydown.left.prevent="show(selected - 1)"
+      @keydown.right.prevent="show(selected + 1)"
+    >
+      <StorySticker
+        class="story-gallery-bunny"
+        kind="bunny"
+        :mood="peeking ? 'shy' : caption ? 'happy' : 'curious'"
+        :active="active"
+        label="ទន្សាយតូច"
+      />
       <button
         v-for="(memory, index) in memories"
         :key="memory.id"
         class="story-photo"
         :data-rank="cardRank(index)"
+        :style="{ '--card': index }"
         type="button"
         :tabindex="index === selected ? 0 : -1"
         :aria-expanded="index === selected ? caption : undefined"
@@ -107,13 +136,16 @@ function cardRank(index: number) {
           draggable="false"
         />
         <span v-else class="story-photo-placeholder" aria-hidden="true">♡</span>
+        <span class="story-photo-tape" aria-hidden="true"></span>
         <span class="story-photo-label"
           >{{ memory.title }} <Heart :size="13" aria-hidden="true"
         /></span>
       </button>
+      <span class="story-photo-pocket" aria-hidden="true"><i>♥</i></span>
     </div>
     <div class="story-gallery-controls">
       <button
+        v-story-magnetic
         type="button"
         aria-label="រូបមុន"
         class="story-icon-button"
@@ -123,6 +155,7 @@ function cardRank(index: number) {
       </button>
       <span aria-live="polite">{{ selected + 1 }} / {{ memories.length }}</span>
       <button
+        v-story-magnetic
         type="button"
         aria-label="រូបបន្ទាប់"
         class="story-icon-button"
@@ -132,8 +165,16 @@ function cardRank(index: number) {
       </button>
     </div>
     <p v-if="caption" class="story-caption" role="status">
-      {{ memories[selected]?.caption }}
+      <StoryText
+        :key="selected"
+        tag="span"
+        mode="ink"
+        :text="memories[selected]?.caption ?? ''"
+        :play="true"
+      />
     </p>
-    <p v-else class="story-caption">ចុចលើកាតដើម្បីអានអនុស្សាវរីយ៍។</p>
+    <p v-else class="story-caption story-caption--hint">
+      ចុចលើកាតដើម្បីអានអនុស្សាវរីយ៍។
+    </p>
   </div>
 </template>

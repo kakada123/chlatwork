@@ -13,6 +13,11 @@ import {
   isPrivateLinkPath,
   prepShareGoogleGuardScript,
 } from "../app/lib/prephub-sharing.ts";
+import {
+  storyCalendar,
+  storyTextChunks,
+  toKhmerDigits,
+} from "../app/lib/our-story-motion.ts";
 import { storyContent } from "../server/our-story/content.ts";
 
 test("the story has nine unique chapters and calculates the 200-day milestone", () => {
@@ -79,4 +84,44 @@ test("anniversary invitations are excluded from both Vercel and Google telemetry
   } as Record<string, unknown>;
   new Function("window", prepShareGoogleGuardScript("G-DUMMY"))(browser);
   assert.equal(browser["ga-disable-G-DUMMY"], true);
+});
+
+test("animated story text keeps every Khmer character and never orphans a mark", () => {
+  const texts = [
+    ...storyContent.invitation.message,
+    ...storyContent.beginning,
+    ...storyContent.memoryIntro,
+    ...storyContent.time,
+    ...storyContent.reasons,
+    ...storyContent.growth,
+    ...storyContent.ending.message,
+    storyContent.ending.hidden,
+    ...storyContent.memories.map(({ caption }) => caption),
+    ...storyContent.future.map(({ promise }) => promise),
+  ];
+  for (const text of texts) {
+    const chunks = storyTextChunks(text);
+    assert.equal(chunks.map((chunk) => chunk.text).join(""), text);
+    for (const [index, chunk] of chunks.entries()) {
+      assert.ok(chunk.text.length > 0);
+      // A leading combining mark or a trailing COENG would split a Khmer cluster.
+      assert.doesNotMatch(chunk.text, /^[\p{M}\u200c\u200d]/u, text);
+      if (index < chunks.length - 1)
+        assert.doesNotMatch(chunk.text, /\u17d2$/u, text);
+    }
+  }
+  const beginning = storyTextChunks(storyContent.beginning[1]!);
+  assert.ok(beginning.some(({ text, tone }) => tone === "quote" && text === "«រឿងរបស់យើង»"));
+  const ending = storyTextChunks(storyContent.ending.message[0]!);
+  assert.ok(ending.some(({ text, tone }) => tone === "date" && text === "ថ្ងៃទី ២៧ ខែឧសភា"));
+  const milestone = storyTextChunks(storyContent.ending.message[1]!);
+  assert.ok(milestone.some(({ text, tone }) => tone === "number" && text === "200 ថ្ងៃ"));
+  assert.ok(storyTextChunks("ស្រឡាញ់អូន។").some(({ tone }) => tone === "love"));
+});
+
+test("the beginning calendar opens on May 2026 with the start date", () => {
+  // 1 May 2026 is a Friday.
+  assert.deepEqual(storyCalendar("2026-05-27"), { day: 27, leading: 5, days: 31 });
+  assert.deepEqual(storyCalendar("2024-02-10"), { day: 10, leading: 4, days: 29 });
+  assert.equal(toKhmerDigits(27), "២៧");
 });

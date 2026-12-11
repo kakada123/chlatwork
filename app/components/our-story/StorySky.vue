@@ -14,20 +14,14 @@ const stars = Array.from({ length: 124 }, () => ({
   depth: Math.random(),
   phase: Math.random() * Math.PI * 2,
 }));
-const bursts: {
-  x: number;
-  y: number;
-  time: number;
-  kind: "heart" | "star" | "firework";
-}[] = [];
+// Pointer trails and tap hearts live in the page-wide particle layer; the sky keeps fireworks.
+const bursts: { x: number; y: number; time: number }[] = [];
 let context: CanvasRenderingContext2D | null | undefined;
 let frame = 0;
 let width = 0;
 let height = 0;
-let parent: HTMLElement | null = null;
 let resizeObserver: ResizeObserver | undefined;
 let compact = false;
-let lastTrail = 0;
 
 function resize() {
   const surface = canvas.value;
@@ -77,37 +71,25 @@ function draw(now: number) {
 
   for (let index = bursts.length - 1; index >= 0; index -= 1) {
     const burst = bursts[index]!;
-    const age = (now - burst.time) / (burst.kind === "firework" ? 1550 : 760);
+    const age = (now - burst.time) / 1550;
     if (age >= 1) {
       bursts.splice(index, 1);
       continue;
     }
-    const heart = burst.kind === "heart";
-    const firework = burst.kind === "firework";
-    ctx.globalAlpha = (1 - age) * (firework ? 0.9 : 0.64);
+    ctx.globalAlpha = (1 - age) * 0.9;
     ctx.fillStyle = "#ffd6e5";
-    ctx.textAlign = "center";
-    if (firework) {
-      for (let spark = 0; spark < 24; spark += 1) {
-        const angle = (spark * Math.PI) / 12;
-        const radius = (45 + (spark % 4) * 14) * (1 - (1 - age) ** 3);
-        ctx.beginPath();
-        ctx.arc(
-          burst.x + Math.cos(angle) * radius,
-          burst.y + Math.sin(angle) * radius + age * age * 26,
-          1.6,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
-      }
-    } else {
-      ctx.font = `${heart ? 18 + age * 18 : 10}px Georgia`;
-      ctx.fillText(
-        heart ? "♡" : "✦",
-        burst.x,
-        burst.y - age * (heart ? 42 : 13),
+    for (let spark = 0; spark < 24; spark += 1) {
+      const angle = (spark * Math.PI) / 12;
+      const radius = (45 + (spark % 4) * 14) * (1 - (1 - age) ** 3);
+      ctx.beginPath();
+      ctx.arc(
+        burst.x + Math.cos(angle) * radius,
+        burst.y + Math.sin(angle) * radius + age * age * 26,
+        1.6,
+        0,
+        Math.PI * 2,
       );
+      ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -132,22 +114,6 @@ function sync() {
   if (!props.reduced) frame = requestAnimationFrame(tick);
 }
 
-function interact(event: PointerEvent) {
-  if (!props.active || props.reduced || !canvas.value) return;
-  const now = performance.now();
-  const touch = event.type === "pointerdown";
-  if (!touch && (event.pointerType !== "mouse" || now - lastTrail < 85)) return;
-  lastTrail = now;
-  const bounds = canvas.value.getBoundingClientRect();
-  bursts.push({
-    x: event.clientX - bounds.left,
-    y: event.clientY - bounds.top,
-    time: now,
-    kind: touch ? "heart" : "star",
-  });
-  if (bursts.length > 24) bursts.shift();
-}
-
 watch(() => [props.active, props.reduced], sync);
 watch(
   () => props.celebration,
@@ -159,12 +125,7 @@ watch(
       [0.72, 0.3],
       [0.58, 0.64],
     ]) {
-      bursts.push({
-        x: width * x!,
-        y: height * y!,
-        time: now,
-        kind: "firework",
-      });
+      bursts.push({ x: width * x!, y: height * y!, time: now });
     }
   },
 );
@@ -172,9 +133,6 @@ watch(
 onMounted(() => {
   context = canvas.value?.getContext("2d");
   if (!context || !canvas.value) return;
-  parent = canvas.value.closest<HTMLElement>(".story-scene");
-  parent?.addEventListener("pointermove", interact);
-  parent?.addEventListener("pointerdown", interact);
   document.addEventListener("visibilitychange", sync);
   resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas.value);
@@ -184,8 +142,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame);
   resizeObserver?.disconnect();
-  parent?.removeEventListener("pointermove", interact);
-  parent?.removeEventListener("pointerdown", interact);
   document.removeEventListener("visibilitychange", sync);
 });
 </script>
