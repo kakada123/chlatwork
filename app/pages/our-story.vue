@@ -3,6 +3,8 @@ import { ArrowDown, AudioLines, Heart, VolumeX } from "lucide-vue-next";
 import StorySky from "~/components/our-story/StorySky.vue";
 import {
   STORY_CHAPTERS,
+  STORY_DATE_LABEL,
+  STORY_START_DATE,
   storyInviteFromHash,
   type StoryContent,
 } from "~/lib/our-story";
@@ -14,9 +16,9 @@ definePageMeta({
   pageTransition: false,
 });
 
-const title = "200 Days & Beyond";
+const title = "រឿងរបស់យើង · 200 ថ្ងៃ";
 const description =
-  "A little story about two people, countless memories and a future still being written.";
+  "រឿងតូចមួយរបស់យើងទាំងពីរ និងអនុស្សាវរីយ៍ដែលបងចង់ចងចាំ។";
 useSeoMeta({
   title,
   description,
@@ -28,7 +30,7 @@ useSeoMeta({
   twitterCard: "summary",
 });
 useHead({
-  htmlAttrs: { lang: "en" },
+  htmlAttrs: { lang: "km" },
   meta: [{ name: "referrer", content: "no-referrer" }],
 });
 
@@ -37,6 +39,7 @@ const StoryChapter = defineAsyncComponent(
 );
 const stage = useTemplateRef<HTMLElement>("stage");
 const audio = useTemplateRef<HTMLAudioElement>("soundtrack");
+const introButton = useTemplateRef<HTMLButtonElement>("intro-button");
 const content = shallowRef<StoryContent>();
 const loading = ref(true);
 const inviteError = ref(false);
@@ -50,7 +53,9 @@ const reduced = ref(false);
 const pointer = reactive({ x: 0, y: 0 });
 const progress = computed(() => (active.value + 1) / STORY_CHAPTERS.length);
 const chapterNumber = computed(() => String(active.value + 1).padStart(2, "0"));
-const introPhoto = computed(() => content.value?.memories[0]);
+const introPhoto = computed(() =>
+  content.value?.memories.find(({ id }) => id === "photos"),
+);
 let observer: IntersectionObserver | undefined;
 let stageResize: ResizeObserver | undefined;
 let motion: MediaQueryList | undefined;
@@ -179,6 +184,13 @@ function openEnvelope() {
   if (!musicPlaying.value) void toggleMusic();
 }
 
+async function openCoverEnvelope() {
+  openEnvelope();
+  // The cover button disappears after opening, so keep keyboard focus in the invitation.
+  await nextTick();
+  introButton.value?.focus({ preventScroll: true });
+}
+
 function setReading(playing: boolean) {
   if (reading.value === playing) return;
   reading.value = playing;
@@ -210,31 +222,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="story" :style="{ '--story-progress': progress }">
+  <main class="story" lang="km" :style="{ '--story-progress': progress }">
     <header class="story-top">
       <button
         class="story-mark"
         type="button"
-        aria-label="Back to the invitation"
-        @click="goTo(0)"
+        :aria-label="active === 0 ? 'ត្រឡប់ទៅលិខិតអញ្ជើញ' : 'ត្រឡប់ក្រោយ'"
+        @click="goTo(Math.max(0, active - 1))"
       >
         <span class="story-mark-icon" aria-hidden="true"
           >K<span>&amp;</span>N</span
         >
-        <span>Our little universe</span>
+        <span>{{ active === 0 ? "រឿងរបស់យើង" : "ត្រឡប់ក្រោយ" }}</span>
       </button>
       <button
         v-if="content"
         class="story-sound"
         type="button"
         :aria-pressed="musicPlaying"
-        :aria-label="musicPlaying ? 'Mute soundtrack' : 'Play soundtrack'"
+        :aria-label="musicPlaying ? 'បិទសំឡេង' : 'បើកសំឡេង'"
         :disabled="reading"
         @click="toggleMusic"
       >
         <AudioLines v-if="musicPlaying" :size="17" aria-hidden="true" />
         <VolumeX v-else :size="17" aria-hidden="true" />
-        <span>{{ musicPlaying ? "Sound on" : "Sound off" }}</span>
+        <span>{{ musicPlaying ? "បិទសំឡេង" : "បើកសំឡេង" }}</span>
       </button>
     </header>
     <audio
@@ -251,7 +263,7 @@ onBeforeUnmount(() => {
       ref="stage"
       class="story-stage"
       tabindex="0"
-      aria-label="Our story chapters"
+      aria-label="ជំពូកនៃរឿងរបស់យើង"
       @pointermove="movePointer"
       @pointerleave="resetPointer"
     >
@@ -273,36 +285,37 @@ onBeforeUnmount(() => {
             :class="{ 'story-hero-copy--open': opened }"
           >
             <p class="story-kicker">
-              <span></span> May 27, 2026 <b>·</b> Our beginning
+              <span></span>
+              <time :datetime="STORY_START_DATE">{{ STORY_DATE_LABEL }}</time>
             </p>
             <h1 id="story-title" tabindex="-1">
-              200 days <em>of choosing you.</em>
+              200 ថ្ងៃ <em>{{ content?.invitation.subtitle ?? "របស់យើង" }}</em>
             </h1>
-            <p class="story-description story-desktop-copy">
+            <p v-if="!opened" class="story-description">
               {{ description }}
             </p>
-            <p class="story-description story-mobile-copy">
-              And infinity more to go.
-            </p>
+            <div v-if="opened && content" class="story-open-note" role="status">
+              <p v-for="paragraph in content.invitation.message" :key="paragraph">
+                {{ paragraph }}
+              </p>
+            </div>
             <button
               v-if="content"
+              ref="intro-button"
               class="story-primary"
               type="button"
               @click="openEnvelope"
             >
-              {{ opened ? "The day we began" : "Enter our story" }}
+              {{ opened ? "បន្ត" : "បើកសំបុត្រ" }}
               <ArrowDown v-if="opened" :size="17" aria-hidden="true" />
               <Heart v-else :size="17" aria-hidden="true" />
             </button>
             <p v-else-if="!loading" class="story-access" role="status">
               {{
                 inviteError
-                  ? "Open your personal invitation link to enter."
-                  : "The story couldn’t load. Refresh to try again."
+                  ? "សូមបើកតំណអញ្ជើញផ្ទាល់ខ្លួនរបស់អូន។"
+                  : "មិនអាចបើកទំព័របានទេ។ សូមព្យាយាមម្តងទៀត។"
               }}
-            </p>
-            <p v-if="opened" class="story-open-note" role="status">
-              Hey babeee, I made something just for you.
             </p>
           </div>
 
@@ -327,10 +340,10 @@ onBeforeUnmount(() => {
             >
             <figure class="story-portrait">
               <img
-                v-if="introPhoto"
+                v-if="introPhoto?.src"
                 :src="introPhoto.src"
                 :style="{ objectPosition: introPhoto.position }"
-                alt="Our first photo together"
+                :alt="introPhoto.title"
               />
               <span v-else class="story-portrait-heart" aria-hidden="true"
                 >♡</span
@@ -340,24 +353,23 @@ onBeforeUnmount(() => {
               v-if="content && !opened"
               class="story-envelope"
               type="button"
-              aria-label="Open your special letter"
-              @click="openEnvelope"
+              :aria-label="`បើកសំបុត្រ · ${content.invitation.recipient}`"
+              @click="openCoverEnvelope"
             >
               <span class="story-envelope-fold" aria-hidden="true"></span>
               <span class="story-envelope-seal" aria-hidden="true">♥</span>
-              <span class="story-envelope-label">For O Neth</span>
+              <span class="story-envelope-label">{{ content.invitation.recipient }}</span>
             </button>
           </div>
         </div>
         <button
-          v-if="content"
+          v-if="content && opened"
           class="story-scroll-cue"
           type="button"
           @click="goTo(1)"
         >
           <ArrowDown :size="13" aria-hidden="true" />
-          <span class="story-desktop-copy">Scroll to discover our story</span>
-          <span class="story-mobile-copy">Swipe up</span>
+          <span>អូសឡើងដើម្បីអានបន្ត</span>
         </button>
       </section>
 
@@ -388,7 +400,7 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-if="content">
-      <nav class="story-dots" aria-label="Jump to a chapter">
+      <nav class="story-dots" aria-label="ទៅកាន់ជំពូក">
         <button
           v-for="(chapter, index) in STORY_CHAPTERS"
           :key="chapter.id"
@@ -401,7 +413,10 @@ onBeforeUnmount(() => {
         </button>
       </nav>
       <div class="story-progress" aria-hidden="true">
-        <span>{{ chapterNumber }} <span>/</span> 09</span>
+        <span>
+          {{ chapterNumber }} <span>/</span>
+          {{ String(STORY_CHAPTERS.length).padStart(2, "0") }}
+        </span>
         <span class="story-progress-line"></span>
         <span>{{ STORY_CHAPTERS[active]?.title }}</span>
       </div>

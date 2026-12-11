@@ -1,78 +1,133 @@
 import type { StoryContent } from "../../app/lib/our-story";
 
 const photos = "/images/love/moment";
-const kampot = `${photos}/trip-to-kampot`;
+const movies = "/images/love/movie";
 
 export const storyContent: StoryContent = {
+  invitation: {
+    subtitle: "ជាមួយ O Neth ❤️",
+    recipient: "ជូនចំពោះអូនណែតរបស់បង ❤️",
+    message: [
+      "អូនដឹងអត់ថាថ្ងៃនេះជាថ្ងៃអី? វាប្រហែលជាថ្ងៃធម្មតាសម្រាប់មនុស្សជាច្រើន តែសម្រាប់បង វាជាថ្ងៃពិសេសមួយ។",
+      "បងមានរឿងតិចតួចចង់ឱ្យអូនមើល។ តោះ! ត្រឡប់ទៅមើលរឿងរ៉ាវរបស់យើងទាំងពីរជាមួយគ្នា។",
+    ],
+  },
+  beginning: [
+    "ថ្ងៃមួយដែលបងចង់ចងចាំរហូត។",
+    "មុនថ្ងៃនោះ យើងមានរឿងរ៉ាវរៀងៗខ្លួន ប៉ុន្តែចាប់ពីថ្ងៃនោះមក យើងក៏ចាប់ផ្តើមមានរឿងរ៉ាវមួយដែលហៅថា «រឿងរបស់យើង»។",
+  ],
+  memoryIntro: [
+    "មិនមែនគ្រប់អនុស្សាវរីយ៍សុទ្ធតែត្រូវការកន្លែងពិសេសនោះទេ។",
+    "ពេលខ្លះ គ្រាន់តែមានអូននៅក្បែរ ក៏ថ្ងៃធម្មតាមួយអាចក្លាយជាថ្ងៃពិសេសដែរ។",
+  ],
   memories: [
     {
+      id: "first-day",
+      title: "ថ្ងៃដំបូងរបស់យើង",
+      caption: "ថ្ងៃដែលពាក្យថា «យើង» ចាប់ផ្តើមមានន័យពិសេសសម្រាប់បង។",
+    },
+    {
+      id: "dates",
+      src: `${movies}/first-movie-tgt-at-eden-garden.png`,
+      title: "ការណាត់ជួបគ្នា",
+      caption: "បងនៅតែញញឹម ពេលនឹកដល់ថ្ងៃដែលយើងណាត់ជួបគ្នាដំបូង។",
+    },
+    {
+      id: "meals",
+      title: "ការញ៉ាំអីជាមួយគ្នា",
+      caption: "បងចូលចិត្តពេលដែលយើងអង្គុយញ៉ាំអី ហើយជជែកលេងជាមួយគ្នា។",
+    },
+    {
+      id: "movies",
+      src: `${movies}/5th-movie.png`,
+      title: "ការមើលកុនជាមួយគ្នា",
+      caption: "មើលកុនជាមួយអូនសប្បាយណាស់។ ជាពិសេសរឿងខ្មោចដែល Neth-chan ចូលចិត្ត 👻",
+    },
+    {
+      id: "photos",
       src: `${photos}/our-first-pic-tgt.webp`,
-      title: "Our first picture",
-      caption: "The first photo of us. I still smile when I look at it.",
+      title: "រូបថតរបស់យើង",
+      caption: "រូបថតដំបូងរបស់យើង។ មើលម្តងណា បងញញឹមម្តងហ្នឹង។",
       position: "center 36%",
     },
     {
-      src: `${kampot}/IMG_1897-compressed.webp`,
-      title: "A little escape to Kampot",
-      caption: "I would go back in a heartbeat, especially with you.",
+      id: "ordinary",
+      title: "ពេលវេលាសាមញ្ញៗរបស់យើង",
+      caption: "ពេលខ្លះ គ្រាន់តែមានអូននៅក្បែរ គឺគ្រប់គ្រាន់ហើយ។",
     },
     {
-      src: `${kampot}/IMG_1872-compressed.webp`,
-      title: "The little things",
-      caption: "Some of my favorite memories are the ones we never planned.",
-    },
-    {
-      src: `${kampot}/IMG_1939-compressed.webp`,
-      title: "A day to keep",
-      caption: "I wish I could put days like this in my pocket.",
+      id: "latest",
+      title: "អនុស្សាវរីយ៍ថ្មីបំផុតរបស់យើង",
+      caption: "បងរីករាយដែលយើងនៅតែមានរឿងថ្មីៗទុកឱ្យនឹកដល់ជាមួយគ្នា។",
     },
   ],
+  time: [
+    "តែគ្មានលេខណាមួយអាចវាស់បានថា អូនមានន័យសម្រាប់បងប៉ុនណាទេ។",
+    "200 ថ្ងៃកន្លងមកនេះ បងមិនត្រឹមតែមានមនុស្សម្នាក់សម្រាប់ស្រឡាញ់ទេ បងក៏មានមនុស្សម្នាក់ដែលបងចង់ចែករំលែករឿងរ៉ាវប្រចាំថ្ងៃជាមួយផងដែរ។",
+  ],
   reasons: [
-    "The way you check on me and make the whole day feel softer.",
-    "How easy it is to laugh with you, even at the smallest things.",
-    "The way a regular day feels like a little adventure when you’re there.",
-    "How honest we can be with each other, even when it takes courage.",
-    "That sweet smile I’m always trying to make happen.",
-    "Because after all this time, you’re still the person I want to tell everything to.",
+    "បងស្រឡាញ់ស្នាមញញឹមរបស់អូន។",
+    "បងស្រឡាញ់ភាពគួរឱ្យស្រឡាញ់របស់អូន ពេលអូនធ្វើខ្លួនដូចកូនក្មេង។",
+    "បងស្រឡាញ់ភាពខិតខំប្រឹងប្រែងរបស់អូន ទាំងការងារ និងការសិក្សា។",
+    "បងស្រឡាញ់ពេលដែលយើងអាចនិយាយលេង និងសើចជាមួយគ្នា សូម្បីតែរឿងអត់ប្រយោជន៍។",
+    "បងស្រឡាញ់អារម្មណ៍ដែលបងមានពេលនៅក្បែរអូន។",
+    "បងស្រឡាញ់អូន ព្រោះអូនជាអូន មិនចាំបាច់ក្លាយជាអ្នកណាផ្សេងឡើយ។",
+  ],
+  growth: [
+    "ស្នេហាមិនមែនមានតែថ្ងៃដែលយើងសប្បាយចិត្តទេ។ វាក៏មានថ្ងៃដែលយើងហត់ នឿយណាយ មិនយល់ចិត្តគ្នា និងមានការអន់ចិត្តនឹងគ្នាផងដែរ។",
+    "បងបានរៀនពីការស្តាប់ ការអត់ធ្មត់ ការយល់ចិត្ត និងការសុំទោស។",
+    "បងមិនសន្យាថាបងនឹងធ្វើត្រូវគ្រប់រឿងទេ តែបងចង់រៀនធ្វើជាមនុស្សម្នាក់ដែលល្អជាងមុនសម្រាប់អូន។",
   ],
   future: [
     {
-      title: "A trip together",
-      promise: "I’ll take the window-seat pictures. You can pick the playlist.",
+      title: "ដំណើរកម្សាន្ត",
+      promise: "បងចង់ទៅលេងកន្លែងថ្មីៗជាមួយអូន ជាពិសេសដំណើរកម្សាន្តទៅសៀមរាបរបស់យើង។",
     },
     {
-      title: "Dinner for two",
-      promise: "Let’s make something from scratch and laugh if it goes wrong.",
+      title: "ថ្ងៃធម្មតារបស់យើង",
+      promise: "ចង់ញ៉ាំបាយ មើលកុន ដើរលេង និងបង្កើតអនុស្សាវរីយ៍តូចៗជាមួយអូនឱ្យបានច្រើនទៀត។",
     },
     {
-      title: "Movie night",
-      promise: "I’ll always save the seat beside me for you.",
+      title: "ក្តីស្រមៃ",
+      promise: "បងចង់ឃើញអូនសម្រេចក្តីស្រមៃរបស់អូន ហើយបងក៏ចង់ខិតខំសម្រេចក្តីស្រមៃរបស់បងដែរ។",
     },
     {
-      title: "Your birthday",
-      promise: "I’ll make time for the little things that make you feel loved.",
+      title: "ថ្ងៃដែលពិបាក",
+      promise: "បងនឹងព្យាយាមស្តាប់ និងយល់ពីអូនឱ្យបានច្រើន ជាជាងគិតតែពីអារម្មណ៍ខ្លួនឯង។",
     },
     {
-      title: "Somewhere new",
-      promise: "Pick a place we’ve never been. I’ll go with you.",
+      title: "អនាគតរបស់យើង",
+      promise: "បងចង់ឱ្យយើងទាំងពីររីកចម្រើនជាមួយគ្នា មានសុខភាពល្អ មានស្ថិរភាព និងមានជីវិតមួយដែលយើងទាំងពីរសប្បាយចិត្ត។",
     },
   ],
   letter: [
-    { at: 0, text: "Dear O Neth," },
+    { text: "ជូនចំពោះ Cutie Neth របស់បង ❤️" },
+    { text: "អរគុណអូនដែលបានចូលមកក្នុងជីវិតបង។" },
     {
-      at: 3,
-      text: "May 27 was the start of something I’m still grateful for every day. Since then I’ve collected a hundred little reasons to smile, and most of them have something to do with you.",
+      text: "200 ថ្ងៃនេះ ប្រហែលជាមិនទាន់យូរប៉ុន្មានទេ ប៉ុន្តែវាមានអនុស្សាវរីយ៍ជាច្រើនដែលបងចង់រក្សាទុក។",
     },
     {
-      at: 15,
-      text: "Thank you for the easy days, and for staying close while we figured out the hard ones. I love the life we get to make out of all those ordinary moments.",
+      text: "បងដឹងថាពេលខ្លះបងមិនសូវចេះបង្ហាញអារម្មណ៍ មិនសូវចេះនិយាយពាក្យផ្អែមល្ហែម ហើយក៏អាចធ្វើឱ្យអូនអន់ចិត្តដោយមិនដឹងខ្លួន។",
     },
+    { text: "បងសុំទោសចំពោះពេលទាំងនោះ។" },
     {
-      at: 27,
-      text: "Here’s to our first 200 days, to the places we’ll go, and to choosing each other again tomorrow.",
+      text: "បងក៏ដឹងថាអូនមានការងារ មានការសិក្សា និងមានរឿងជាច្រើនដែលត្រូវទទួលខុសត្រូវ។ បងចង់ឱ្យអូនដឹងថា បងចង់ក្លាយជាមនុស្សដែលអូនអាចនិយាយរឿងក្នុងចិត្តជាមួយបាន មិនថាថ្ងៃនោះល្អ ឬអាក្រក់ប៉ុនណាទេ។",
     },
-    { at: 36, text: "Always yours,\nB Kakada" },
+    { text: "អរគុណសម្រាប់ពេលវេលា ស្នាមញញឹម និងអនុស្សាវរីយ៍ដែលយើងមានជាមួយគ្នា។" },
+    { text: "រីករាយខួប 200 ថ្ងៃ អូនណែតរបស់បង។" },
+    { text: "ស្រឡាញ់អូន។ 🥰" },
+    { text: "ពីបង កក្កដា។" },
   ],
-  extraLetter:
-    "If I could go back to the beginning, I’d still walk right up to you. I’d just spend a little longer holding your hand.",
+  ending: {
+    message: [
+      "បើអាចត្រឡប់ទៅថ្ងៃទី ២៧ ខែឧសភា ម្តងទៀត បងនៅតែចង់ឱ្យរឿងរបស់យើងចាប់ផ្តើមដូចមុន។",
+      "200 ថ្ងៃកន្លងផុតទៅ តែរឿងរបស់យើងមិនទាន់ចប់ទេ។",
+    ],
+    hidden: "បងនៅតែជ្រើសរើសអូន។ ❤️",
+  },
+  extraLetter: [
+    "ហេ៎! អូនណែត អានដល់នេះទៀតហ៎? 😂",
+    "គេហទំព័រនេះបងធ្វើសម្រាប់អូនម្នាក់គត់។ បងអាចសរសេរកូដបង្កើតកម្មវិធីបានច្រើន តែរឿងរបស់យើងគឺជារឿងមួយដែលបងចង់បន្តសរសេរដោយមិនមានទំព័រចុងក្រោយ។",
+    "ស្រឡាញ់ណែតណែតរបស់បង។ 🥰❤️",
+  ].join("\n\n"),
 };

@@ -11,27 +11,36 @@ export function isStoryInvitationPath(path: string) {
 }
 
 export const STORY_CHAPTERS = [
-  { id: "letter", title: "The Invitation" },
-  { id: "beginning", title: "The Beginning" },
-  { id: "memories", title: "Our Memories" },
-  { id: "time", title: "Our Time" },
-  { id: "reasons", title: "Why I Choose You" },
-  { id: "growing", title: "Growing Together" },
-  { id: "future", title: "Our Future" },
-  { id: "from-my-heart", title: "From My Heart" },
-  { id: "finale", title: "Beyond 200" },
+  { id: "letter", title: "លិខិតអញ្ជើញ" },
+  { id: "beginning", title: "ថ្ងៃដែលរឿងយើងចាប់ផ្តើម" },
+  { id: "memories", title: "អនុស្សាវរីយ៍របស់យើង" },
+  { id: "time", title: "200 ថ្ងៃរបស់យើង" },
+  { id: "reasons", title: "ហេតុអ្វីបងនៅតែជ្រើសរើសអូន" },
+  { id: "growing", title: "អ្វីដែលយើងបានរៀនជាមួយគ្នា" },
+  { id: "future", title: "អនាគតរបស់យើង" },
+  { id: "from-my-heart", title: "សំបុត្រចេញពីបេះដូង" },
+  { id: "finale", title: "លើសពី 200 ថ្ងៃ" },
 ] as const;
 
+export const STORY_DATE_LABEL = "ថ្ងៃទី ២៧ ខែឧសភា ឆ្នាំ ២០២៦";
+
 export type StoryContent = {
+  invitation: { subtitle: string; recipient: string; message: string[] };
+  beginning: string[];
+  memoryIntro: string[];
+  time: string[];
+  growth: string[];
+  ending: { message: string[]; hidden: string };
   memories: {
-    src: string;
+    id: string;
+    src?: string;
     title: string;
     caption: string;
     position?: string;
   }[];
   reasons: string[];
   future: { title: string; promise: string }[];
-  letter: { text: string; at: number }[];
+  letter: { text: string; at?: number }[];
   extraLetter: string;
   voice?: string;
 };

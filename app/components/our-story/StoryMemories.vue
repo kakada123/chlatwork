@@ -79,7 +79,7 @@ function cardRank(index: number) {
     <div class="story-photo-stack">
       <button
         v-for="(memory, index) in memories"
-        :key="memory.src"
+        :key="memory.id"
         class="story-photo"
         :data-rank="cardRank(index)"
         type="button"
@@ -87,8 +87,8 @@ function cardRank(index: number) {
         :aria-expanded="index === selected ? caption : undefined"
         :aria-label="
           index === selected
-            ? `Toggle caption for ${memory.title}`
-            : `Show ${memory.title}`
+            ? `${caption ? 'បិទ' : 'បើក'} សារសម្រាប់ ${memory.title}`
+            : `បង្ហាញអនុស្សាវរីយ៍ ${memory.title}`
         "
         @pointerdown="start($event, index)"
         @pointermove="move"
@@ -98,6 +98,7 @@ function cardRank(index: number) {
         @click="selectOrReveal(index, $event)"
       >
         <img
+          v-if="memory.src"
           :src="memory.src"
           :alt="memory.title"
           :style="{ objectPosition: memory.position }"
@@ -105,6 +106,7 @@ function cardRank(index: number) {
           decoding="async"
           draggable="false"
         />
+        <span v-else class="story-photo-placeholder" aria-hidden="true">♡</span>
         <span class="story-photo-label"
           >{{ memory.title }} <Heart :size="13" aria-hidden="true"
         /></span>
@@ -113,7 +115,7 @@ function cardRank(index: number) {
     <div class="story-gallery-controls">
       <button
         type="button"
-        aria-label="Previous memory"
+        aria-label="រូបមុន"
         class="story-icon-button"
         @click="show(selected - 1)"
       >
@@ -122,7 +124,7 @@ function cardRank(index: number) {
       <span aria-live="polite">{{ selected + 1 }} / {{ memories.length }}</span>
       <button
         type="button"
-        aria-label="Next memory"
+        aria-label="រូបបន្ទាប់"
         class="story-icon-button"
         @click="show(selected + 1)"
       >
@@ -132,6 +134,6 @@ function cardRank(index: number) {
     <p v-if="caption" class="story-caption" role="status">
       {{ memories[selected]?.caption }}
     </p>
-    <p v-else class="story-caption">Tap the photo for a little memory.</p>
+    <p v-else class="story-caption">ចុចលើកាតដើម្បីអានអនុស្សាវរីយ៍។</p>
   </div>
 </template>

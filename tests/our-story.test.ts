@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import {
   STORY_CHAPTERS,
@@ -12,6 +13,7 @@ import {
   isPrivateLinkPath,
   prepShareGoogleGuardScript,
 } from "../app/lib/prephub-sharing.ts";
+import { storyContent } from "../server/our-story/content.ts";
 
 test("the story has nine unique chapters and calculates the 200-day milestone", () => {
   assert.equal(STORY_CHAPTERS.length, 9);
@@ -37,6 +39,21 @@ test("the story invitation accepts only a full-length URL-safe capability", () =
   ]) {
     assert.equal(storyInviteFromHash(hash), "");
   }
+});
+
+test("the Khmer story supplies the ordered memory cards, six hearts and five promises", () => {
+  assert.ok(STORY_CHAPTERS.every(({ title }) => /\p{Script=Khmer}/u.test(title)));
+  assert.deepEqual(storyContent.memories.map(({ id }) => id), [
+    "first-day", "dates", "meals", "movies", "photos", "ordinary", "latest",
+  ]);
+  for (const { src, title, caption } of storyContent.memories) {
+    assert.ok(title && caption);
+    if (src) assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+  }
+  assert.equal(storyContent.reasons.length, 6);
+  assert.equal(storyContent.future.length, 5);
+  assert.equal(storyContent.invitation.message.length, 2);
+  assert.equal(storyContent.letter.length, 10);
 });
 
 test("anniversary invitations are excluded from both Vercel and Google telemetry", () => {

@@ -3,6 +3,8 @@ import { Check, Heart, Sparkles, Ticket, X } from "lucide-vue-next";
 import StorySky from "./StorySky.vue";
 import StoryMemories from "./StoryMemories.vue";
 import {
+  STORY_CHAPTERS,
+  STORY_DATE_LABEL,
   STORY_MILESTONE_DAYS,
   STORY_START_DATE,
   storyTotals,
@@ -41,7 +43,7 @@ const voicePlaying = ref(false);
 const finaleMemory = ref<StoryContent["memories"][number]>();
 const totals = ref(storyTotals(0));
 const numberFormat = new Intl.NumberFormat("en");
-const units = ["Days", "Hours", "Minutes", "Seconds"];
+const units = ["ថ្ងៃ", "ម៉ោង", "នាទី", "វិនាទី"];
 const constellation = [
   { x: 20, y: 30 },
   { x: 34, y: 15 },
@@ -146,7 +148,7 @@ function readLetter() {
 function syncVoice() {
   const elapsed = recording.value?.currentTime ?? 0;
   currentCue.value = props.content.letter.findLastIndex(
-    ({ at }) => at <= elapsed,
+    ({ at }) => at !== undefined && at <= elapsed,
   );
 }
 
@@ -246,9 +248,10 @@ onBeforeUnmount(() => {
   >
     <template v-if="chapter === 1">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> The beginning</p>
-        <h2 tabindex="-1">The day our <em>story began.</em></h2>
-        <p>Two lives crossed paths. I’m so glad ours did.</p>
+        <h2 tabindex="-1">ថ្ងៃដែល <em>រឿងយើងចាប់ផ្តើម</em></h2>
+        <p v-for="paragraph in content.beginning" :key="paragraph">
+          {{ paragraph }}
+        </p>
       </div>
       <div
         class="story-alignment"
@@ -257,18 +260,15 @@ onBeforeUnmount(() => {
         <span class="story-alignment-star" aria-hidden="true">✦</span>
         <span class="story-alignment-star" aria-hidden="true">✦</span>
         <div class="story-alignment-orbit" aria-hidden="true"></div>
-        <time :datetime="STORY_START_DATE">27 May 2026</time>
-        <span>Where it all started</span>
+        <time :datetime="STORY_START_DATE">{{ STORY_DATE_LABEL }}</time>
       </div>
     </template>
 
     <template v-else-if="chapter === 2">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> Our memories</p>
-        <h2 tabindex="-1">My favorite <em>moments with you.</em></h2>
-        <p>
-          If I could go back to any of these days, I’d spend them with you all
-          over again.
+        <h2 tabindex="-1">{{ STORY_CHAPTERS[2].title }}</h2>
+        <p v-for="paragraph in content.memoryIntro" :key="paragraph">
+          {{ paragraph }}
         </p>
       </div>
       <StoryMemories :memories="content.memories" :pointer="pointer" />
@@ -276,8 +276,7 @@ onBeforeUnmount(() => {
 
     <template v-else-if="chapter === 3">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> Our time</p>
-        <h2 tabindex="-1">200 days <em>in numbers.</em></h2>
+        <h2 tabindex="-1">200 ថ្ងៃ <em>របស់យើង</em></h2>
       </div>
       <dl class="story-totals">
         <div v-for="(unit, index) in units" :key="unit">
@@ -285,16 +284,15 @@ onBeforeUnmount(() => {
           <dd>{{ numberFormat.format(totals[index] ?? 0) }}</dd>
         </div>
       </dl>
-      <p class="story-line">
-        But no number can measure how much you mean to me.
-      </p>
+      <div class="story-copy">
+        <p v-for="paragraph in content.time" :key="paragraph">{{ paragraph }}</p>
+      </div>
     </template>
 
     <template v-else-if="chapter === 4">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> All the little things</p>
-        <h2 tabindex="-1">Why I keep <em>choosing you.</em></h2>
-        <p>Catch a heart to find out what’s inside.</p>
+        <h2 tabindex="-1">ហេតុអ្វីបង <em>នៅតែជ្រើសរើសអូន</em></h2>
+        <p>ចុចលើបេះដូងម្តងមួយ ដើម្បីដឹងពីមូលហេតុរបស់បង។</p>
         <p class="story-reason" role="status">
           {{ reason === undefined ? "" : content.reasons[reason] }}
         </p>
@@ -314,7 +312,7 @@ onBeforeUnmount(() => {
           :key="index"
           class="story-reason-heart"
           type="button"
-          :aria-label="`Reason ${index + 1}`"
+          :aria-label="`មូលហេតុទី ${index + 1}`"
           :aria-pressed="discovered.has(index)"
           :style="{
             left: constellation[index]?.x + '%',
@@ -326,7 +324,7 @@ onBeforeUnmount(() => {
         >
           <Heart :size="22" aria-hidden="true" />
         </button>
-        <p>{{ discovered.size }} / {{ content.reasons.length }} hearts found</p>
+        <p>រកឃើញបេះដូង {{ discovered.size }} / {{ content.reasons.length }}</p>
       </div>
     </template>
 
@@ -337,30 +335,25 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       ></div>
       <div class="story-copy">
-        <p class="story-kicker"><span></span> Growing together</p>
-        <h2 tabindex="-1">Not every day <em>was perfect.</em></h2>
-        <p>
-          We’ve had to slow down, listen better, and give each other room to
-          explain. I’m glad we keep coming back to the same conversation with
-          softer words and a little more patience.
+        <h2 tabindex="-1">អ្វីដែលយើងបានរៀន <em>ជាមួយគ្នា</em></h2>
+        <p v-for="paragraph in content.growth" :key="paragraph">
+          {{ paragraph }}
         </p>
       </div>
-      <p class="story-line">Even on difficult days, I still want us.</p>
       <button
         v-if="!growth"
         class="story-quiet"
         type="button"
         @click="illuminate"
       >
-        Let the light in <Sparkles :size="15" />
+        បំភ្លឺមេឃ <Sparkles :size="15" aria-hidden="true" />
       </button>
     </template>
 
     <template v-else-if="chapter === 6">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> Our future</p>
-        <h2 tabindex="-1">So many things <em>left to do.</em></h2>
-        <p>Pick a ticket. The other side has a promise for you.</p>
+        <h2 tabindex="-1">{{ STORY_CHAPTERS[6].title }}</h2>
+        <p>ជ្រើសរើសសំបុត្រមួយ ដើម្បីអានអ្វីដែលបងសន្យា។</p>
       </div>
       <div class="story-tickets">
         <button
@@ -368,7 +361,6 @@ onBeforeUnmount(() => {
           :key="ticket.title"
           class="story-ticket"
           type="button"
-          :aria-label="ticket.title"
           :aria-expanded="openTicket === index"
           @click="openTicket = openTicket === index ? undefined : index"
         >
@@ -390,8 +382,7 @@ onBeforeUnmount(() => {
 
     <template v-else-if="chapter === 7">
       <div class="story-copy">
-        <p class="story-kicker"><span></span> From my heart</p>
-        <h2 tabindex="-1">A letter to my <em>favorite person.</em></h2>
+        <h2 tabindex="-1">{{ STORY_CHAPTERS[7].title }}</h2>
       </div>
       <audio
         v-if="content.voice"
@@ -412,18 +403,18 @@ onBeforeUnmount(() => {
         {{
           content.voice
             ? voicePlaying
-              ? "Pause recording"
-              : "Listen to my letter"
+              ? "ផ្អាកការស្តាប់"
+              : "ស្តាប់សំបុត្ររបស់បង"
             : letterOpen
-              ? "Fold my letter"
-              : "Unfold my letter"
+              ? "បិទសំបុត្រ"
+              : "បើកសំបុត្រ"
         }}
         <Heart :size="16" aria-hidden="true" />
       </button>
       <div v-if="letterOpen" class="story-paper">
         <p
           v-for="(line, index) in content.letter"
-          :key="line.at"
+          :key="index"
           :class="{ 'story-paper-cue': currentCue === index }"
         >
           {{ line.text }}
@@ -432,26 +423,28 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-else-if="chapter === 8">
-      <p class="story-kicker"><span></span> Beyond 200 <span></span></p>
       <div
         class="story-infinity"
         :class="{ 'story-infinity--beyond': infinity }"
       >
-        <span aria-hidden="true">200</span><span aria-hidden="true">∞</span>
-        <button
-          v-for="(memory, index) in content.memories"
-          :key="memory.src"
-          class="story-finale-star"
-          type="button"
-          :style="{ '--star': index }"
-          :aria-label="`Revisit ${memory.title}`"
-          @click="finaleMemory = memory"
-        >
-          ✦
-        </button>
+        <span aria-hidden="true">{{ STORY_MILESTONE_DAYS }}</span><span aria-hidden="true">∞</span>
+        <div class="story-finale-stars">
+          <button
+            v-for="memory in content.memories"
+            :key="memory.id"
+            class="story-finale-star"
+            type="button"
+            :aria-label="`មើលឡើងវិញ · ${memory.title}`"
+            @click="finaleMemory = memory"
+          >
+            ✦
+          </button>
+        </div>
       </div>
-      <h2 tabindex="-1">200 is only <em>the beginning.</em></h2>
-      <p class="story-line">I’d choose you again, babeee.</p>
+      <div class="story-copy">
+        <h2 tabindex="-1">{{ STORY_CHAPTERS[8].title }}</h2>
+        <p v-for="paragraph in content.ending.message" :key="paragraph">{{ paragraph }}</p>
+      </div>
       <div class="story-finale-actions">
         <button
           class="story-primary story-hold"
@@ -463,7 +456,7 @@ onBeforeUnmount(() => {
           @lostpointercapture="releaseHeart"
           @click="tapHeart"
         >
-          {{ holdProgress === 100 ? "So much love ♡" : "Hold to send love" }}
+          {{ holdProgress === 100 ? "ស្រឡាញ់អូនណាស់ ♡" : "ចុចឱ្យជាប់ដើម្បីផ្ញើបេះដូង" }}
           <Heart :size="16" aria-hidden="true" />
         </button>
         <button
@@ -474,7 +467,7 @@ onBeforeUnmount(() => {
             celebration += 1;
           "
         >
-          Send a kiss <span aria-hidden="true">♡</span>
+          ផ្ញើថើបមួយ <span aria-hidden="true">♡</span>
         </button>
         <span v-if="kisses" :key="kisses" class="story-kiss" aria-hidden="true"
           >💋</span
@@ -484,7 +477,7 @@ onBeforeUnmount(() => {
         v-if="!scratched"
         class="story-scratch"
         type="button"
-        aria-label="Reveal a hidden message"
+        aria-label="កោសដើម្បីមើលសារ"
         @pointerdown="scratch"
         @pointermove="scratch"
         @pointerup="scratchPointer = undefined"
@@ -492,11 +485,9 @@ onBeforeUnmount(() => {
         @lostpointercapture="scratchPointer = undefined"
         @click="revealScratch"
       >
-        <span class="story-scratch-under" aria-hidden="true"
-          >You’re my favorite part of every tomorrow.</span
-        >
+        <span class="story-scratch-under" aria-hidden="true">{{ content.ending.hidden }}</span>
         <span v-if="scratchPoints.length === 0" class="story-scratch-label"
-          >Scratch to reveal</span
+          >កោសដើម្បីមើលសារ</span
         >
         <svg viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true">
           <mask id="story-scratches">
@@ -520,7 +511,7 @@ onBeforeUnmount(() => {
         </svg>
       </button>
       <p v-else class="story-scratch-message" role="status">
-        You’re my favorite part of every tomorrow.
+        {{ content.ending.hidden }}
       </p>
       <button
         v-if="collected.size === 4"
@@ -529,22 +520,26 @@ onBeforeUnmount(() => {
         :aria-expanded="extraOpen"
         @click="extraOpen = !extraOpen"
       >
-        {{ extraOpen ? "Close our secret ending" : "Open our secret ending" }}
+        {{ extraOpen ? "បិទសំបុត្រសម្ងាត់" : "បើកសំបុត្រសម្ងាត់" }}
       </button>
       <p v-if="extraOpen" class="story-extra-letter">
         {{ content.extraLetter }}
       </p>
       <figure v-if="finaleMemory" class="story-finale-memory">
         <img
+          v-if="finaleMemory.src"
           :src="finaleMemory.src"
           :alt="finaleMemory.title"
           :style="{ objectPosition: finaleMemory.position }"
         />
-        <figcaption>{{ finaleMemory.caption }}</figcaption>
+        <figcaption>
+          <strong>{{ finaleMemory.title }}</strong>
+          <p>{{ finaleMemory.caption }}</p>
+        </figcaption>
         <button
           type="button"
           class="story-icon-button"
-          aria-label="Close memory"
+          aria-label="បិទអនុស្សាវរីយ៍"
           @click="finaleMemory = undefined"
         >
           <X :size="18" />
@@ -558,8 +553,8 @@ onBeforeUnmount(() => {
     type="button"
     :aria-label="
       collected.has(chapter)
-        ? 'Secret heart collected'
-        : 'Collect a secret heart'
+        ? 'បានប្រមូលបេះដូងសម្ងាត់'
+        : 'ប្រមូលបេះដូងសម្ងាត់'
     "
     :aria-pressed="collected.has(chapter)"
     @click="emit('collect', chapter)"
