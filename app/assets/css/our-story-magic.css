@@ -454,7 +454,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-caption--hint { animation: story-hint-glow 3.2s ease-in-out infinite; }
 @keyframes story-hint-glow { 50% { color: var(--blush); } }
 
-/* ---------- 4 · Our 200 days ---------- */
+/* ---------- 2 · Our 200 days (counter) ---------- */
 .story .story-milestone-title em { display: inline; }
 .story-milestone { position: relative; display: block; width: fit-content; margin: 0 auto 6px; }
 .story-milestone-number {
@@ -492,7 +492,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-milestone-bear { position: absolute; z-index: 1; bottom: -26%; left: 50%; translate: -50% 0; --sticker-size: clamp(58px, 9.5dvh, 88px); }
 .story-totals--reached > div { animation: story-pop .7s calc(var(--i) * 90ms) var(--spring) both; border-color: #ffd6e566; box-shadow: 0 0 26px #e887ab24; }
 
-/* ---------- 5 · Six reasons ---------- */
+/* ---------- 4 · Reasons ---------- */
 .story-reason-heart { transition: scale .3s var(--spring), background-color .3s ease, color .3s ease; }
 .story-reason-heart--1 { animation-name: story-heart-pulse; animation-duration: 2.2s; }
 .story-reason-heart--2 { animation-name: story-heart-wiggle; animation-duration: 2.8s; }
@@ -537,7 +537,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 }
 .story-pips i.story-pip--on, .story-promise-progress .story-pip--on { color: var(--rose); text-shadow: 0 0 8px var(--rose); transform: scale(1.3); }
 
-/* ---------- 6 · What we learned (calm) ---------- */
+/* ---------- 4 · What we learned (calm) ---------- */
 .story-growth-decor { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .story-petals i {
   position: absolute;
@@ -571,7 +571,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-paths--lit .story-path { stroke: #f6c177; }
 .story-paths--lit .story-path-heart { fill: #ffd6e5; filter: drop-shadow(0 0 8px #f6c177); }
 
-/* ---------- 7 · Our future ---------- */
+/* ---------- 4 · Our future ---------- */
 .story-promises { display: grid; gap: 10px; min-width: 0; perspective: 900px; }
 .story-promise {
   position: relative;
@@ -653,9 +653,8 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-promise-progress { display: flex; justify-content: center; gap: 9px; margin: 4px 0 0; }
 .story-promise-progress span { font-size: 14px; }
 
-/* ---------- 8 · A letter from my heart ---------- */
-.story-chapter[data-chapter="7"] .story-panel { position: relative; }
-.story-chapter[data-chapter="7"] .story-panel::before {
+/* ---------- 4 · A letter from my heart ---------- */
+.story-part--letter::before {
   position: absolute;
   z-index: -1;
   inset: 10% 15%;
@@ -717,7 +716,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-paper-quote--end { top: auto; right: .25em; bottom: -.45em; left: auto; animation-delay: 1.5s; }
 @keyframes story-quote-in { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
 
-/* ---------- 9 · Beyond 200 days ---------- */
+/* ---------- 4 · Beyond 200 days ---------- */
 .story-pair { position: absolute; z-index: -1; right: -26%; bottom: -2%; left: -26%; height: 64px; pointer-events: none; }
 .story-pair .story-sticker { position: absolute; bottom: 0; --sticker-size: 58px; transition: left 1.8s cubic-bezier(.3, .7, .3, 1), right 1.8s cubic-bezier(.3, .7, .3, 1); }
 .story-pair .story-sticker:first-child { left: calc(var(--closeness) * 14%); }

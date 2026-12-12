@@ -10,6 +10,7 @@ import StoryParticles from "~/components/our-story/StoryParticles.vue";
 import StorySky from "~/components/our-story/StorySky.vue";
 import StorySticker from "~/components/our-story/StorySticker.vue";
 import StoryText from "~/components/our-story/StoryText.vue";
+import { provideStoryEditor } from "~/composables/useStoryEditor";
 import {
   provideStoryMotion,
   vStoryMagnetic,
@@ -33,7 +34,7 @@ definePageMeta({
 
 const title = "រឿងរបស់យើង · 200 ថ្ងៃ";
 const description =
-  "រឿងតូចមួយរបស់យើងទាំងពីរ និងអនុស្សាវរីយ៍ដែលបងចង់ចងចាំ។";
+  "អរគុណដែលចូលមកក្នុងជីវិតបង☺️🥰";
 useSeoMeta({
   title,
   description,
@@ -75,9 +76,21 @@ const idle = ref(false);
 const pointer = reactive({ x: 0, y: 0 });
 const progress = computed(() => (active.value + 1) / STORY_CHAPTERS.length);
 const chapterNumber = computed(() => String(active.value + 1).padStart(2, "0"));
-const introPhoto = computed(() =>
-  content.value?.memories.find(({ id }) => id === "photos"),
-);
+const introPhoto = computed(() => {
+  const cover = content.value?.invitation.cover;
+  if (cover) return cover;
+  const memory = content.value?.memories.find(({ src }) => src);
+  return memory?.src
+    ? { src: memory.src, alt: memory.title, position: memory.position }
+    : undefined;
+});
+// The wording editor exists only on a local dev server; production builds drop it.
+const editing = import.meta.dev;
+const StoryEditor = editing
+  ? defineAsyncComponent(() => import("~/components/our-story/StoryEditor.vue"))
+  : undefined;
+const editorSection = ref<string>();
+if (editing) provideStoryEditor((section) => (editorSection.value = section));
 let observer: IntersectionObserver | undefined;
 let stageResize: ResizeObserver | undefined;
 let motion: MediaQueryList | undefined;
@@ -176,7 +189,9 @@ function activate(index: number) {
   visited.value.add(index);
 }
 
-watch(content, async () => {
+watch(content, async (next, previous) => {
+  // Live edits replace the content object; the chapters themselves never change.
+  if (!next || previous) return;
   await nextTick();
   const scroller = stage.value;
   if (disposed || !scroller || !content.value) return;
@@ -383,7 +398,7 @@ onBeforeUnmount(() => {
     <audio
       v-if="content"
       ref="soundtrack"
-      src="/audio/blue.m4a"
+      src="/audio/our-story-song.m4a"
       loop
       preload="none"
       @play="musicPlaying = true"
@@ -489,7 +504,7 @@ onBeforeUnmount(() => {
                 v-if="introPhoto?.src"
                 :src="introPhoto.src"
                 :style="{ objectPosition: introPhoto.position }"
-                :alt="introPhoto.title"
+                :alt="introPhoto.alt"
               />
               <span v-else class="story-portrait-heart" aria-hidden="true"
                 >♡</span
@@ -592,6 +607,14 @@ onBeforeUnmount(() => {
           <span aria-hidden="true"></span>
         </button>
       </nav>
+      <component
+        :is="StoryEditor"
+        v-if="StoryEditor"
+        v-model:section="editorSection"
+        :content="content"
+        :chapter="active"
+        @preview="content = $event"
+      />
       <div class="story-progress" aria-hidden="true">
         <span>
           {{ chapterNumber }} <span>/</span>

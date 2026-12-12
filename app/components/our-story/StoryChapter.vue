@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Check, Heart, RotateCcw, Sparkles, X } from "lucide-vue-next";
+import {
+  ArrowRight,
+  Check,
+  Heart,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-vue-next";
 import StoryCalendar from "./StoryCalendar.vue";
 import StoryFuture from "./StoryFuture.vue";
 import StorySky from "./StorySky.vue";
@@ -15,6 +22,8 @@ import {
   STORY_CHAPTERS,
   STORY_DATE_LABEL,
   STORY_MILESTONE_DAYS,
+  STORY_PARTS,
+  STORY_SECRET_CHAPTERS,
   STORY_START_DATE,
   storyTotals,
   type StoryContent,
@@ -55,6 +64,14 @@ const scratched = ref(false);
 const currentCue = ref(-1);
 const voicePlaying = ref(false);
 const finaleMemory = ref<StoryContent["memories"][number]>();
+// The finale sky has room for a handful of stars, so only chosen memories return there.
+const finaleStars = computed(() =>
+  props.content.memories.filter(({ finale }) => finale),
+);
+// A video removed mid-play never fires "pause", so hand the soundtrack back explicitly.
+watch(finaleMemory, (_, previous) => {
+  if (previous?.video) emit("reading", false);
+});
 const totals = ref(storyTotals(0));
 const counted = ref(false);
 const cheering = ref(false);
@@ -70,7 +87,14 @@ const constellation = [
   { x: 78, y: 63 },
   { x: 36, y: 78 },
 ];
-const secretChapter = [1, 2, 5, 6].includes(props.chapter);
+const secretChapter = STORY_SECRET_CHAPTERS.includes(props.chapter);
+const part = ref(0);
+const partId = computed(() => STORY_PARTS[part.value]!.id);
+const seenParts = ref(new Set([0]));
+// The sky still knows the original scene numbers: the "growing" moment is the one that rains.
+const skyScene = computed(() =>
+  props.chapter === 3 ? 4 + part.value : props.chapter,
+);
 const totalChapters = STORY_CHAPTERS.length;
 // Decorative parallax glyphs, placed per chapter so every scene has its own sky.
 const floaties = Array.from({ length: 4 }, (_, index) => {
@@ -94,6 +118,7 @@ const together = computed(
   () => scratched.value && props.visitedCount >= totalChapters,
 );
 let stageTimer: ReturnType<typeof setTimeout> | undefined;
+let counterTimer: ReturnType<typeof setTimeout> | undefined;
 let cheerTimer: ReturnType<typeof setTimeout> | undefined;
 let sceneTimer: ReturnType<typeof setTimeout> | undefined;
 let lastScratchSpark = 0;
@@ -102,6 +127,16 @@ let holdFrame = 0;
 let holding: number | undefined;
 let scratchPointer: number | undefined;
 let scratchDragged = false;
+
+function showPart(index: number, event: MouseEvent) {
+  if (index === part.value) return;
+  // Leaving a moment must not leave its letter voice or memory video playing unseen.
+  recording.value?.pause();
+  finaleMemory.value = undefined;
+  part.value = index;
+  seenParts.value.add(index);
+  burstAt(event.currentTarget, "hearts", 6);
+}
 
 function discover(index: number, event: MouseEvent) {
   const newHeart = !discovered.value.has(index);
@@ -290,8 +325,8 @@ watch(scratched, (revealed) => {
 });
 
 watch(
-  () => [props.active, props.reduced] as const,
-  ([active, reduced], _, onCleanup) => {
+  () => [props.active, props.reduced, partId.value] as const,
+  ([active, reduced, moment], _, onCleanup) => {
     if (!active) {
       releaseHeart();
       recording.value?.pause();
@@ -304,14 +339,16 @@ watch(
         },
         reduced ? 0 : 1000,
       );
-    if (props.chapter === 3) animateCounter();
-    if (props.chapter === 5)
+    if (props.chapter === 1)
+      counterTimer = setTimeout(animateCounter, reduced ? 0 : 1700);
+    if (props.chapter === 3 && moment === "growing")
       stageTimer = setTimeout(illuminate, reduced ? 0 : 4800);
-    if (props.chapter === 8)
+    if (props.chapter === 3 && moment === "finale")
       stageTimer = setTimeout(finale, reduced ? 0 : 1100);
 
     onCleanup(() => {
       clearTimeout(stageTimer);
+      clearTimeout(counterTimer);
       cancelAnimationFrame(counterFrame);
     });
   },
@@ -348,7 +385,7 @@ onBeforeUnmount(() => {
     :active="active"
     :reduced="reduced"
     :pointer="pointer"
-    :chapter="chapter"
+    :chapter="skyScene"
     :celebration="celebration"
   />
   <div class="story-floaties" aria-hidden="true">
@@ -364,7 +401,11 @@ onBeforeUnmount(() => {
       ><i>{{ floaty.glyph }}</i></span
     >
   </div>
-  <div v-if="chapter === 5" class="story-growth-decor" aria-hidden="true">
+  <div
+    v-if="chapter === 3 && partId === 'growing'"
+    class="story-growth-decor"
+    aria-hidden="true"
+  >
     <div class="story-petals">
       <i v-for="petal in 7" :key="petal" :style="{ '--petal': petal }"></i>
     </div>
@@ -383,7 +424,7 @@ onBeforeUnmount(() => {
   <div
     ref="panel"
     class="story-panel"
-    :class="{ 'story-panel--split': [1, 2, 4, 6].includes(chapter) }"
+    :class="{ 'story-panel--split': [1, 2].includes(chapter) }"
   >
     <template v-if="chapter === 1">
       <div class="story-copy">
@@ -396,6 +437,56 @@ onBeforeUnmount(() => {
         />
       </div>
       <StoryCalendar :circled="joined" />
+      <!-- The counter follows the calendar, so the day it began and how far we came read as one moment. -->
+      <div class="story-count">
+        <div class="story-copy">
+          <h2 tabindex="-1" class="story-milestone-title">
+            <span
+              ref="milestone"
+              class="story-milestone"
+              :class="{ 'story-milestone--reached': counted }"
+            >
+              <span class="story-sr-only">200</span>
+              <span class="story-milestone-number" aria-hidden="true">{{
+                totals[0]
+              }}</span>
+              <span class="story-milestone-orbit" aria-hidden="true"
+                ><i
+                  v-for="(glyph, index) in ['♥', '♡', '✦']"
+                  :key="glyph"
+                  :style="{ '--o': index }"
+                  ><b>{{ glyph }}</b></i
+                ></span
+              >
+              <StorySticker
+                class="story-milestone-bear"
+                kind="bear"
+                :mood="cheering ? 'celebrating' : counted ? 'happy' : 'curious'"
+                :active="active"
+              />
+            </span>
+            ថ្ងៃ <em>របស់យើង</em>
+          </h2>
+        </div>
+        <dl class="story-totals" :class="{ 'story-totals--reached': counted }">
+          <div
+            v-for="(unit, index) in units"
+            :key="unit"
+            :style="{ '--i': index }"
+          >
+            <dt>{{ unit }}</dt>
+            <dd>{{ numberFormat.format(totals[index] ?? 0) }}</dd>
+          </div>
+        </dl>
+        <div class="story-copy">
+          <StoryText
+            v-for="(paragraph, index) in content.time"
+            :key="paragraph"
+            :text="paragraph"
+            :delay="2600 + index * 600"
+          />
+        </div>
+      </div>
     </template>
 
     <template v-else-if="chapter === 2">
@@ -409,433 +500,431 @@ onBeforeUnmount(() => {
         />
       </div>
       <StoryMemories
+        :albums="content.albums"
         :memories="content.memories"
         :pointer="pointer"
         :active="active"
+        @sound="emit('reading', $event)"
       />
     </template>
 
     <template v-else-if="chapter === 3">
-      <div class="story-copy">
-        <h2 tabindex="-1" class="story-milestone-title">
-          <span
-            ref="milestone"
-            class="story-milestone"
-            :class="{ 'story-milestone--reached': counted }"
-          >
-            <span class="story-sr-only">200</span>
-            <span class="story-milestone-number" aria-hidden="true">{{
-              totals[0]
-            }}</span>
-            <span class="story-milestone-orbit" aria-hidden="true"
-              ><i
-                v-for="(glyph, index) in ['♥', '♡', '✦']"
-                :key="glyph"
-                :style="{ '--o': index }"
-                ><b>{{ glyph }}</b></i
-              ></span
-            >
-            <StorySticker
-              class="story-milestone-bear"
-              kind="bear"
-              :mood="cheering ? 'celebrating' : counted ? 'happy' : 'curious'"
-              :active="active"
-            />
-          </span>
-          ថ្ងៃ <em>របស់យើង</em>
-        </h2>
-      </div>
-      <dl class="story-totals" :class="{ 'story-totals--reached': counted }">
-        <div
-          v-for="(unit, index) in units"
-          :key="unit"
-          :style="{ '--i': index }"
-        >
-          <dt>{{ unit }}</dt>
-          <dd>{{ numberFormat.format(totals[index] ?? 0) }}</dd>
-        </div>
-      </dl>
-      <div class="story-copy">
-        <StoryText
-          v-for="(paragraph, index) in content.time"
-          :key="paragraph"
-          :text="paragraph"
-          :delay="900 + index * 600"
-        />
-      </div>
-    </template>
-
-    <template v-else-if="chapter === 4">
-      <div class="story-copy">
-        <h2 tabindex="-1">ហេតុអ្វីបង <em>នៅតែជ្រើសរើសអូន</em></h2>
-        <p>ចុចលើបេះដូងម្តងមួយ ដើម្បីដឹងពីមូលហេតុរបស់បង។</p>
-        <p class="story-reason" role="status">
-          <StoryText
-            v-if="reason !== undefined"
-            :key="reason"
-            tag="span"
-            mode="ink"
-            :text="content.reasons[reason] ?? ''"
-            :play="true"
-          />
-        </p>
-      </div>
-      <div
-        class="story-constellation"
-        :class="{
-          'story-constellation--complete':
-            discovered.size === content.reasons.length,
-        }"
-      >
-        <div
-          class="story-love-meter"
-          aria-hidden="true"
-          data-no-tap
-          :style="{
-            '--heart-fill': `${(discovered.size / content.reasons.length) * 100}%`,
-          }"
-          @click="tapMeter"
-        >
-          <span>♥</span><span>♥</span>
-        </div>
-        <StorySticker
-          class="story-reason-buddy"
-          kind="heart"
-          :mood="reasonMood"
-          :active="active"
-          label="បេះដូងតូច"
-        />
+      <div class="story-parts" role="group" :aria-label="STORY_CHAPTERS[3].title">
         <button
-          v-for="(_, index) in content.reasons"
-          :key="index"
-          class="story-reason-heart"
-          :class="`story-reason-heart--${index}`"
+          v-for="(item, index) in STORY_PARTS"
+          :key="item.id"
           type="button"
-          :aria-label="`មូលហេតុទី ${index + 1}`"
-          :aria-pressed="discovered.has(index)"
-          :data-story-hint="index === 0 && !discovered.size ? '' : undefined"
-          :style="{
-            left: constellation[index]?.x + '%',
-            top: constellation[index]?.y + '%',
-            '--heart-delay': `-${index * 0.6}s`,
-          }"
-          @click="discover(index, $event)"
+          :aria-pressed="part === index"
+          @click="showPart(index, $event)"
         >
-          <Heart :size="22" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            :class="{ 'story-parts-seen': seenParts.has(index) }"
+            >♥</span
+          >{{ item.label }}
         </button>
-        <p>
-          <span class="story-pips" aria-hidden="true"
-            ><i
+      </div>
+      <Transition name="story-part" mode="out-in">
+        <div
+          :key="partId"
+          class="story-part"
+          :class="[
+            `story-part--${partId}`,
+            { 'story-part--split': partId === 'reasons' || partId === 'future' },
+          ]"
+        >
+          <template v-if="partId === 'reasons'">
+          <div class="story-copy">
+            <h2 tabindex="-1">ហេតុអ្វីបង <em>នៅតែជ្រើសរើសអូន</em></h2>
+            <p>ចុចលើបេះដូងម្តងមួយ ដើម្បីដឹងពីមូលហេតុរបស់បង។</p>
+            <p class="story-reason" role="status">
+              <StoryText
+                v-if="reason !== undefined"
+                :key="reason"
+                tag="span"
+                mode="ink"
+                :text="content.reasons[reason] ?? ''"
+                :play="true"
+              />
+            </p>
+          </div>
+          <div
+            class="story-constellation"
+            :class="{
+              'story-constellation--complete':
+                discovered.size === content.reasons.length,
+            }"
+          >
+            <div
+              class="story-love-meter"
+              aria-hidden="true"
+              data-no-tap
+              :style="{
+                '--heart-fill': `${(discovered.size / content.reasons.length) * 100}%`,
+              }"
+              @click="tapMeter"
+            >
+              <span>♥</span><span>♥</span>
+            </div>
+            <StorySticker
+              class="story-reason-buddy"
+              kind="heart"
+              :mood="reasonMood"
+              :active="active"
+              label="បេះដូងតូច"
+            />
+            <button
               v-for="(_, index) in content.reasons"
               :key="index"
-              :class="{ 'story-pip--on': discovered.has(index) }"
-              >♥</i
-            ></span
-          >
-          រកឃើញបេះដូង {{ discovered.size }} / {{ content.reasons.length }}
-        </p>
-      </div>
-    </template>
-
-    <template v-else-if="chapter === 5">
-      <div
-        class="story-sun"
-        :class="{ 'story-sun--lit': growth }"
-        aria-hidden="true"
-      ></div>
-      <div class="story-copy">
-        <h2 tabindex="-1">អ្វីដែលយើងបានរៀន <em>ជាមួយគ្នា</em></h2>
-        <StoryText
-          v-for="(paragraph, index) in content.growth"
-          :key="paragraph"
-          :text="paragraph"
-          mode="calm"
-          :delay="500 + index * 1100"
-        />
-      </div>
-      <button
-        v-if="!growth"
-        v-story-magnetic="0.18"
-        class="story-quiet story-quiet--glow"
-        type="button"
-        data-story-hint
-        @click="illuminate"
-      >
-        បំភ្លឺមេឃ <Sparkles :size="15" aria-hidden="true" />
-      </button>
-    </template>
-
-    <template v-else-if="chapter === 6">
-      <div class="story-copy">
-        <h2 tabindex="-1">{{ STORY_CHAPTERS[6].title }}</h2>
-        <p>ជ្រើសរើសសំបុត្រមួយ ដើម្បីអានអ្វីដែលបងសន្យា។</p>
-      </div>
-      <StoryFuture :promises="content.future" @celebrate="celebration += 1" />
-    </template>
-
-    <template v-else-if="chapter === 7">
-      <div class="story-copy">
-        <h2 tabindex="-1">{{ STORY_CHAPTERS[7].title }}</h2>
-      </div>
-      <audio
-        v-if="content.voice"
-        ref="recording"
-        :src="content.voice"
-        preload="none"
-        @play="setVoicePlaying(true)"
-        @pause="setVoicePlaying(false)"
-        @timeupdate="syncVoice"
-        @ended="setVoicePlaying(false)"
-      />
-      <div
-        v-if="!letterOpen"
-        class="story-letter-preview"
-        aria-hidden="true"
-        data-no-tap
-        @click="readLetter"
-      >
-        <span class="story-letter-folded"><i>♥</i></span>
-        <StorySticker
-          class="story-letter-bunny"
-          kind="bunny"
-          :mood="'excited'"
-          :active="active"
-        />
-      </div>
-      <button
-        v-story-magnetic
-        class="story-primary"
-        :class="{
-          'story-primary--invite': !letterOpen,
-          'story-primary--beating': voicePlaying,
-        }"
-        type="button"
-        :aria-expanded="letterOpen"
-        :data-story-hint="letterOpen ? undefined : ''"
-        @click="readLetter"
-      >
-        <span
-          v-if="content.voice"
-          class="story-wave"
-          :class="{ 'story-wave--playing': voicePlaying }"
-          aria-hidden="true"
-          ><i v-for="bar in 5" :key="bar"></i
-        ></span>
-        {{
-          content.voice
-            ? voicePlaying
-              ? "ផ្អាកការស្តាប់"
-              : "ស្តាប់សំបុត្ររបស់បង"
-            : letterOpen
-              ? "បិទសំបុត្រ"
-              : "បើកសំបុត្រ"
-        }}
-        <Heart :size="16" aria-hidden="true" />
-      </button>
-      <div v-if="letterOpen" class="story-paper">
-        <span class="story-paper-quote" aria-hidden="true">“</span>
-        <p
-          v-for="(line, index) in content.letter"
-          :key="index"
-          :class="{ 'story-paper-cue': currentCue === index }"
-          :style="{ '--line': index }"
-        >
-          {{ line.text }}
-        </p>
-        <span class="story-paper-quote story-paper-quote--end" aria-hidden="true"
-          >”</span
-        >
-      </div>
-    </template>
-
-    <template v-else-if="chapter === 8">
-      <div
-        class="story-infinity"
-        :class="{ 'story-infinity--beyond': infinity }"
-      >
-        <span aria-hidden="true">{{ STORY_MILESTONE_DAYS }}</span><span aria-hidden="true">∞</span>
-        <div class="story-finale-stars">
-          <button
-            v-for="memory in content.memories"
-            :key="memory.id"
-            class="story-finale-star"
-            type="button"
-            :aria-label="`មើលឡើងវិញ · ${memory.title}`"
-            @click="finaleMemory = memory"
-          >
-            ✦
-          </button>
-        </div>
-        <div
-          class="story-pair"
-          :class="{ 'story-pair--together': together }"
-          :style="{ '--closeness': Math.min(1, visitedCount / totalChapters) }"
-          aria-hidden="true"
-        >
-          <StorySticker
-            kind="bear"
-            :mood="together ? 'celebrating' : 'curious'"
-            :active="active"
-          />
-          <span class="story-pair-heart">♥</span>
-          <StorySticker
-            kind="bunny"
-            :mood="together ? 'celebrating' : 'shy'"
-            :active="active"
-          />
-        </div>
-      </div>
-      <div class="story-copy">
-        <h2 tabindex="-1">{{ STORY_CHAPTERS[8].title }}</h2>
-        <StoryText
-          v-for="(paragraph, index) in content.ending.message"
-          :key="paragraph"
-          :text="paragraph"
-          :delay="600 + index * 800"
-        />
-      </div>
-      <div class="story-finale-actions">
-        <button
-          ref="hold-button"
-          v-story-magnetic="0.15"
-          class="story-primary story-hold"
-          :class="{ 'story-hold--done': holdProgress === 100 }"
-          type="button"
-          :style="{ '--hold-fill': holdProgress + '%' }"
-          @pointerdown="pressHeart"
-          @pointerup="releaseHeart"
-          @pointercancel="releaseHeart"
-          @lostpointercapture="releaseHeart"
-          @click="tapHeart"
-        >
-          {{ holdProgress === 100 ? "ស្រឡាញ់អូនណាស់ ♡" : "ចុចឱ្យជាប់ដើម្បីផ្ញើបេះដូង" }}
-          <Heart :size="16" aria-hidden="true" />
-        </button>
-        <button
-          v-story-magnetic="0.2"
-          class="story-quiet"
-          type="button"
-          @click="sendKiss"
-        >
-          ផ្ញើថើបមួយ <span aria-hidden="true">♡</span>
-        </button>
-        <span v-if="kisses" :key="kisses" class="story-kiss" aria-hidden="true"
-          >💋</span
-        >
-      </div>
-      <button
-        v-if="!scratched"
-        ref="scratch-card"
-        class="story-scratch"
-        type="button"
-        aria-label="កោសដើម្បីមើលសារ"
-        data-story-hint
-        @pointerdown="scratch"
-        @pointermove="scratch"
-        @pointerup="scratchPointer = undefined"
-        @pointercancel="scratchPointer = undefined"
-        @lostpointercapture="scratchPointer = undefined"
-        @click="revealScratch"
-      >
-        <span class="story-scratch-under" aria-hidden="true">{{ content.ending.hidden }}</span>
-        <span v-if="scratchPoints.length === 0" class="story-scratch-label"
-          >កោសដើម្បីមើលសារ</span
-        >
-        <svg viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="story-foil" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#f3a6c4" />
-              <stop offset=".45" stop-color="#e887ab" />
-              <stop offset=".55" stop-color="#ffd6e5" />
-              <stop offset="1" stop-color="#d46f99" />
-            </linearGradient>
-          </defs>
-          <mask id="story-scratches">
-            <rect width="300" height="52" fill="white" />
-            <ellipse
-              v-for="point in scratchPoints"
-              :key="`${point.x}-${point.y}`"
-              :cx="point.x"
-              :cy="point.y"
-              rx="17"
-              ry="11"
-              fill="black"
+              class="story-reason-heart"
+              :class="`story-reason-heart--${index}`"
+              type="button"
+              :aria-label="`មូលហេតុទី ${index + 1}`"
+              :aria-pressed="discovered.has(index)"
+              :data-story-hint="index === 0 && !discovered.size ? '' : undefined"
+              :style="{
+                left: constellation[index]?.x + '%',
+                top: constellation[index]?.y + '%',
+                '--heart-delay': `-${index * 0.6}s`,
+              }"
+              @click="discover(index, $event)"
+            >
+              <Heart :size="22" aria-hidden="true" />
+            </button>
+            <p>
+              <span class="story-pips" aria-hidden="true"
+                ><i
+                  v-for="(_, index) in content.reasons"
+                  :key="index"
+                  :class="{ 'story-pip--on': discovered.has(index) }"
+                  >♥</i
+                ></span
+              >
+              រកឃើញបេះដូង {{ discovered.size }} / {{ content.reasons.length }}
+            </p>
+          </div>
+          </template>
+          <template v-else-if="partId === 'growing'">
+          <div
+            class="story-sun"
+            :class="{ 'story-sun--lit': growth }"
+            aria-hidden="true"
+          ></div>
+          <div class="story-copy">
+            <h2 tabindex="-1">អ្វីដែលយើងបានរៀន <em>ជាមួយគ្នា</em></h2>
+            <StoryText
+              v-for="(paragraph, index) in content.growth"
+              :key="paragraph"
+              :text="paragraph"
+              mode="calm"
+              :delay="500 + index * 1100"
             />
-          </mask>
-          <rect
-            width="300"
-            height="52"
-            fill="url(#story-foil)"
-            mask="url(#story-scratches)"
+          </div>
+          <button
+            v-if="!growth"
+            v-story-magnetic="0.18"
+            class="story-quiet story-quiet--glow"
+            type="button"
+            data-story-hint
+            @click="illuminate"
+          >
+            បំភ្លឺមេឃ <Sparkles :size="15" aria-hidden="true" />
+          </button>
+          </template>
+          <template v-else-if="partId === 'future'">
+          <div class="story-copy">
+            <h2 tabindex="-1">{{ STORY_PARTS[2].title }}</h2>
+            <p>ជ្រើសរើសសំបុត្រមួយ ដើម្បីអានអ្វីដែលបងសន្យា។</p>
+          </div>
+          <StoryFuture :promises="content.future" @celebrate="celebration += 1" />
+          </template>
+          <template v-else-if="partId === 'letter'">
+          <div class="story-copy">
+            <h2 tabindex="-1">{{ STORY_PARTS[3].title }}</h2>
+          </div>
+          <audio
+            v-if="content.voice"
+            ref="recording"
+            :src="content.voice"
+            preload="none"
+            @play="setVoicePlaying(true)"
+            @pause="setVoicePlaying(false)"
+            @timeupdate="syncVoice"
+            @ended="setVoicePlaying(false)"
           />
-        </svg>
-        <span class="story-scratch-shine" aria-hidden="true"></span>
-      </button>
-      <p v-else class="story-scratch-message" role="status">
-        <StoryText
-          tag="span"
-          mode="ink"
-          :text="content.ending.hidden"
-          :play="true"
-        />
-      </p>
-      <p
-        v-if="collected.size < 4"
-        class="story-secret-hint"
-        aria-live="polite"
-      >
-        <span class="story-pips" aria-hidden="true"
-          ><i
-            v-for="n in 4"
-            :key="n"
-            :class="{ 'story-pip--on': collected.size >= n }"
-            >♥</i
-          ></span
-        >
-        បេះដូងសម្ងាត់ {{ collected.size }} / 4
-      </p>
+          <div
+            v-if="!letterOpen"
+            class="story-letter-preview"
+            aria-hidden="true"
+            data-no-tap
+            @click="readLetter"
+          >
+            <span class="story-letter-folded"><i>♥</i></span>
+            <StorySticker
+              class="story-letter-bunny"
+              kind="bunny"
+              :mood="'excited'"
+              :active="active"
+            />
+          </div>
+          <button
+            v-story-magnetic
+            class="story-primary"
+            :class="{
+              'story-primary--invite': !letterOpen,
+              'story-primary--beating': voicePlaying,
+            }"
+            type="button"
+            :aria-expanded="letterOpen"
+            :data-story-hint="letterOpen ? undefined : ''"
+            @click="readLetter"
+          >
+            <span
+              v-if="content.voice"
+              class="story-wave"
+              :class="{ 'story-wave--playing': voicePlaying }"
+              aria-hidden="true"
+              ><i v-for="bar in 5" :key="bar"></i
+            ></span>
+            {{
+              content.voice
+                ? voicePlaying
+                  ? "ផ្អាកការស្តាប់"
+                  : "ស្តាប់សំបុត្ររបស់បង"
+                : letterOpen
+                  ? "បិទសំបុត្រ"
+                  : "បើកសំបុត្រ"
+            }}
+            <Heart :size="16" aria-hidden="true" />
+          </button>
+          <div v-if="letterOpen" class="story-paper">
+            <span class="story-paper-quote" aria-hidden="true">“</span>
+            <p
+              v-for="(line, index) in content.letter"
+              :key="index"
+              :class="{ 'story-paper-cue': currentCue === index }"
+              :style="{ '--line': index }"
+            >
+              {{ line.text }}
+            </p>
+            <span class="story-paper-quote story-paper-quote--end" aria-hidden="true"
+              >”</span
+            >
+          </div>
+          </template>
+          <template v-else>
+          <div
+            class="story-infinity"
+            :class="{ 'story-infinity--beyond': infinity }"
+          >
+            <span aria-hidden="true">{{ STORY_MILESTONE_DAYS }}</span><span aria-hidden="true">∞</span>
+            <div class="story-finale-stars">
+              <button
+                v-for="memory in finaleStars"
+                :key="memory.id"
+                class="story-finale-star"
+                type="button"
+                :aria-label="`មើលឡើងវិញ · ${memory.title}`"
+                @click="finaleMemory = memory"
+              >
+                ✦
+              </button>
+            </div>
+            <div
+              class="story-pair"
+              :class="{ 'story-pair--together': together }"
+              :style="{ '--closeness': Math.min(1, visitedCount / totalChapters) }"
+              aria-hidden="true"
+            >
+              <StorySticker
+                kind="bear"
+                :mood="together ? 'celebrating' : 'curious'"
+                :active="active"
+              />
+              <span class="story-pair-heart">♥</span>
+              <StorySticker
+                kind="bunny"
+                :mood="together ? 'celebrating' : 'shy'"
+                :active="active"
+              />
+            </div>
+          </div>
+          <div class="story-copy">
+            <h2 tabindex="-1">{{ STORY_PARTS[4].title }}</h2>
+            <StoryText
+              v-for="(paragraph, index) in content.ending.message"
+              :key="paragraph"
+              :text="paragraph"
+              :delay="600 + index * 800"
+            />
+          </div>
+          <div class="story-finale-actions">
+            <button
+              ref="hold-button"
+              v-story-magnetic="0.15"
+              class="story-primary story-hold"
+              :class="{ 'story-hold--done': holdProgress === 100 }"
+              type="button"
+              :style="{ '--hold-fill': holdProgress + '%' }"
+              @pointerdown="pressHeart"
+              @pointerup="releaseHeart"
+              @pointercancel="releaseHeart"
+              @lostpointercapture="releaseHeart"
+              @click="tapHeart"
+            >
+              {{ holdProgress === 100 ? "ស្រឡាញ់អូនណាស់ ♡" : "ចុចឱ្យជាប់ដើម្បីផ្ញើបេះដូង" }}
+              <Heart :size="16" aria-hidden="true" />
+            </button>
+            <button
+              v-story-magnetic="0.2"
+              class="story-quiet"
+              type="button"
+              @click="sendKiss"
+            >
+              ផ្ញើថើបមួយ <span aria-hidden="true">♡</span>
+            </button>
+            <span v-if="kisses" :key="kisses" class="story-kiss" aria-hidden="true"
+              >💋</span
+            >
+          </div>
+          <button
+            v-if="!scratched"
+            ref="scratch-card"
+            class="story-scratch"
+            type="button"
+            aria-label="កោសដើម្បីមើលសារ"
+            data-story-hint
+            @pointerdown="scratch"
+            @pointermove="scratch"
+            @pointerup="scratchPointer = undefined"
+            @pointercancel="scratchPointer = undefined"
+            @lostpointercapture="scratchPointer = undefined"
+            @click="revealScratch"
+          >
+            <span class="story-scratch-under" aria-hidden="true">{{ content.ending.hidden }}</span>
+            <span v-if="scratchPoints.length === 0" class="story-scratch-label"
+              >កោសដើម្បីមើលសារ</span
+            >
+            <svg viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="story-foil" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f3a6c4" />
+                  <stop offset=".45" stop-color="#e887ab" />
+                  <stop offset=".55" stop-color="#ffd6e5" />
+                  <stop offset="1" stop-color="#d46f99" />
+                </linearGradient>
+              </defs>
+              <mask id="story-scratches">
+                <rect width="300" height="52" fill="white" />
+                <ellipse
+                  v-for="point in scratchPoints"
+                  :key="`${point.x}-${point.y}`"
+                  :cx="point.x"
+                  :cy="point.y"
+                  rx="17"
+                  ry="11"
+                  fill="black"
+                />
+              </mask>
+              <rect
+                width="300"
+                height="52"
+                fill="url(#story-foil)"
+                mask="url(#story-scratches)"
+              />
+            </svg>
+            <span class="story-scratch-shine" aria-hidden="true"></span>
+          </button>
+          <p v-else class="story-scratch-message" role="status">
+            <StoryText
+              tag="span"
+              mode="ink"
+              :text="content.ending.hidden"
+              :play="true"
+            />
+          </p>
+          <p
+            v-if="collected.size < STORY_SECRET_CHAPTERS.length"
+            class="story-secret-hint"
+            aria-live="polite"
+          >
+            <span class="story-pips" aria-hidden="true"
+              ><i
+                v-for="n in STORY_SECRET_CHAPTERS.length"
+                :key="n"
+                :class="{ 'story-pip--on': collected.size >= n }"
+                >♥</i
+              ></span
+            >
+            បេះដូងសម្ងាត់ {{ collected.size }} / {{ STORY_SECRET_CHAPTERS.length }}
+          </p>
+          <button
+            v-else
+            v-story-magnetic="0.2"
+            type="button"
+            class="story-quiet story-secret-ending"
+            :class="{ 'story-quiet--glow': !extraOpen }"
+            :aria-expanded="extraOpen"
+            @click="extraOpen = !extraOpen"
+          >
+            {{ extraOpen ? "បិទសំបុត្រសម្ងាត់" : "បើកសំបុត្រសម្ងាត់" }}
+          </button>
+          <p v-if="extraOpen" class="story-extra-letter">
+            {{ content.extraLetter }}
+          </p>
+          <button
+            v-if="scratched"
+            class="story-quiet story-restart"
+            type="button"
+            @click="emit('navigate', 0)"
+          >
+            <RotateCcw :size="14" aria-hidden="true" /> ចាប់ផ្តើមម្តងទៀត
+          </button>
+          <figure v-if="finaleMemory" class="story-finale-memory">
+            <video
+              v-if="finaleMemory.video"
+              :key="finaleMemory.id"
+              :src="finaleMemory.video"
+              :poster="finaleMemory.src"
+              :aria-label="finaleMemory.title"
+              controls
+              playsinline
+              preload="metadata"
+              @play="emit('reading', true)"
+              @pause="emit('reading', false)"
+            ></video>
+            <img
+              v-else-if="finaleMemory.src"
+              :src="finaleMemory.src"
+              :alt="finaleMemory.title"
+              :style="{ objectPosition: finaleMemory.position }"
+            />
+            <figcaption>
+              <strong>{{ finaleMemory.title }}</strong>
+              <p>{{ finaleMemory.caption }}</p>
+            </figcaption>
+            <button
+              type="button"
+              class="story-icon-button"
+              aria-label="បិទអនុស្សាវរីយ៍"
+              @click="finaleMemory = undefined"
+            >
+              <X :size="18" />
+            </button>
+          </figure>
+          </template>
+        </div>
+      </Transition>
       <button
-        v-else
+        v-if="part < STORY_PARTS.length - 1"
         v-story-magnetic="0.2"
+        class="story-quiet story-part-next"
         type="button"
-        class="story-quiet story-secret-ending"
-        :class="{ 'story-quiet--glow': !extraOpen }"
-        :aria-expanded="extraOpen"
-        @click="extraOpen = !extraOpen"
+        @click="showPart(part + 1, $event)"
       >
-        {{ extraOpen ? "បិទសំបុត្រសម្ងាត់" : "បើកសំបុត្រសម្ងាត់" }}
+        {{ STORY_PARTS[part + 1]?.label }}
+        <ArrowRight :size="14" aria-hidden="true" />
       </button>
-      <p v-if="extraOpen" class="story-extra-letter">
-        {{ content.extraLetter }}
-      </p>
-      <button
-        v-if="scratched"
-        class="story-quiet story-restart"
-        type="button"
-        @click="emit('navigate', 0)"
-      >
-        <RotateCcw :size="14" aria-hidden="true" /> ចាប់ផ្តើមម្តងទៀត
-      </button>
-      <figure v-if="finaleMemory" class="story-finale-memory">
-        <img
-          v-if="finaleMemory.src"
-          :src="finaleMemory.src"
-          :alt="finaleMemory.title"
-          :style="{ objectPosition: finaleMemory.position }"
-        />
-        <figcaption>
-          <strong>{{ finaleMemory.title }}</strong>
-          <p>{{ finaleMemory.caption }}</p>
-        </figcaption>
-        <button
-          type="button"
-          class="story-icon-button"
-          aria-label="បិទអនុស្សាវរីយ៍"
-          @click="finaleMemory = undefined"
-        >
-          <X :size="18" />
-        </button>
-      </figure>
     </template>
   </div>
   <Transition name="story-scene-fade">
