@@ -128,7 +128,6 @@ export default defineNuxtConfig({
     appOrigin: nodeEnv.NUXT_APP_ORIGIN || "",
     telegramBotUsername: nodeEnv.NUXT_TELEGRAM_BOT_USERNAME || "",
     telegramMiniAppShortName: nodeEnv.NUXT_TELEGRAM_MINI_APP_SHORT_NAME || "",
-    narakeetApiKey: nodeEnv.NARAKEET_API_KEY || "",
     public: {
       domains: {
         mainOrigin: nodeEnv.NUXT_PUBLIC_DOMAINS_MAIN_ORIGIN || "https://chlatwork.com",

@@ -1,3 +1,4 @@
+import { SpeechController, SpeechService } from './text-to-voice/speech';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -51,6 +52,7 @@ import { WorkTasksModule } from './work-tasks/work-tasks.module';
     PrepHubModule,
     WorkTasksModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [SpeechController],
+  providers: [SpeechService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

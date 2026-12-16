@@ -9,7 +9,24 @@
       </p>
     </div>
 
-    <section class="rounded-xl border bg-white p-4 shadow-sm">
+    <div class="space-y-2">
+      <label for="engine-select" class="block text-sm font-semibold text-gray-900 dark:text-white">
+        {{ t("tools.textToVoice.engine") }}
+      </label>
+      <ModernSelect
+        id="engine-select"
+        v-model="engine"
+        class="h-11 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-gray-900/20"
+      >
+        <option value="online">Google TTS</option>
+        <option value="gemini">Gemini AI</option>
+        <option value="browser">{{ t("tools.textToVoice.browserVoice") }}</option>
+      </ModernSelect>
+      <p v-if="engine === 'online'" class="text-xs text-gray-500">{{ t("tools.textToVoice.onlineModeSendsTextToTheChlatWorkApi") }}</p>
+    </div>
+
+    <GeminiSpeech v-if="engine === 'gemini'" v-model="text" />
+    <section v-else class="rounded-xl border bg-white p-4 shadow-sm">
       <audio
         ref="audioPlayer"
         class="hidden"
@@ -26,9 +43,6 @@
             </label>
             <span class="shrink-0 text-xs text-gray-400">
               {{ characterCount }} {{ t("tools.textToVoice.characters") }}
-              <span v-if="usesNarakeetVoice">
-                · ~{{ estimatedSpeechSeconds }}s / 10s
-              </span>
             </span>
           </div>
 
@@ -94,7 +108,7 @@
             <span
               v-else
               class="flex h-10 items-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-500"
-              :title="t(&quot;tools.textToVoice.browserVoicesOnlyExposeLocalPlaybackNotDownloadableAudio&quot;)"
+              :title="t('tools.textToVoice.browserVoicesOnlyExposeLocalPlaybackNotDownloadableAudio')"
             >
               {{ t("tools.textToVoice.localPlaybackOnly") }}
             </span>
@@ -106,23 +120,6 @@
         </div>
 
         <div class="space-y-4 rounded-lg border bg-gray-50 p-4">
-          <div class="space-y-2">
-            <label for="engine-select" class="block text-sm font-semibold text-gray-900">
-              {{ t("tools.textToVoice.engine") }}
-            </label>
-            <ModernSelect
-              id="engine-select"
-              v-model="engine"
-              class="h-11 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-gray-900/20"
-            >
-              <option value="online">{{ t("tools.textToVoice.onlineAudio") }}</option>
-              <option value="browser">{{ t("tools.textToVoice.browserVoice") }}</option>
-            </ModernSelect>
-            <p class="text-xs text-gray-500">
-              {{ t("tools.textToVoice.onlineModeSendsTextToTheChlatWorkApi") }}
-            </p>
-          </div>
-
           <div v-if="engine === 'online'" class="space-y-2">
             <label for="online-voice-select" class="block text-sm font-semibold text-gray-900">
               {{ t("tools.textToVoice.voice") }}
@@ -136,16 +133,10 @@
                 v-for="voice in onlineVoiceOptions"
                 :key="voice.key"
                 :value="voice.key"
-                :disabled="
-                  voice.provider === 'narakeet' && detectedTextLanguage === 'en'
-                "
               >
                 {{ t(`tools.textToVoice.voices.${voice.key}`) }}
               </option>
             </ModernSelect>
-            <p class="text-xs text-gray-500">
-              {{ t("tools.textToVoice.autoVoiceSupportsKhmerAndEnglishExtendedKhmerVoices") }}
-            </p>
           </div>
 
           <div v-if="engine === 'browser'" class="space-y-2">
@@ -231,6 +222,7 @@
 </template>
 
 <script setup lang="ts">
+import GeminiSpeech from "~/components/GeminiSpeech.vue";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { localizeSpeechError } from "~/data/tool-ui-km";
 import { useLanguage } from "~/composables/useLanguage";
@@ -248,7 +240,7 @@ useSeoMeta({
   ogDescription: () => t("tools.textToVoice.metaOgDescription"),
 });
 
-type SpeechEngine = "online" | "browser";
+type SpeechEngine = "gemini" | "online" | "browser";
 type TextLanguage = "km" | "en";
 
 const DEFAULT_TEXT =
@@ -256,10 +248,7 @@ const DEFAULT_TEXT =
 const ENGLISH_FONT_STACK =
   '"-apple-system-body", "ui-sans-serif", "-apple-system", "system-ui", "Segoe UI", "Helvetica", "Apple Color Emoji", "Arial", "sans-serif", "Segoe UI Emoji", "Segoe UI Symbol"';
 const KHMER_FONT_STACK = "var(--khmer-font)";
-const MAX_AUDIO_SECONDS = 10;
 const GOOGLE_TTS_CHUNK_LIMIT = 180;
-const KHMER_GRAPHEMES_PER_SECOND = 12;
-const NARAKEET_TTS_CHUNK_LIMIT = MAX_AUDIO_SECONDS * KHMER_GRAPHEMES_PER_SECOND;
 const onlineVoiceOptions = [
   {
     key: "auto",
@@ -275,21 +264,6 @@ const onlineVoiceOptions = [
     key: "english-default",
     provider: "google",
     language: "en",
-  },
-  {
-    key: "khmer-male-graham",
-    provider: "narakeet",
-    language: "km",
-  },
-  {
-    key: "khmer-male-sovath",
-    provider: "narakeet",
-    language: "km",
-  },
-  {
-    key: "khmer-female-nisa",
-    provider: "narakeet",
-    language: "km",
   },
 ] as const;
 
@@ -327,29 +301,8 @@ const textPlaceholder = computed(() =>
 const textFontFamily = computed(() =>
   detectedTextLanguage.value === "km" ? KHMER_FONT_STACK : ENGLISH_FONT_STACK,
 );
-const estimatedSpeechSeconds = computed(() => estimateSpeechSeconds(text.value));
 const activeOnlineVoiceKey = computed(() =>
   resolveOnlineVoiceKey(onlineVoice.value, detectedTextLanguage.value),
-);
-const selectedOnlineVoiceOption = computed(
-  () =>
-    onlineVoiceOptions.find((voice) => voice.key === activeOnlineVoiceKey.value) ??
-    null,
-);
-const usesNarakeetVoice = computed(
-  () => engine.value === "online" && selectedOnlineVoiceOption.value?.provider === "narakeet",
-);
-const onlineTtsChunkLimit = computed(() =>
-  selectedOnlineVoiceOption.value?.provider === "narakeet"
-    ? NARAKEET_TTS_CHUNK_LIMIT
-    : GOOGLE_TTS_CHUNK_LIMIT,
-);
-const isOverDurationLimit = computed(
-  () => usesNarakeetVoice.value && estimatedSpeechSeconds.value > MAX_AUDIO_SECONDS,
-);
-const narakeetDurationLimitMessage = computed(
-  () =>
-    t("tools.textToVoice.textIsEstimatedAtSLimitIsSFor", { estimatedSpeechSeconds: estimatedSpeechSeconds.value, MAXAUDIOSECONDS: MAX_AUDIO_SECONDS }),
 );
 const hasOnlineAudioSupport = computed(() => process.client);
 const hasSpeechSupport = computed(
@@ -360,7 +313,7 @@ const canSpeak = computed(() => {
   const hasEngine =
     engine.value === "online" ? hasOnlineAudioSupport.value : hasSpeechSupport.value;
 
-  return hasText && hasEngine && !isOverDurationLimit.value;
+  return hasText && hasEngine;
 });
 const canDownload = computed(
   () => engine.value === "online" && canSpeak.value && !isDownloading.value,
@@ -408,10 +361,6 @@ const message = computed(() => {
     return (t("tools.textToVoice.noVoiceWasFoundTheBrowserMayStillRead", { detectedLanguageLabel: detectedLanguageLabel.value }));
   }
 
-  if (isOverDurationLimit.value) {
-    return narakeetDurationLimitMessage.value;
-  }
-
   if (isPaused.value) {
     return t("tools.textToVoice.speechIsPaused");
   }
@@ -430,7 +379,6 @@ const message = computed(() => {
 });
 const messageClass = computed(() =>
   error.value ||
-  isOverDurationLimit.value ||
   (engine.value === "online" && !hasOnlineAudioSupport.value) ||
   (engine.value === "browser" && !hasSpeechSupport.value)
     ? "text-red-600"
@@ -488,16 +436,6 @@ watch(detectedTextLanguage, (language) => {
 watch(engine, () => {
   stop();
   error.value = "";
-});
-
-watch([text, onlineVoice], () => {
-  if (
-    !isOverDurationLimit.value &&
-    (error.value.includes("for Narakeet voices") ||
-      error.value.includes("for this voice"))
-  ) {
-    error.value = "";
-  }
 });
 
 watch(onlineVoice, (voiceKey) => {
@@ -572,10 +510,6 @@ function speak() {
     return;
   }
 
-  if (isOverDurationLimit.value) {
-    error.value = `Text is estimated at ${estimatedSpeechSeconds.value}s. Limit is ${MAX_AUDIO_SECONDS}s for this voice.`;
-    return;
-  }
 
   error.value = "";
   stop();
@@ -737,10 +671,6 @@ async function downloadSpeech() {
     return;
   }
 
-  if (isOverDurationLimit.value) {
-    error.value = `Text is estimated at ${estimatedSpeechSeconds.value}s. Limit is ${MAX_AUDIO_SECONDS}s for this voice.`;
-    return;
-  }
 
   const chunks = splitTextForOnlineTts(trimmedText);
   if (chunks.length === 0) {
@@ -874,7 +804,7 @@ function splitByWords(words: string[]) {
   for (const word of words) {
     const nextChunk = currentChunk ? `${currentChunk} ${word}` : word;
 
-    if (countGraphemes(nextChunk) <= onlineTtsChunkLimit.value) {
+    if (countGraphemes(nextChunk) <= GOOGLE_TTS_CHUNK_LIMIT) {
       currentChunk = nextChunk;
       continue;
     }
@@ -883,7 +813,7 @@ function splitByWords(words: string[]) {
       chunks.push(currentChunk);
     }
 
-    if (countGraphemes(word) > onlineTtsChunkLimit.value) {
+    if (countGraphemes(word) > GOOGLE_TTS_CHUNK_LIMIT) {
       chunks.push(...splitByGraphemes(word));
       currentChunk = "";
       continue;
@@ -903,8 +833,8 @@ function splitByGraphemes(value: string) {
   const graphemes = getGraphemes(value);
   const chunks: string[] = [];
 
-  for (let index = 0; index < graphemes.length; index += onlineTtsChunkLimit.value) {
-    chunks.push(graphemes.slice(index, index + onlineTtsChunkLimit.value).join(""));
+  for (let index = 0; index < graphemes.length; index += GOOGLE_TTS_CHUNK_LIMIT) {
+    chunks.push(graphemes.slice(index, index + GOOGLE_TTS_CHUNK_LIMIT).join(""));
   }
 
   return chunks;
@@ -912,16 +842,6 @@ function splitByGraphemes(value: string) {
 
 function countGraphemes(value: string) {
   return getGraphemes(value).length;
-}
-
-function estimateSpeechSeconds(value: string) {
-  const graphemeCount = countGraphemes(value.replace(/\s+/g, " ").trim());
-
-  if (graphemeCount === 0) {
-    return 0;
-  }
-
-  return Math.ceil(graphemeCount / KHMER_GRAPHEMES_PER_SECOND);
 }
 
 function getGraphemes(value: string) {
@@ -945,7 +865,7 @@ async function readApiError(response: Response) {
       return "Unable to generate audio.";
     }
     // Sanitize any internal configuration or technical error messages
-    if (/api\s*key|narakeet|configured|upstream|internal/i.test(rawMessage)) {
+    if (/api\s*key|configured|upstream|internal/i.test(rawMessage)) {
       return "This voice is temporarily unavailable. Please choose another voice or use Auto.";
     }
     return rawMessage;
