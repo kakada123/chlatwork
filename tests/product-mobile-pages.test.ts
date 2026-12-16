@@ -159,3 +159,10 @@ test("other products retain opt-in quick expense access with authentication and 
     } finally { scope.stop(); }
   }
 });
+
+test("product subdomains expose main-site navigation outside the More menu", () => {
+  const source = readFileSync(new URL("../app/components/layout/ProductNavigation.vue", import.meta.url), "utf8");
+  const header = parse(source).descriptor.template!.content.split("<details")[0]!;
+  assert.match(header, /<a\s+v-if="domainProduct"\s+:href="config.mainOrigin"\s+:aria-label="mainSiteLabel"/);
+  assert.match(header, /<NuxtLink\s+:to="home"/);
+});

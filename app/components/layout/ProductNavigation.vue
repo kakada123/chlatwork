@@ -2,6 +2,7 @@
 import { useCalendarLanguage } from "~/composables/useCalendarLanguage";
 import { useAppI18n } from "~/composables/useAppI18n";
 import {
+  ArrowLeft,
   CalendarDays,
   ClipboardCheck,
   ListChecks,
@@ -31,6 +32,9 @@ const preferredLanguage = useLanguage();
 const { isKhmer, switchLanguage } =
   product === "calendar" ? useCalendarLanguage() : preferredLanguage;
 const { t } = useAppI18n(isKhmer);
+const mainSiteLabel = computed(
+  () => `ChlatWork — ${t("shared.components_layout_product_navigation.all_apps")}`,
+);
 const languageLabel = computed(() =>
   t(
     isKhmer.value
@@ -132,12 +136,22 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
     <div
       class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:px-6"
     >
+      <a
+        v-if="domainProduct"
+        :href="config.mainOrigin"
+        :aria-label="mainSiteLabel"
+        :title="mainSiteLabel"
+        class="grid size-11 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-white/75 dark:hover:bg-white/10"
+      >
+        <ArrowLeft class="size-5" aria-hidden="true" />
+      </a>
       <NuxtLink
         :to="home"
         class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"
       >
         <span
-          class="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"
+          :class="domainProduct ? 'hidden sm:grid' : 'grid'"
+          class="size-9 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"
           ><component :is="icons[product!]" class="size-5" aria-hidden="true"
         /></span>
         <span class="min-w-0 leading-tight"
