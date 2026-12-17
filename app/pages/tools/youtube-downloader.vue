@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAppI18n } from "~/composables/useAppI18n";
-import { Download, LoaderCircle, Play, X } from "lucide-vue-next";
+import { Download, ExternalLink, LoaderCircle, Play, X } from "lucide-vue-next";
 import AuthLoginDialog from "~/components/auth/AuthLoginDialog.vue";
 import ToolFavoriteButton from "~/components/tools/ToolFavoriteButton.vue";
 import type { YoutubeQuality } from "~/lib/youtube-downloader";
@@ -36,6 +36,18 @@ const copy = computed(() => ({
   "publicOnly": t("tools.youtubeDownloader.copy.publicOnly"),
   "expires": t("tools.youtubeDownloader.copy.expires"),
   "started": t("tools.youtubeDownloader.copy.started"),
+}));
+const official = computed(() => ({
+  "title": t("tools.youtubeDownloader.official.title"),
+  "ownTitle": t("tools.youtubeDownloader.official.ownTitle"),
+  "ownStep1": t("tools.youtubeDownloader.official.ownStep1"),
+  "ownStep2": t("tools.youtubeDownloader.official.ownStep2"),
+  "ownStep3": t("tools.youtubeDownloader.official.ownStep3"),
+  "openStudio": t("tools.youtubeDownloader.official.openStudio"),
+  "openTakeout": t("tools.youtubeDownloader.official.openTakeout"),
+  "otherTitle": t("tools.youtubeDownloader.official.otherTitle"),
+  "otherPremium": t("tools.youtubeDownloader.official.otherPremium"),
+  "otherAsk": t("tools.youtubeDownloader.official.otherAsk"),
 }));
 const errors = computed(() => ({
   "AUTH_REQUIRED": t("tools.youtubeDownloader.errors.AUTH_REQUIRED"),
@@ -180,6 +192,48 @@ useSeoMeta({
           {{ copy.login }}
         </button>
       </div>
+
+      <!-- Retrying rarely helps when YouTube blocks our server, so offer ways that work without it. -->
+      <section
+        v-if="state.errorCode === 'UPSTREAM_AUTH_REQUIRED'"
+        aria-labelledby="youtube-official-title"
+        class="mt-4 space-y-4 rounded-xl border border-slate-200 p-4 text-sm leading-6 dark:border-white/10"
+      >
+        <h2 id="youtube-official-title" class="font-semibold">{{ official.title }}</h2>
+        <div>
+          <h3 class="font-semibold">{{ official.ownTitle }}</h3>
+          <ol class="mt-1 list-decimal space-y-1 pl-5 text-slate-600 dark:text-white/70">
+            <li>{{ official.ownStep1 }}</li>
+            <li>{{ official.ownStep2 }}</li>
+            <li>{{ official.ownStep3 }}</li>
+          </ol>
+          <div class="mt-1 flex flex-col items-start sm:flex-row sm:flex-wrap sm:gap-x-5">
+            <a
+              href="https://studio.youtube.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-sky-700 underline underline-offset-4 dark:text-sky-300"
+            >
+              {{ official.openStudio }}<ExternalLink class="h-4 w-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a
+              href="https://takeout.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-sky-700 underline underline-offset-4 dark:text-sky-300"
+            >
+              {{ official.openTakeout }}<ExternalLink class="h-4 w-4 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold">{{ official.otherTitle }}</h3>
+          <ul class="mt-1 list-disc space-y-1 pl-5 text-slate-600 dark:text-white/70">
+            <li>{{ official.otherPremium }}</li>
+            <li>{{ official.otherAsk }}</li>
+          </ul>
+        </div>
+      </section>
 
       <div
         v-if="state.preview"

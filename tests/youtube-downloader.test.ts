@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createYoutubeDownloaderController,
@@ -256,4 +257,17 @@ test("changing videos after a failed job clears old polling and prepares the new
   assert.equal(controller.state.job?.id, nextJob.id);
   assert.equal(controller.state.errorCode, null);
   assert.equal(scheduled.size, 0);
+});
+
+test("a YouTube sign-in failure shows official ways to save the video", () => {
+  const page = readFileSync(new URL("../app/pages/tools/youtube-downloader.vue", import.meta.url), "utf8");
+  assert.match(page, /<section\s+v-if="state\.errorCode === 'UPSTREAM_AUTH_REQUIRED'"/);
+  assert.match(page, /href="https:\/\/studio\.youtube\.com\/"/);
+  assert.match(page, /href="https:\/\/takeout\.google\.com\/"/);
+  const keys = [...page.matchAll(/t\("(tools\.youtubeDownloader\.official\.\w+)"\)/g)].map(([, key]) => key!);
+  assert.equal(keys.length, 10);
+  for (const locale of ["en", "km"]) {
+    const messages = readFileSync(new URL(`../app/locales/${locale}/tools.ts`, import.meta.url), "utf8");
+    for (const key of keys) assert.ok(messages.includes(`"${key}": "`), `${locale}: ${key}`);
+  }
 });
