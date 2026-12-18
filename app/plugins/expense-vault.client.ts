@@ -1,3 +1,4 @@
+import { DeviceSession } from "~/lib/encryption/vault/device-session";
 import { broadcastLock } from "~/lib/encryption/vault/vault-lock.service";
 import { isExpenseTrackerPath, SECURE_DOCUMENT_COOKIE } from "~/lib/secure-document";
 
@@ -19,6 +20,7 @@ export default defineNuxtPlugin(() => {
     (next, previous) => {
       if (!previous || next === previous) return;
       document.cookie = `${SECURE_DOCUMENT_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0`;
+      new DeviceSession("expenses", previous).forget();
       // Only ciphertext is cached, so a failed cleanup costs tidiness, not secrecy.
       void forgetEncryptedCopy(previous).catch(() => undefined);
       broadcastLock(previous);

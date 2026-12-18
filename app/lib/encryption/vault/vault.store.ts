@@ -1,20 +1,27 @@
-import { VaultError, type VaultContext } from "../crypto/crypto.types.ts";
+import { VaultError, type VaultContext, type WrappedKey } from "../crypto/crypto.types.ts";
 import type { Keyring } from "../crypto/key-management.service.ts";
 
 /**
- * The unlocked half of a vault: non-extractable keys, in memory, for one document. Nothing here is
- * ever written to storage, so a reload, a closed tab, or a lock always needs the passphrase again.
+ * The unlocked half of a vault: non-extractable keys, in memory, for one document. The keys are
+ * never written to storage; only `deviceKeys`, which are encrypted, may outlive the page.
  */
 export class VaultSession {
   readonly context: VaultContext;
   readonly keyVersion: number;
   #keyring: Keyring | null;
+  readonly #deviceKeys: WrappedKey[];
   #onLock = new Set<() => void>();
 
-  constructor(context: VaultContext, keyring: Keyring, keyVersion: number) {
+  constructor(
+    context: VaultContext,
+    keyring: Keyring,
+    keyVersion: number,
+    deviceKeys: WrappedKey[] = [],
+  ) {
     this.context = context;
     this.keyVersion = keyVersion;
     this.#keyring = new Map(keyring);
+    this.#deviceKeys = deviceKeys;
     if (!keyring.has(keyVersion)) throw new VaultError("TAMPERED");
   }
 
@@ -24,6 +31,11 @@ export class VaultSession {
 
   get rotating() {
     return (this.#keyring?.size ?? 0) > 1;
+  }
+
+  /** Encrypted copies of the keys still in use, for reopening the vault in this browser. */
+  get deviceKeys() {
+    return this.#deviceKeys.filter((wrap) => this.#keyring?.has(wrap.keyVersion));
   }
 
   key(version: number): CryptoKey {

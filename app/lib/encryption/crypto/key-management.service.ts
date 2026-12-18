@@ -131,6 +131,24 @@ export async function createPasskeyWrappingKey(
   };
 }
 
+/** For the copy that only this browser keeps. It is never uploaded; see `device-session.ts`. */
+export async function createDeviceWrappingKey(
+  context: VaultContext,
+  secret: Bytes,
+): Promise<WrappingKey> {
+  const salt = randomBytes(KDF_SALT_BYTES);
+  return {
+    key: await deriveKeyFromRandomSecret("device", secret, salt, context),
+    header: {
+      kind: "DEVICE",
+      encryptionVersion: ENCRYPTION_VERSION,
+      algorithm: AES_GCM_ALGORITHM,
+      kdf: "HKDF-SHA256",
+      kdfSalt: toBase64(salt),
+    },
+  };
+}
+
 export async function wrapDataKey(
   context: VaultContext,
   dataKey: CryptoKey,
@@ -168,12 +186,20 @@ const WRONG_SECRET: Record<KeyKind, VaultErrorCode> = {
   PASSPHRASE: "WRONG_PASSPHRASE",
   RECOVERY: "WRONG_RECOVERY_KEY",
   PASSKEY: "PASSKEY_FAILED",
+  DEVICE: "LOCKED",
 };
 
-/** A passkey's secret is bytes; the other two are typed by a person. */
+const RANDOM_SECRET_PURPOSE = {
+  RECOVERY: "recovery",
+  PASSKEY: "passkey",
+  DEVICE: "device",
+} as const;
+
+/** Passkey and device secrets are bytes; the other two are typed by a person. */
 export type VaultSecret =
-  | { kind: "PASSPHRASE" | "RECOVERY"; value: string }
-  | { kind: "PASSKEY"; value: Bytes };
+  | { kind: "PASSPHRASE"; value: string }
+  | { kind: "RECOVERY"; value: string }
+  | { kind: "PASSKEY" | "DEVICE"; value: Bytes };
 
 /**
  * Opens every live data key with one secret. `extractable` is for rewrapping only; the keys held by
@@ -190,9 +216,9 @@ export async function unwrapKeyring(
   const random =
     secret.kind === "RECOVERY"
       ? await parseRecoveryKey(secret.value)
-      : secret.kind === "PASSKEY"
-        ? secret.value
-        : null;
+      : secret.kind === "PASSPHRASE"
+        ? null
+        : secret.value;
   const derived = new Map<string, Promise<CryptoKey>>();
   const derive = (wrap: WrappedKey) => {
     assertSupportedVersion(wrap);
@@ -204,7 +230,7 @@ export async function unwrapKeyring(
       const salt = fromBase64(wrap.kdfSalt);
       key = secret.kind !== "PASSPHRASE"
         ? deriveKeyFromRandomSecret(
-            secret.kind === "PASSKEY" ? "passkey" : "recovery", random!, salt, context,
+            RANDOM_SECRET_PURPOSE[secret.kind], random!, salt, context,
           )
         : deriveKeyFromPassphrase(secret.value, salt, {
             memoryKib: wrap.kdfMemoryKib ?? 0,

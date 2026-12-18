@@ -7,6 +7,8 @@ import { legacyPath, type Product } from "./product-domains.ts";
  */
 export const SECURE_DOCUMENT_QUERY = "vault";
 export const SECURE_DOCUMENT_COOKIE = "chlatwork-expense-vault";
+/** HttpOnly half of what keeps a vault open between page loads; see `device-session.ts`. */
+export const DEVICE_COOKIE = "chlatwork-expense-device";
 const TRACKER_PATH = "/tools/expense-tracker";
 
 export const isExpenseTrackerPath = (

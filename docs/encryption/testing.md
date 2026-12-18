@@ -49,7 +49,7 @@ node tests/e2e/expense-vault.bench.mjs
 | Offline retries, conflicts, rollback, replaced vaults, two devices migrating, migration failures, local summaries | `tests/expense-vault.test.ts` |
 | Ownership between users, limits, replay, migration commit, database dump before and after, rollback SQL | `api/src/expenses/vault/expense-vault.integration.spec.ts` |
 | Telegram refusal without reading data or calling AI | `api/src/telegram-bot/telegram-encrypted-expenses.spec.ts` |
-| Setup, migration, two devices, edit, delete, lock, recovery, a virtual passkey, rotation, sign-out, auto-lock, a vanished vault, traffic and storage scan | `tests/e2e/expense-vault.e2e.mjs`, desktop and Pixel 7 emulation |
+| Setup, migration, two devices, edit, delete, lock, recovery, a virtual passkey, staying open across reloads and pages, attempts to read the device secret, rotation, sign-out, auto-lock, a vanished vault, traffic and storage scan | `tests/e2e/expense-vault.e2e.mjs`, desktop and Pixel 7 emulation |
 
 ## Benchmark, 18 December 2026
 
@@ -67,3 +67,6 @@ unlocking and 3 for the rest.
 
 The slowdown does not cover AES work that the browser runs on other threads. **No physical phone was tested**, and
 neither were Safari or Firefox. The passkey was tested with Chromium's virtual authenticator, **not real Face ID**. Test a low-memory Android phone and an iPhone before enabling setup for everyone.
+
+The browser journeys use almost the whole limit of 60 requests a minute on one route. Wait a minute before running
+them again, or the API answers 429 and the journeys fail.

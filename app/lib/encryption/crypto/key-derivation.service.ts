@@ -87,7 +87,7 @@ export async function deriveKeyFromPassphrase(
 
 /** For secrets that are already 256 random bits: HKDF separation is enough; stretching adds nothing. */
 export async function deriveKeyFromRandomSecret(
-  purpose: "recovery" | "passkey",
+  purpose: "recovery" | "passkey" | "device",
   secret: Bytes,
   salt: Bytes,
   context: VaultContext,

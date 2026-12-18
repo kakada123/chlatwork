@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { VaultError, type VaultErrorCode } from "../app/lib/encryption/crypto/crypto.types.ts";
+import { DeviceSession } from "../app/lib/encryption/vault/device-session.ts";
 import { createMemoryCache } from "../app/lib/encryption/synchronization/envelope-cache.ts";
 import { EncryptedSyncService } from "../app/lib/encryption/synchronization/encrypted-sync.service.ts";
 import { passkeyOf, VaultService } from "../app/lib/encryption/vault/vault.service.ts";
@@ -485,6 +486,73 @@ test("a passkey survives a new passphrase and recovery key, and ends with rotati
   await service(server).addPasskey("a brand new passphrase", register);
   await (await service(server).prepareRotation("a brand new passphrase")).commit();
   assert.equal(passkeyOf(server.vault as ExistingVault), null);
+});
+
+function memoryStorage() {
+  const items = new Map<string, string>();
+  return {
+    items,
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
+  };
+}
+
+test("a reload reopens the vault only with this browser's secret, owner, vault, and current key", async () => {
+  const { server } = await activeVault();
+  const secret = () => Uint8Array.from({ length: 32 }, (_, index) => index + 1);
+  const browser = (value = secret(), ownerId = OWNER) =>
+    new VaultService(server, { namespace: "expenses", ownerId }, FAST, value);
+  const vault = () => server.vault as ExistingVault;
+  const opened = await browser().unlock(vault(), { kind: "PASSPHRASE", value: PASSPHRASE });
+  const saved = JSON.parse(JSON.stringify(opened.deviceKeys));
+  const { store } = await device(server, opened);
+  await store.saveEntries({ upserts: [row(uuid(1))], deleted: [] });
+
+  const service1 = browser();
+  const resumed = await service1.resume(vault(), saved);
+  assert.equal(resumed.key(1).extractable, false);
+  await device(server, resumed);
+  await service1.resume(vault(), resumed.deviceKeys);
+
+  assert.deepEqual((await unlock(server)).deviceKeys, [], "nothing is kept without a browser secret");
+  await rejects(service(server).resume(vault(), saved), "LOCKED");
+  await rejects(browser(new Uint8Array(32)).resume(vault(), saved), "LOCKED");
+  await rejects(browser(secret(), uuid(999)).resume(vault(), saved), "LOCKED");
+  await rejects(browser().resume({ ...vault(), vaultId: uuid(5) }, saved), "LOCKED");
+
+  const rotated = await (await browser().prepareRotation(PASSPHRASE)).commit();
+  await rejects(browser().resume(vault(), saved), "KEYS_CHANGED");
+  const current = await device(server, rotated.session);
+  await current.sync.reencrypt(() => undefined);
+  await browser().retire(rotated.session);
+  assert.deepEqual(rotated.session.deviceKeys.map((key) => key.keyVersion), [2], "retired keys are not kept");
+  await browser().resume(vault(), rotated.session.deviceKeys);
+});
+
+test("kept keys expire with inactivity, are shared by tabs, and disappear on lock", async () => {
+  const { server } = await activeVault();
+  const opened = await new VaultService(server, { namespace: "expenses", ownerId: OWNER }, FAST, new Uint8Array(32).fill(3))
+    .unlock(server.vault as ExistingVault, { kind: "PASSPHRASE", value: PASSPHRASE });
+  const storage = memoryStorage();
+  const tab = new DeviceSession("expenses", OWNER, storage);
+  const otherTab = new DeviceSession("expenses", OWNER, storage);
+  tab.save(opened.deviceKeys, 1_000);
+  assert.deepEqual(otherTab.load(500, 1_499), opened.deviceKeys);
+  assert.equal(new DeviceSession("expenses", uuid(999), storage).load(500, 1_100), null);
+  otherTab.recordActivity(1_400);
+  assert.ok(tab.load(500, 1_899));
+  assert.equal(tab.load(500, 1_900), null);
+  assert.equal(storage.items.size, 0, "expired keys are deleted");
+
+  tab.save(opened.deviceKeys, 9_000);
+  assert.equal(tab.load(500, 5_000), null, "a time in the future is not trusted");
+  tab.save(opened.deviceKeys, 1_000);
+  tab.forget();
+  assert.equal(storage.items.size, 0);
+  storage.setItem = () => { throw new Error("full"); };
+  tab.save(opened.deviceKeys);
+  assert.equal(tab.load(500), null);
 });
 
 test("batches stay below the API body limit", async () => {

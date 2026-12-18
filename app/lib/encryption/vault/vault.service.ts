@@ -9,6 +9,7 @@ import { fromBase64, randomBytes, wipe } from "../crypto/crypto.utils.ts";
 import { KDF_SALT_BYTES } from "../crypto/crypto.constants.ts";
 import { assertStrongPassphrase } from "../crypto/key-derivation.service.ts";
 import {
+  createDeviceWrappingKey,
   createPasskeyWrappingKey,
   createPassphraseWrappingKey,
   createRecoveryWrappingKey,
@@ -52,15 +53,19 @@ export class VaultService {
   readonly #transport: VaultTransport;
   readonly #owner: VaultOwner;
   readonly #parameters: Argon2idParameters | undefined;
+  readonly #deviceSecret: Bytes | null;
 
   constructor(
     transport: VaultTransport,
     owner: VaultOwner,
     parameters?: Argon2idParameters,
+    /** When present, sessions also carry keys that reopen the vault in this browser. */
+    deviceSecret: Bytes | null = null,
   ) {
     this.#transport = transport;
     this.#owner = owner;
     this.#parameters = parameters;
+    this.#deviceSecret = deviceSecret;
   }
 
   /**
@@ -78,26 +83,40 @@ export class VaultService {
       ...(await this.#wrapForPassphrase(context, keyring, passphrase)),
       ...recovery.keys,
     ];
-    const sealed: Keyring = new Map([[1, await sealDataKey(dataKey)]]);
+    const session = await this.#openSession(context, keyring, 1);
     return {
       recoveryKey: recovery.text,
       commit: async () => ({
         vault: await this.#confirm(keys, () =>
           this.#transport.createVault({ vaultId, keys }),
         ),
-        session: new VaultSession(context, sealed, 1),
+        session,
       }),
     };
   }
 
   async unlock(vault: ExistingVault, secret: VaultSecret) {
     const context = this.#contextOf(vault);
-    const keyring = await unwrapKeyring(
-      context,
-      vault.keys,
-      secret,
-    );
-    return new VaultSession(context, keyring, vault.keyVersion);
+    return this.#deviceSecret
+      ? this.#openSession(context, await this.#extractable(vault, secret), vault.keyVersion)
+      : new VaultSession(
+          context,
+          await unwrapKeyring(context, vault.keys, secret),
+          vault.keyVersion,
+        );
+  }
+
+  /** Reopens the vault from keys this browser kept. Fails if the vault or its data key changed. */
+  async resume(vault: ExistingVault, deviceKeys: WrappedKey[]) {
+    if (!this.#deviceSecret) throw new VaultError("LOCKED");
+    const context = this.#contextOf(vault);
+    const keyring = await unwrapKeyring(context, deviceKeys, {
+      kind: "DEVICE",
+      // Unwrapping clears the secret it is given, and this one is needed again.
+      value: this.#deviceSecret.slice(),
+    });
+    if (!keyring.has(vault.keyVersion)) throw new VaultError("KEYS_CHANGED");
+    return new VaultSession(context, keyring, vault.keyVersion, deviceKeys);
   }
 
   /** Also how a forgotten passphrase is replaced: prove possession with the recovery key instead. */
@@ -188,14 +207,12 @@ export class VaultService {
       ...(await this.#wrapForPassphrase(context, keyring, passphrase)),
       ...recovery.keys,
     ];
-    const sealed: Keyring = new Map();
-    for (const [version, key] of keyring)
-      sealed.set(version, await sealDataKey(key));
+    const session = await this.#openSession(context, keyring, keyVersion);
     return {
       recoveryKey: recovery.text,
       commit: async () => ({
         vault: await this.#replace(vault, keyVersion, keys),
-        session: new VaultSession(context, sealed, keyVersion),
+        session,
       }),
     };
   }
@@ -220,6 +237,20 @@ export class VaultService {
     const vault = await this.#transport.getVault();
     if (vault.status !== "ACTIVE") throw new VaultError("CONFLICT");
     return vault;
+  }
+
+  async #openSession(context: VaultContext, keyring: Keyring, keyVersion: number) {
+    const sealed: Keyring = new Map();
+    for (const [version, key] of keyring)
+      sealed.set(version, await sealDataKey(key));
+    const deviceKeys = this.#deviceSecret
+      ? await wrapKeyring(
+          context,
+          keyring,
+          await createDeviceWrappingKey(context, this.#deviceSecret),
+        )
+      : [];
+    return new VaultSession(context, sealed, keyVersion, deviceKeys);
   }
 
   #extractable(vault: ExistingVault, secret: VaultSecret) {

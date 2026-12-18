@@ -6,6 +6,7 @@
 | Passphrase wrapping key | Argon2id over the passphrase and a 16-byte salt | Browser memory, briefly |
 | Recovery wrapping key | HKDF-SHA256 over the 256-bit recovery key | Browser memory, briefly |
 | Passkey wrapping key, optional | HKDF-SHA256 over 32 bytes from the passkey's WebAuthn PRF output | Browser memory, briefly |
+| Device wrapping key | HKDF-SHA256 over a random cookie secret | Browser memory, briefly |
 | Wrapped DEKs | AES-256-GCM of the DEK under each wrapping key | Server |
 
 The passphrase is separate from sign-in. Google and Telegram tokens are never used as key material, so a
@@ -24,7 +25,7 @@ guessable passphrase can be attacked offline by someone holding the wrapped key.
 
 ## Passkeys
 
-A passkey lets Face ID, Touch ID or a device PIN open the vault after a reload. The browser sends the stored
+A passkey lets Face ID, Touch ID or a device PIN open a locked vault. The browser sends the stored
 salt to the authenticator, which returns 32 secret bytes only after verifying the user. Nothing secret is stored
 by ChlatWork or in the browser's site data.
 
@@ -33,6 +34,23 @@ by ChlatWork or in the browser's site data.
 - It belongs to the main domain, so it works on `chlatwork.com` and its product subdomains.
 - It is not a login. The server stores its public ID and checks no signature.
 - It needs the WebAuthn PRF extension. Unsupported browsers keep using the passphrase.
+
+## Staying open between pages
+
+After an unlock the vault stays open across reloads, page changes and new tabs in the same browser. It closes on
+**Lock**, sign-out, or after the chosen time without activity in any tab (5 minutes to 7 days, 15 minutes by default).
+Reopening needs two halves:
+
+| Half | Where | Who can read it |
+| --- | --- | --- |
+| DEK wrapped by the device wrapping key | `localStorage` | Any script on this site, but never sent to the server |
+| Random 32-byte device secret | HttpOnly cookie `chlatwork-expense-device` | The server, and only the protected tracker page |
+
+- The server writes the secret into the page only when `Sec-Fetch-Dest` is `document`, so scripts on other pages cannot
+  fetch or frame it. `Cross-Origin-Opener-Policy: same-origin` stops a page that opened the tracker from reading it.
+- A browser that does not send that header still works, but asks for the passphrase or passkey after each reload.
+- Locking deletes the wrapped DEK at once, for every tab. Replacing the encryption keys makes other browsers' copies useless.
+- Changing the passphrase does **not** close browsers that are already open. Replace the encryption keys for that.
 
 ## Operations
 

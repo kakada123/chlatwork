@@ -10,6 +10,7 @@ import {
 } from "~/lib/encryption/crypto/crypto.types";
 import { createIndexedDbCache } from "~/lib/encryption/synchronization/envelope-cache";
 import { EncryptedSyncService } from "~/lib/encryption/synchronization/encrypted-sync.service";
+import { DeviceSession, readDeviceSecret } from "~/lib/encryption/vault/device-session";
 import {
   AUTO_LOCK_MINUTES,
   broadcastLock,
@@ -87,7 +88,15 @@ let beforeLock: (() => Promise<unknown>) | null = null;
 
 const transport = createExpenseVaultTransport();
 const service = () =>
-  new VaultService(transport, { namespace: EXPENSE_VAULT_NAMESPACE, ownerId });
+  new VaultService(
+    transport,
+    { namespace: EXPENSE_VAULT_NAMESPACE, ownerId },
+    undefined,
+    readDeviceSecret(),
+  );
+const deviceSession = () => new DeviceSession(EXPENSE_VAULT_NAMESPACE, ownerId);
+const autoLockMs = () => autoLockMinutes.value * 60_000;
+let resuming: Promise<void> | null = null;
 
 type TrustedTypes = {
   createPolicy(
@@ -125,11 +134,13 @@ function closeSession() {
 function adopt(remote: RemoteVault) {
   if (contradictsPin(readPin(EXPENSE_VAULT_NAMESPACE, ownerId), remote)) {
     closeSession();
+    deviceSession().forget();
     current.value = null;
     status.value = "changed";
     return false;
   }
   if (remote.status === "NONE") {
+    deviceSession().forget();
     current.value = null;
     setupEnabled.value = remote.setupEnabled;
     status.value = "none";
@@ -145,12 +156,19 @@ function adopt(remote: RemoteVault) {
 /** The user chose to leave the remembered vault, so its local traces go and other tabs lock. */
 async function forgetVault() {
   closeSession();
+  deviceSession().forget();
   broadcastLock(ownerId);
   writePin(EXPENSE_VAULT_NAMESPACE, ownerId, null);
   await createIndexedDbCache(`${EXPENSE_VAULT_NAMESPACE}:${ownerId}`).clear();
 }
 
+/** Also removes what a reload would reopen, in the same step, so a quick reload stays locked. */
 function lock() {
+  if (ownerId) deviceSession().forget();
+  hideSession();
+}
+
+function hideSession() {
   if (!session) return;
   closeSession();
   activity.value = null;
@@ -201,8 +219,9 @@ async function openSession(next: VaultSession) {
   status.value = current.value?.status === "MIGRATING" ? "migrating" : "locked";
   autoLock = new VaultLockService({
     ownerId,
-    timeoutMs: () => autoLockMinutes.value * 60_000,
+    timeoutMs: autoLockMs,
     onLock: lock,
+    shared: deviceSession(),
   });
   autoLock.start();
   try {
@@ -240,10 +259,13 @@ async function openSession(next: VaultSession) {
     store = closeOnUntrustedData(encrypted);
     const { vaultId } = next.context;
     writePin(EXPENSE_VAULT_NAMESPACE, ownerId, { vaultId, keyVersion: next.keyVersion });
+    deviceSession().save(next.deviceKeys);
     status.value = "unlocked";
   } catch (error) {
     // Keep the session for a rollback warning, so the user can choose the server copy knowingly.
-    if (!(error instanceof VaultError && error.code === "ROLLBACK")) lock();
+    if (!(error instanceof VaultError)) hideSession();
+    // A lost connection is not a reason to ask for the passphrase again after the next reload.
+    else if (error.code !== "ROLLBACK") lock();
     throw error;
   } finally {
     activity.value = null;
@@ -265,6 +287,32 @@ async function flushPendingEdits() {
   if ((await beforeLock?.()) === false) throw new Error("Unsaved changes");
 }
 
+/** Continues where the last page left off, unless the vault was locked, changed, or left idle. */
+async function resumeSession() {
+  if (session || current.value?.status !== "ACTIVE" || !readDeviceSecret()) return;
+  const saved = deviceSession().load(autoLockMs());
+  if (!saved) return;
+  // Shows progress instead of a lock screen that is about to disappear.
+  activity.value = { stage: "opening", done: 0, total: 0 };
+  let resumed: VaultSession;
+  try {
+    resumed = await service().resume(current.value, saved);
+  } catch {
+    // The lock screen is the right answer to keys that no longer fit; there is nothing to explain.
+    deviceSession().forget();
+    activity.value = null;
+    return;
+  }
+  // The user may have locked, signed out, or unlocked while the keys were being read.
+  const stale = session || resumed.context.ownerId !== ownerId;
+  if (stale || !deviceSession().load(autoLockMs())) {
+    resumed.lock();
+    if (!session) activity.value = null;
+    return;
+  }
+  await run(() => openSession(resumed));
+}
+
 async function refresh(userId: string) {
   if (ownerId !== userId) {
     closeSession();
@@ -277,6 +325,9 @@ async function refresh(userId: string) {
     autoLockMinutes.value = minutes;
   try {
     adopt(await run(() => transport.getVault()));
+    // The page and the quick-add button may both ask; only one may open the vault.
+    resuming ??= resumeSession().finally(() => (resuming = null));
+    await resuming;
   } catch (error) {
     // Never fall back to plaintext because the answer is missing: that could leak a vault owner's data.
     if (status.value === "unknown") status.value = "error";

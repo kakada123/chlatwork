@@ -27,6 +27,8 @@ onMounted(async () => (passkeys.value = await passkeysAvailable()));
 /** Not translated, so the typed confirmation is the same word in every language. */
 const ERASE_WORD = "ERASE";
 const migrating = computed(() => vault.status.value === "migrating");
+/** A reload usually reopens the vault by itself, so it should not claim to be locked first. */
+const opening = computed(() => vault.status.value === "unknown" || vault.activity.value?.stage === "opening");
 const withPasskey = computed(() => passkeys.value && !migrating.value && vault.hasPasskey.value);
 
 function open(target: Mode) {
@@ -73,7 +75,7 @@ function erase() {
       <LockKeyhole class="size-7" aria-hidden="true" />
     </span>
     <h1 id="vault-gate-title" class="mt-4 text-center text-2xl font-black tracking-tight">
-      {{ vault.status.value === "changed" ? t("tools.expenseVault.changedTitle") : migrating ? t("tools.expenseVault.finishSetupTitle") : t("tools.expenseVault.lockedTitle") }}
+      {{ vault.status.value === "changed" ? t("tools.expenseVault.changedTitle") : migrating ? t("tools.expenseVault.finishSetupTitle") : opening ? t("tools.expenseVault.openingTitle") : t("tools.expenseVault.lockedTitle") }}
     </h1>
 
     <div class="mt-5 space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-[#101214] dark:ring-white/[0.08] sm:p-6">

@@ -203,6 +203,41 @@ async function fullJourney(label, user, options) {
       await addExpense(page, "42.42", `${label}-private-lunch`);
       await visibleText(page, `${label}-private-lunch`).waitFor();
       await page.reload();
+      await visibleText(page, `${label}-private-lunch`).waitFor();
+      await page.locator('a[href$="/tools"]').locator("visible=true").first().click();
+      await page.waitForURL(/\/tools$/);
+      // What an ad or analytics script on an ordinary page could try.
+      const stolen = await page.evaluate(async (url) => {
+        const fetched = await (await fetch(url)).text();
+        const frame = document.createElement("iframe");
+        frame.src = url;
+        const framed = new Promise((done) => (frame.onload = done));
+        document.body.append(frame);
+        await framed;
+        const inside = (() => { try { return frame.contentDocument?.documentElement.outerHTML ?? ""; } catch { return ""; } })();
+        frame.remove();
+        return { secure: fetched.includes("data-secure-document"), leaked: /data-vault-device/.test(fetched + inside) };
+      }, tracker);
+      assert.deepEqual(stolen, { secure: true, leaked: false });
+      // The refused frame above is reported once, and it is the only violation allowed in this journey.
+      await until(async () => seen.problems.length > 0, "the frame was not refused");
+      assert.match(seen.problems.splice(0).join(), /^Refused to frame [^,]*"frame-ancestors 'none'"[^,]*$/);
+      const [popup, reached] = await Promise.all([
+        page.waitForEvent("popup"),
+        page.evaluate(async (url) => {
+          const opened = window.open(url);
+          await new Promise((done) => setTimeout(done, 3_000));
+          return opened.closed ? "severed" : "reachable";
+        }, tracker),
+      ]);
+      assert.equal(reached, "severed", "a page that opens the tracker cannot read it");
+      await unlocked(popup).waitFor();
+      assert.equal(await popup.evaluate(() => document.documentElement.dataset.vaultDevice), undefined);
+      await popup.close();
+      await page.goto(tracker);
+      await visibleText(page, `${label}-private-lunch`).waitFor();
+      await button(page, "Lock").click();
+      await page.reload();
       await locked(page).waitFor();
       assert.ok(!(await page.locator("body").innerText()).includes(label), "a locked page shows no entry");
       await unlock(page, "wrong passphrase entirely");
@@ -290,6 +325,8 @@ async function fullJourney(label, user, options) {
       await button(page, "Continue").click();
       await page.getByText("Passkey added.").waitFor();
       await page.screenshot({ path: join(shots, `${label}-passkey-settings.png`) });
+      await button(page, "Close").click();
+      await button(page, "Lock").click();
       await page.reload();
       await locked(page).waitFor();
       const start = button(page, "Unlock with Face ID, Touch ID or passkey");
@@ -344,6 +381,9 @@ async function fullJourney(label, user, options) {
       assert.ok(await unlocked(page).isVisible());
       await page.clock.fastForward("02:00");
       await locked(page).waitFor();
+      await page.reload();
+      await locked(page).waitFor();
+      await button(page, "Unlock").last().waitFor();
     });
     await step("no secret and no entry ever left a browser in readable form", async () => {
       const everything = open.flatMap((item) => item.seen.requests);

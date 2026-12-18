@@ -132,7 +132,7 @@ const commit = () =>
           @change="vault.setAutoLockMinutes(Number(($event.target as HTMLSelectElement).value))"
         >
           <option v-for="minutes in AUTO_LOCK_MINUTES" :key="minutes" :value="minutes">
-            {{ t("tools.expenseVault.minutes", { minutes }) }}
+            {{ minutes === 1_440 ? t("tools.expenseVault.oneDay") : minutes === 10_080 ? t("tools.expenseVault.sevenDays") : t("tools.expenseVault.minutes", { minutes }) }}
           </option>
         </select>
       </label>

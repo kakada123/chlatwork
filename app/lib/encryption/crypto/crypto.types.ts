@@ -1,6 +1,6 @@
 export type Bytes = Uint8Array<ArrayBuffer>;
 
-export type KeyKind = "PASSPHRASE" | "RECOVERY" | "PASSKEY";
+export type KeyKind = "PASSPHRASE" | "RECOVERY" | "PASSKEY" | "DEVICE";
 export type KdfName = "ARGON2ID" | "HKDF-SHA256";
 
 export type Argon2idParameters = {

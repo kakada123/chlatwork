@@ -1,8 +1,10 @@
-export const AUTO_LOCK_MINUTES = [5, 15, 30, 60] as const;
+export const AUTO_LOCK_MINUTES = [5, 15, 30, 60, 1_440, 10_080] as const;
 export const DEFAULT_AUTO_LOCK_MINUTES = 15;
 
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
 const CHECK_INTERVAL_MS = 10_000;
+/** Scrolling fires constantly; other tabs do not need to know more often than this. */
+const SHARE_INTERVAL_MS = 5_000;
 
 export type LockMessage = { type: "lock"; ownerId: string };
 export const LOCK_CHANNEL = "chlatwork-vault";
@@ -15,6 +17,15 @@ export function broadcastLock(ownerId: string) {
   channel.close();
 }
 
+type LockOptions = {
+  ownerId: string;
+  timeoutMs: () => number;
+  onLock: () => void;
+  now?: () => number;
+  /** Activity in the other tabs of this account, which keeps this one open too. */
+  shared?: { lastActivity(now: number): number; recordActivity(now: number): void };
+};
+
 /**
  * Locks after inactivity. Phones freeze timers in background tabs, so elapsed wall-clock time is
  * also checked the moment the page becomes visible again.
@@ -23,25 +34,17 @@ export class VaultLockService {
   #lastActivity = 0;
   #timer: ReturnType<typeof setInterval> | undefined;
   #channel: BroadcastChannel | undefined;
-  readonly #options: {
-    ownerId: string;
-    timeoutMs: () => number;
-    onLock: () => void;
-    now?: () => number;
-  };
+  #lastShared = 0;
+  readonly #options: LockOptions;
 
-  constructor(options: {
-    ownerId: string;
-    timeoutMs: () => number;
-    onLock: () => void;
-    now?: () => number;
-  }) {
+  constructor(options: LockOptions) {
     this.#options = options;
   }
 
   start() {
     this.stop();
     this.#lastActivity = this.#now();
+    this.#share();
     for (const name of ACTIVITY_EVENTS)
       window.addEventListener(name, this.#recordActivity, {
         passive: true,
@@ -82,9 +85,19 @@ export class VaultLockService {
     // Activity that arrives after the deadline must not revive an expired session.
     if (this.#expired()) return this.#options.onLock();
     this.#lastActivity = this.#now();
+    if (this.#lastActivity - this.#lastShared >= SHARE_INTERVAL_MS) this.#share();
   };
 
-  #expired = () => this.#now() - this.#lastActivity >= this.#options.timeoutMs();
+  #share() {
+    this.#lastShared = this.#lastActivity;
+    this.#options.shared?.recordActivity(this.#lastActivity);
+  }
+
+  #expired = () => {
+    const now = this.#now();
+    const last = Math.max(this.#lastActivity, this.#options.shared?.lastActivity(now) ?? 0);
+    return now - last >= this.#options.timeoutMs();
+  };
 
   #check = () => {
     if (this.#expired()) this.#options.onLock();
