@@ -269,6 +269,11 @@ export default defineNuxtConfig({
     },
   },
 
+  vite: {
+    // Every worker here is a module worker; the default format cannot load libsodium on demand.
+    worker: { format: "es" },
+  },
+
   nitro: {
     preset: "vercel",
     // Leave time for Food's bounded Gemini recovery and recipe persistence before the proxy terminates.

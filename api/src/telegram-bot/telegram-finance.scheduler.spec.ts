@@ -4,7 +4,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { TelegramFinanceScheduler } from './telegram-finance.scheduler';
 
 describe('TelegramFinanceScheduler', () => {
-  const prisma = { $queryRaw: jest.fn() };
+  const prisma = {
+    $queryRaw: jest.fn(),
+    expenseVault: { findUnique: jest.fn() },
+  };
   const notifications = { sendToUser: jest.fn() };
   let scheduler: TelegramFinanceScheduler;
 
@@ -42,6 +45,21 @@ describe('TelegramFinanceScheduler', () => {
       '00000000-0000-4000-8000-000000000001',
       expect.stringContaining('Budget alert: 82% used'),
     );
+  });
+
+  it('replaces the digest with a content-free reminder for encrypted accounts', async () => {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ userId: 'owner', localDate: '2026-09-06' }]);
+    prisma.expenseVault.findUnique.mockResolvedValue({ status: 'ACTIVE' });
+
+    await scheduler.runOnce();
+    const budgetSql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join('');
+    expect(budgetSql).toContain('expense_vaults');
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    const message = notifications.sendToUser.mock.calls[0][1] as string;
+    expect(message).toContain('end-to-end encrypted');
+    expect(message).not.toMatch(/\$|\d/);
   });
 
   it('does nothing when no finance notifications are due', async () => {

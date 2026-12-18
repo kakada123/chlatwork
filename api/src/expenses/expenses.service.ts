@@ -25,12 +25,17 @@ import type {
   SaveExpenseChangesDto,
   SaveExpenseProfileDto,
 } from './dto/save-expense-changes.dto';
+import {
+  assertNoExpenseVault,
+  lockExpenseOwner,
+} from './vault/expense-vault-access';
 
 @Injectable()
 export class ExpensesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProfile(userId: string) {
+    await assertNoExpenseVault(this.prisma, userId);
     const profile = await this.prisma.expenseProfile.findUnique({
       where: { userId },
     });
@@ -51,10 +56,13 @@ export class ExpensesService {
       budgetPeriod: dto.budgetPeriod.toUpperCase() as BudgetPeriod,
       budgetInput: dto.budgetAmount,
     };
-    await this.prisma.expenseProfile.upsert({
-      where: { userId },
-      create: { userId, ...data },
-      update: data,
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockExpenseState(tx, userId);
+      await tx.expenseProfile.upsert({
+        where: { userId },
+        create: { userId, ...data },
+        update: data,
+      });
     });
     return { saved: true };
   }
@@ -74,6 +82,7 @@ export class ExpensesService {
   }
 
   async getEntries(userId: string, from: string, to: string) {
+    await assertNoExpenseVault(this.prisma, userId);
     const entries = await this.prisma.expenseEntry.findMany({
       where: { userId, entryDate: this.dateRange(from, to) },
       orderBy: { position: 'asc' },
@@ -82,6 +91,7 @@ export class ExpensesService {
   }
 
   async getSummary(userId: string, from: string, to: string) {
+    await assertNoExpenseVault(this.prisma, userId);
     // Aggregate in PostgreSQL so opening the dashboard never downloads the entry history.
     const groups = await this.prisma.expenseEntry.groupBy({
       by: ['type', 'category', 'customCategory', 'entryDate'],
@@ -277,6 +287,7 @@ export class ExpensesService {
   }
 
   async getState(userId: string) {
+    await assertNoExpenseVault(this.prisma, userId);
     const [profile, entries] = await Promise.all([
       this.prisma.expenseProfile.findUnique({ where: { userId } }),
       this.prisma.expenseEntry.findMany({
@@ -365,10 +376,12 @@ export class ExpensesService {
     userId: string,
     dto: UpdateQuickExpenseSettingsDto,
   ) {
+    // Vault owners keep the authoritative currency encrypted; this copy only formats bot bill splits.
+    const currency = dto.currency as ExpenseCurrency | undefined;
     const profile = await this.prisma.expenseProfile.upsert({
       where: { userId },
-      create: { userId, quickExpenseEnabled: dto.enabled },
-      update: { quickExpenseEnabled: dto.enabled },
+      create: { userId, quickExpenseEnabled: dto.enabled, currency },
+      update: { quickExpenseEnabled: dto.enabled, currency },
       select: { currency: true, quickExpenseEnabled: true },
     });
 
@@ -432,8 +445,8 @@ export class ExpensesService {
 
   private async lockExpenseState(tx: Prisma.TransactionClient, userId: string) {
     // Full-state saves and floating quick adds must serialize so neither can discard the other.
-    // executeRaw avoids asking Prisma to deserialize PostgreSQL's void lock result.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+    await lockExpenseOwner(tx, userId);
+    await assertNoExpenseVault(tx, userId);
   }
 
   private parseEntryDate(value: string) {

@@ -9,7 +9,7 @@ import type { NotificationsService } from "./notifications.service";
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 
 describe("DailyExpenseSummaryScheduler", () => {
-  const prisma = { $queryRaw: jest.fn() };
+  const prisma = { $queryRaw: jest.fn(), expenseVault: { findUnique: jest.fn() } };
   const notifications = { sendToUser: jest.fn() };
   let scheduler: DailyExpenseSummaryScheduler;
 
@@ -96,6 +96,17 @@ describe("DailyExpenseSummaryScheduler", () => {
         "Tip: keep categories consistent (Food vs food). Your future self will thank you 😄",
       ].join("\n"),
     );
+  });
+
+  it("sends encrypted accounts a reminder without reading any expense", async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([{ userId: USER_ID, localDate: "2026-08-29" }]);
+    prisma.expenseVault.findUnique.mockResolvedValueOnce({ status: "ACTIVE" });
+
+    await expect(scheduler.runOnce()).resolves.toBe(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    const message = notifications.sendToUser.mock.calls[0][1] as string;
+    expect(message).toContain("end-to-end encrypted");
+    expect(message).not.toMatch(/\$|\d/);
   });
 
   it("does no per-user work when nobody is due", async () => {

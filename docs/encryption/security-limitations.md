@@ -1,0 +1,54 @@
+# Security limitations and open risks
+
+## Limits of encryption on a website
+
+- **ChlatWork serves the code.** Someone who controls deployment could serve a page that steals a passphrase. A
+  content security policy does not prevent this. A signed app or extension, released separately from the server,
+  would reduce the risk. It is not built.
+- **JavaScript memory cannot be reliably erased.** See [key-management.md](key-management.md).
+- **The device must be trusted.** Malware and browser extensions can read what the user reads.
+
+## Accepted behaviour
+
+| Item | Detail |
+| --- | --- |
+| Visible metadata | Record counts, sizes in 256-byte steps, times, deletions, currency |
+| Withheld or old data | A device that synced before notices an older server copy. A new device does not |
+| Stolen session | Cannot decrypt, but can delete the vault |
+| Old backup with old keys | An old passphrase or recovery key still opens backups made before the keys were replaced |
+| Guest entries | Entries typed before signing in wait in `sessionStorage` as readable text until imported |
+| Remembered vault | `localStorage` keeps the account ID, vault ID and key version after sign-out. Clearing site data removes the check |
+| Deletions | Tombstones are not authenticated, so a server can claim that a record was deleted |
+| Telegram assistant | Money messages are recognised by words, so some may still reach the AI provider. Setup says bot chats are not encrypted |
+| Plaintext outside the vault | Telegram history, AI provider logs, assistant answers, PayBack history, older backups |
+| Rate limits | Counted per API process, so several replicas allow more |
+| Trusted Types | Enforced in Chromium browsers. Others ignore the rule but still apply the rest of the policy |
+| WebAssembly | Argon2id needs `'wasm-unsafe-eval'`. This allows WebAssembly, not JavaScript `eval` |
+| Inline styles | Allowed, because the interface uses them. Style injection cannot run code |
+
+## Independent review, 18 December 2026
+
+A separate AI review pass read the code and reported nine findings. It was not an external audit. All nine were fixed:
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| High | A server claiming "no vault" made the app save readable entries | Remembered vault; the user must confirm |
+| High | Writes for an erased vault could corrupt or lock out the new one | Vault ID in keys, records and every write |
+| High | A second device finishing a migration late could undo newer entries | `migrating` flag checked under the account lock |
+| Medium | A forged migration status could replace real records | Remembered vault |
+| Medium | Rollback went unnoticed if old keys were restored too | Remembered key version and sequence number |
+| Medium | Free-text money messages reached the AI assistant | Refused, and disclosed in setup |
+| Low | A late AI job could store a transcript | Database trigger |
+| Low | Decrypted data could return after a lock or sign-out | Late loads are ignored; the page clears |
+| Low | Scripts injected into page content would have received the nonce | Page content never gets it |
+
+## Open before release
+
+1. **Dependency advisories.** `npm audit --omit=dev` reports 8 critical and 18 high for the web app, and 1
+   critical and 8 high for the API (18 December 2026). All were present before this work, and neither new package
+   is listed. Many affect development tools only. Review first the ones that run in production: `nuxt`,
+   `@vue/server-renderer`, `vue-i18n`, `seroval`, `devalue`, `dompurify`, `proxy-addr`, `@nestjs/platform-express`.
+2. **No real-device or Safari test.** See [testing.md](testing.md).
+3. **Backup retention is unknown.** It depends on the database provider's settings.
+4. **No continuous integration** runs these tests automatically.
+5. **No external cryptography audit** has been done.

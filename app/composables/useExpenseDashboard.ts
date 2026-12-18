@@ -14,6 +14,10 @@ import {
   buildExpenseEntryChanges,
   expenseEntryData,
 } from "../lib/expense-entry-changes.ts";
+import {
+  serverExpenseStore,
+  type ExpenseStore,
+} from "../lib/expense-vault/expense-store.ts";
 
 export type ExpenseDashboardSummary = {
   itemsCount: number;
@@ -32,7 +36,11 @@ function isExpenseDate(day: string) {
   );
 }
 
-export function useExpenseDashboard(signedIn: Ref<boolean>) {
+export function useExpenseDashboard(
+  signedIn: Ref<boolean>,
+  // Resolved for every request, because a vault can lock while the dashboard is open.
+  store: () => ExpenseStore = () => serverExpenseStore,
+) {
   const currency = ref<"USD" | "KHR">("USD");
   const budget = ref(createDefaultBudget());
   const quickExpenseEnabled = ref(false);
@@ -81,10 +89,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     const request = ++summaryRequest;
     loadingSummary.value = true;
     try {
-      const result = await $fetch<ExpenseDashboardSummary>(
-        "/api/expenses/summary",
-        { query: activeRange.value },
-      );
+      const result = await store().getSummary(activeRange.value);
       if (request === summaryRequest && !disposed) summary.value = result;
     } catch {
       if (request === summaryRequest && !disposed)
@@ -137,10 +142,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
           )
             break;
           if (delta.upserts.length || delta.deleted.length) {
-            const result = await $fetch<{ rows: ExpenseRow[] }>(
-              "/api/expenses/entries",
-              { method: "PATCH", body: delta },
-            );
+            const result = await store().saveEntries(delta);
             const versions = new Map(
               result.rows.map((row) => [row.id, row.updatedAt]),
             );
@@ -153,10 +155,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
             }
           }
           if (profileJSON !== savedProfile) {
-            await $fetch("/api/expenses/profile", {
-              method: "PUT",
-              body: profile,
-            });
+            await store().saveProfile(profile);
             savedProfile = profileJSON;
           }
         }
@@ -216,10 +215,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     loadingSummary.value = false;
     try {
       if (signedIn.value)
-        summary.value = await $fetch<ExpenseDashboardSummary>(
-          "/api/expenses/summary",
-          { query: range },
-        );
+        summary.value = await store().getSummary(range);
       activeRange.value = range;
       hasAppliedFilter.value = true;
       await nextTick();
@@ -251,9 +247,7 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     try {
       if (signedIn.value && !(await persist())) return false;
       if (signedIn.value) {
-        const entries = await $fetch<ExpenseRow[]>("/api/expenses/entries", {
-          query: range,
-        });
+        const entries = await store().getEntries(range);
         if (disposed) return false;
         savedRows = entries.map((row) => ({ ...row }));
         rows.value = entries;
@@ -319,22 +313,16 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
       async () => {
         let saved = { ...draft };
         if (signedIn.value) {
-          const result = await $fetch<{ rows: ExpenseRow[] }>(
-            "/api/expenses/entries",
-            {
-              method: "PATCH",
-              body: {
-                upserts: [
-                  {
-                    id: draft.id,
-                    updatedAt: draft.updatedAt,
-                    ...expenseEntryData(draft),
-                  },
-                ],
-                deleted: [],
+          const result = await store().saveEntries({
+            upserts: [
+              {
+                id: draft.id,
+                updatedAt: draft.updatedAt,
+                ...expenseEntryData(draft),
               },
-            },
-          );
+            ],
+            deleted: [],
+          });
           const resultRow = result.rows.find((row) => row.id === draft.id);
           if (!resultRow) throw new Error("Missing saved entry");
           saved = resultRow;
@@ -376,9 +364,9 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     entryDeleteError.value = "";
     return await mutateEntry(
       async () => {
-        await $fetch("/api/expenses/entries", {
-          method: "PATCH",
-          body: { upserts: [], deleted: [{ id, updatedAt }] },
+        await store().saveEntries({
+          upserts: [],
+          deleted: [{ id, updatedAt }],
         });
         // Update the saved snapshot first so autosave doesn't send the deletion a second time.
         savedRows = savedRows.filter((current) => current.id !== id);
@@ -401,15 +389,19 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
         id: crypto.randomUUID(),
       }));
     } else if (signedIn.value) {
+      const request = clearCount;
       try {
         const profile = normalizeExpenseStoredState(
-          await $fetch("/api/expenses/profile"),
+          await store().getProfile(),
         );
+        // The vault locked while this was loading; showing it now would undo the lock.
+        if (request !== clearCount) return;
         if (!profile) throw new Error("Invalid expense profile");
         currency.value = profile.currency;
         budget.value = profile.budget;
         quickExpenseEnabled.value = profile.quickExpenseEnabled;
       } catch {
+        if (request !== clearCount) return;
         error.value =
           "Could not load your expense dashboard. Reload the page to try again.";
         return;
@@ -463,6 +455,26 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     void refreshSummary();
   }
 
+  /** Removes every decrypted value from the page when the vault locks. */
+  let clearCount = 0;
+  function clear() {
+    clearCount += 1;
+    ready.value = false;
+    summaryRequest += 1;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    savedRows = [];
+    savedProfile = "";
+    pendingSavedEntries.length = 0;
+    rows.value = [];
+    summary.value = null;
+    budget.value = createDefaultBudget();
+    searchedRange.value = null;
+    loadingSummary.value = false;
+    for (const message of [error, saveError, editError, entrySearchError, entryDeleteError])
+      message.value = "";
+  }
+
   onBeforeUnmount(() => {
     disposed = true;
     summaryRequest += 1;
@@ -500,5 +512,6 @@ export function useExpenseDashboard(signedIn: Ref<boolean>) {
     initialize,
     appendRows,
     acceptSavedEntry,
+    clear,
   };
 }

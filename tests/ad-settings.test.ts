@@ -8,7 +8,7 @@ import ts from "../api/node_modules/typescript/lib/typescript.js";
 import { canShowAdsForUser } from "../app/lib/ad-visibility.ts";
 import { compileScript, parse } from "@vue/compiler-sfc";
 
-function visibility() {
+function visibility(secureDocument = false) {
   const mounted: Array<() => void> = [];
   const disabled = vue.ref<string[]>([]),
     loaded = vue.ref(false),
@@ -42,6 +42,7 @@ function visibility() {
     "computed",
     "readonly",
     "onMounted",
+    "useSecureDocument",
     code,
   )(
     (name: string) => {
@@ -59,6 +60,7 @@ function visibility() {
     vue.computed,
     vue.readonly,
     (work: () => void) => mounted.push(work),
+    () => secureDocument,
   );
   return {
     ...module.exports.useAdVisibility(),
@@ -88,6 +90,12 @@ test("no ad placement becomes eligible until the admin policy is known, and disa
   assert.equal(state.canShowAds.value, false);
   state.route.meta.blankCanvas = false;
   state.sourcePath.value = "/u/example";
+  assert.equal(state.canShowAds.value, false);
+});
+
+test("ads never load on a page that can show decrypted expenses", () => {
+  const state = visibility(true);
+  state.loaded.value = true;
   assert.equal(state.canShowAds.value, false);
 });
 
@@ -216,6 +224,7 @@ test("the app rechecks ad policy on focus and polling, reloads only after revoca
       sourcePath: vue.ref("/food"),
       context: { kind: "main" },
     }),
+    useSecureDocument: () => false,
     useAdVisibility: () => ({ canShowAds: allowed, adsEnabled: enabled }),
     useFeatureAvailability: () => ({
       refresh: async () => {

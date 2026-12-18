@@ -19,6 +19,7 @@ import {
   type ExpenseRow,
   type MoneyType,
 } from "~/lib/expense-tracker";
+import { isExpenseTrackerPath } from "~/lib/secure-document";
 
 const { t } = useAppI18n();
 
@@ -46,6 +47,8 @@ const props = withDefaults(defineProps<{
 });
 
 const { user } = useAuth();
+const route = useRoute();
+const { product, linkTo } = useProductDomain();
 const {
   currency,
   enabled,
@@ -84,6 +87,8 @@ let previousBodyStyles: {
 } | null = null;
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 let previouslyFocused: HTMLElement | null = null;
+let storeLookup: ReturnType<typeof resolveStore> | null = null;
+let draftId: string | null = null;
 
 function syncVisualViewport() {
   const viewport = window.visualViewport;
@@ -117,13 +122,35 @@ function unlockPageScroll() {
   window.scrollTo({ top: lockedScrollY, behavior: "instant" });
 }
 
+/**
+ * Confirms where this account's expenses live before anything typed here is sent. Vault owners can
+ * only add entries on the tracker, the one page that is protected from third-party scripts.
+ */
+async function resolveStore(type: MoneyType) {
+  // Loaded on demand, because this button is part of every page.
+  const { useExpenseVault } = await import("~/composables/useExpenseVault");
+  const vault = useExpenseVault();
+  if (vault.status.value !== "unlocked" && user.value)
+    await vault.refresh(user.value.id);
+  if (vault.status.value === "unlocked") return vault.store();
+  if (vault.status.value === "none") return "account" as const;
+  isOpen.value = false;
+  if (!isExpenseTrackerPath(route.path, product))
+    window.location.assign(`${linkTo("/tools/expense-tracker")}?add=${type}`);
+  return null;
+}
+
 function openEntryDialog(type: MoneyType) {
   if (!user.value || isOpen.value) return;
+  // Saving waits for this answer; a failed lookup is reported when the user saves.
+  storeLookup = resolveStore(type);
+  storeLookup.catch(() => undefined);
   entryType.value = type;
   // Keep one client ID per income draft so retrying a lost response cannot duplicate it.
   initialRow.value = type === "income"
     ? { ...createIncomeRow(), id: crypto.randomUUID() }
     : undefined;
+  draftId = null;
   previouslyFocused = document.activeElement as HTMLElement | null;
   error.value = "";
   isOpen.value = true;
@@ -165,8 +192,21 @@ async function saveQuickExpense(row: ExpenseRow) {
   error.value = "";
 
   try {
+    const store = await (storeLookup ?? resolveStore(entryType.value)).catch((cause) => {
+      // Ask again on the next attempt instead of repeating a temporary failure.
+      storeLookup = null;
+      throw cause;
+    });
+    if (!store) return;
     let savedRow: ExpenseRow;
-    if (row.type === "income") {
+    if (store !== "account") {
+      // One ID per draft, so retrying after a lost response cannot add the entry twice.
+      draftId ??= row.id ?? crypto.randomUUID();
+      const result = await store.saveEntries(buildExpenseEntryChanges([{ ...row, id: draftId }], []));
+      const created = result.rows[0];
+      if (!created) throw new Error("Missing saved entry");
+      savedRow = created;
+    } else if (row.type === "income") {
       // Income already uses the account-owned entry API; the quick-expense API is expense-only.
       const result = await $fetch<{ rows: ExpenseRow[] }>("/api/expenses/entries", {
         method: "PATCH",

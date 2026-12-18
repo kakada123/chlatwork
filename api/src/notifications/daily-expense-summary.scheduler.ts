@@ -5,6 +5,10 @@ import {
   OnModuleInit,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import {
+  encryptedSummaryReminder,
+  hasExpenseVault,
+} from "../expenses/vault/encrypted-summary-reminder";
 import { NotificationsService } from "./notifications.service";
 
 const ONE_MINUTE_MS = 60_000;
@@ -409,6 +413,13 @@ export class DailyExpenseSummaryScheduler
 
   private async sendSummary(recipient: DueSummaryUser) {
     try {
+      if (await hasExpenseVault(this.prisma, recipient.userId)) {
+        await this.notifications.sendToUser(
+          recipient.userId,
+          encryptedSummaryReminder("daily"),
+        );
+        return;
+      }
       // One snapshot keeps the Telegram overview internally consistent while the user edits tracker rows.
       const rows = await this.prisma.$queryRaw<ExpenseSummaryRow[]>`
         SELECT

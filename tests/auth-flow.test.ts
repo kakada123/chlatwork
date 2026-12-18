@@ -182,9 +182,9 @@ test("expense data is user-owned PostgreSQL data, not an Upstash share payload",
   assert.doesNotMatch(page, /definePageMeta\(\{ middleware: "auth"/);
   assert.match(page, /AuthResultAuthGate/);
   assert.match(page, /chlatwork-expense-login-draft/);
-  const dashboard = readFileSync("app/composables/useExpenseDashboard.ts", "utf8");
-  assert.match(dashboard, /\/api\/expenses\/profile/);
-  assert.match(dashboard, /\/api\/expenses\/entries/);
+  const store = readFileSync("app/lib/expense-vault/expense-store.ts", "utf8");
+  assert.match(store, /\/api\/expenses\/profile/);
+  assert.match(store, /\/api\/expenses\/entries/);
   assert.doesNotMatch(envExample, /UPSTASH|KV_REST/);
 });
 

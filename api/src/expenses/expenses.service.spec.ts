@@ -19,6 +19,7 @@ describe('filtered expense entries', () => {
   };
   const tx = {
     $executeRaw: jest.fn(),
+    expenseVault: { findUnique: jest.fn() },
     expenseProfile: { upsert: jest.fn() },
     expenseEntry: {
       groupBy: jest.fn(),

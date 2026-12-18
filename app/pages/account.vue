@@ -209,6 +209,8 @@ const quickExpenseSettingError = ref("");
 const expenseState = ref<ExpenseStoredState | null>(null);
 const expenseLoading = ref(true);
 const expenseLoadFailed = ref(false);
+/** Encrypted expenses are only opened on the tracker, so this page shows no amounts for them. */
+const expenseEncrypted = ref(false);
 const isTelegramMiniApp = ref(false);
 const googleLinkUrl = ref("");
 const googleLinkError = ref("");
@@ -369,7 +371,14 @@ async function loadExpenseState(preserveSnapshot = false) {
     }
     expenseState.value = normalizeExpenseStoredState(response);
     expenseLoadFailed.value = false;
-  } catch {
+    expenseEncrypted.value = false;
+  } catch (caught) {
+    if ((caught as { statusCode?: number } | null)?.statusCode === 409) {
+      expenseEncrypted.value = true;
+      expenseState.value = null;
+      expenseLoadFailed.value = false;
+      return;
+    }
     if (!preserveSnapshot) {
       expenseState.value = null;
       expenseLoadFailed.value = true;
@@ -673,6 +682,7 @@ onBeforeUnmount(() => {
               <span v-if="expenseSummary.budgetValue">{{ t("shared.pages_account.budget") }} <MoneyAmount :value="expenseSummary.budgetValue" :currency="expenseState.currency" /></span>
               <span v-else lang="en">{{ t("shared.pages_account.no_budget_set") }}</span>
             </span>
+            <span v-else-if="expenseEncrypted" class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("tools.expenseVault.accountEncrypted") }}</span>
             <span v-else class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.expense_summary_unavailable") }}</span>
           </span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
@@ -824,6 +834,10 @@ onBeforeUnmount(() => {
           {{ t("shared.pages_account.your_expense_summary_is_temporarily_unavailable_you_can_still") }}
         </div>
 
+        <div v-else-if="expenseEncrypted" class="rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-sm leading-6 text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
+          {{ t("tools.expenseVault.accountEncrypted") }}
+        </div>
+
         <div v-else-if="expenseSummary && expenseState" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.05]" :aria-label="t(&quot;shared.pages_account.saved_expense_summary&quot;)">
           <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10">
             <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-white/45">{{ expenseSummary.rangeLabel }}</span>
@@ -896,6 +910,7 @@ onBeforeUnmount(() => {
           </div>
           <p v-if="expenseLoading" class="mt-2 text-sm text-slate-500 dark:text-white/50">{{ t("shared.pages_account.loading_your_saved_expenses") }}</p>
           <p v-else-if="expenseLoadFailed" class="mt-2 text-sm text-red-600 dark:text-red-300">{{ t("shared.pages_account.your_saved_expense_summary_is_temporarily_unavailable") }}</p>
+          <p v-else-if="expenseEncrypted" class="mt-2 text-sm text-slate-600 dark:text-white/55">{{ t("tools.expenseVault.accountEncrypted") }}</p>
           <p v-else class="mt-2 text-sm text-slate-600 dark:text-white/55">
             <template v-if="isKhmer">{{ t("shared.markup_app_pages_account_vue.saved_expense_count_expense_expenses_saved_to_your_account", { savedExpenseCount: savedExpenseCount, expense_expenses: savedExpenseCount === 1 ? "expense" : "expenses" }) }}</template>
             <template v-else lang="en">{{ t("shared.markup_app_pages_account_vue.saved_expense_count_expense_expenses_saved_to_your_account", { savedExpenseCount: savedExpenseCount, expense_expenses: savedExpenseCount === 1 ? "expense" : "expenses" }) }}</template>

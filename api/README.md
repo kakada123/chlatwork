@@ -47,6 +47,9 @@ The API binds to `0.0.0.0` using Railway's `PORT` value, with `3002` as the loca
 - `GET /auth/me`
 - `GET /expenses/state` (authenticated)
 - `PUT /expenses/state` (authenticated)
+- `/expenses/vault` (authenticated): end-to-end encrypted storage. See
+  [`docs/encryption`](../docs/encryption/README.md). Apply
+  `database/updates/2026-12-18-add-expense-vault.sql` before deploying this API.
 - `GET /payback/state` (authenticated)
 - `PUT /payback/state` (authenticated)
 - `GET /notifications/telegram/settings` (authenticated)

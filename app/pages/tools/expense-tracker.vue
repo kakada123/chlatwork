@@ -2,6 +2,36 @@
   <div
     class="mx-auto w-full min-w-0 max-w-[1280px] space-y-5 pb-4 text-slate-950 dark:text-white"
   >
+    <VaultGate v-if="vaultClosed" :protected-page="secureDocument" @retry="connectVault" />
+    <template v-else>
+    <div
+      v-if="signedIn && vaultStatus === 'unlocked'"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200"
+    >
+      <p class="flex min-w-0 items-center gap-2 text-xs font-semibold leading-5">
+        <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{ t("tools.expenseVault.encryptedNotice") }}
+      </p>
+      <div class="flex gap-1">
+        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-white/5" @click="vault.lockNow()">
+          <LockKeyhole class="size-3.5" aria-hidden="true" />{{ t("tools.expenseVault.lock") }}
+        </button>
+        <button type="button" aria-haspopup="dialog" :aria-label="t('tools.expenseVault.settings')" class="grid size-10 place-items-center rounded-lg hover:bg-emerald-100 dark:hover:bg-white/5" @click="vaultSettingsOpen = true">
+          <Settings class="size-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    <div
+      v-else-if="signedIn && vaultStatus === 'none' && vault.setupEnabled.value"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-[#101214] dark:ring-white/[0.08]"
+    >
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-bold">{{ t("tools.expenseVault.bannerTitle") }}</p>
+        <p class="mt-0.5 text-xs leading-5 text-slate-500 dark:text-white/55">{{ t("tools.expenseVault.bannerDescription") }}</p>
+      </div>
+      <button type="button" :disabled="entryBusy" aria-haspopup="dialog" class="vault-secondary" @click="startVaultSetup">
+        <LockKeyhole class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.turnOn") }}
+      </button>
+    </div>
     <header
       class="grid items-center gap-2 sm:hidden"
       :class="isExpenseProduct ? 'grid-cols-[minmax(0,1fr)_auto_auto]' : 'grid-cols-[auto_minmax(0,1fr)_auto_auto]'"
@@ -428,6 +458,9 @@
         <NuxtLink to="/contact" class="underline">{{ t("tools.expenseTracker.contact") }}</NuxtLink>
       </p>
     </details>
+    </template>
+    <VaultSetupDialog v-if="vaultSetupOpen && vaultStatus === 'none'" @close="vaultSetupOpen = false" />
+    <VaultSettingsDialog v-if="vaultSettingsOpen && vaultStatus === 'unlocked'" @close="vaultSettingsOpen = false" />
   </div>
 </template>
 
@@ -437,6 +470,11 @@ import { useLanguage } from "~/composables/useLanguage";
 import { localizeToolError } from "~/data/tool-ui-km";
 import ExpenseEntryHistory from "~/components/expense-tracker/ExpenseEntryHistory.vue";
 import ExpenseEntryEditDialog from "~/components/expense-tracker/ExpenseEntryEditDialog.vue";
+import VaultGate from "~/components/expense-vault/VaultGate.vue";
+import VaultSettingsDialog from "~/components/expense-vault/VaultSettingsDialog.vue";
+import VaultSetupDialog from "~/components/expense-vault/VaultSetupDialog.vue";
+import { useExpenseVault } from "~/composables/useExpenseVault";
+import { SECURE_DOCUMENT_QUERY } from "~/lib/secure-document";
 import {
   ArrowRight,
   BarChart3,
@@ -444,7 +482,10 @@ import {
   ChevronDown,
   ChevronLeft,
   Heart,
+  LockKeyhole,
   Plus,
+  Settings,
+  ShieldCheck,
 } from "lucide-vue-next";
 import {
   formatExpenseRangeDate,
@@ -479,6 +520,18 @@ const { user, isReady: isAuthReady, fetchMe } = useAuth();
 const signedIn = computed(
   () => isAuthReady.value && Boolean(user.value) && route.query.example !== "1",
 );
+const vault = useExpenseVault();
+const vaultStatus = vault.status;
+const secureDocument = useSecureDocument();
+const vaultSetupOpen = ref(false);
+const vaultSettingsOpen = ref(false);
+/** Nothing is rendered until it is certain where this account's expenses live. */
+const vaultClosed = computed(
+  () =>
+    signedIn.value &&
+    (["locked", "migrating", "changed", "error"].includes(vaultStatus.value) ||
+      (vaultStatus.value === "unknown" && secureDocument)),
+);
 const {
   currency,
   budget,
@@ -509,7 +562,8 @@ const {
   initialize,
   appendRows,
   acceptSavedEntry,
-} = useExpenseDashboard(signedIn);
+  clear: clearDashboard,
+} = useExpenseDashboard(signedIn, () => vault.store());
 const editingEntry = ref<ExpenseRow | null>(null);
 const incomeVisible = ref(false);
 const netBalanceVisible = ref(false);
@@ -664,8 +718,9 @@ const persistenceMessage = computed(() => {
   if (saveError.value) {
     return t("tools.expenseTracker.changesNeedYourAttention");
   }
-  return saving.value
-    ? t("tools.expenseTracker.savingChanges")
+  if (saving.value) return t("tools.expenseTracker.savingChanges");
+  return vaultStatus.value === "unlocked"
+    ? t("tools.expenseVault.savedEncrypted")
     : t("tools.expenseTracker.savedSecurelyToYourAccount");
 });
 
@@ -771,22 +826,104 @@ watch(currency, (value) => {
     });
 });
 
+/** Encrypted data is only opened on a page that was served without third-party scripts. */
+function openSecureDocument(mode: "unlock" | "setup") {
+  const target = new URL(window.location.href);
+  // Already asked once, so the server is not honoring it; the notice on screen explains what to do.
+  if (target.searchParams.has(SECURE_DOCUMENT_QUERY)) return;
+  target.searchParams.set(SECURE_DOCUMENT_QUERY, mode);
+  window.location.replace(target);
+}
+
+async function startVaultSetup() {
+  if (secureDocument) {
+    vaultSetupOpen.value = true;
+    return;
+  }
+  if (await persist()) openSecureDocument("setup");
+}
+
+async function connectVault() {
+  if (!user.value) return;
+  // A failure leaves the status as "error", which the gate explains and lets the user retry.
+  await vault.refresh(user.value.id).catch(() => undefined);
+}
+
+let opening = false;
+async function openDashboard() {
+  if (opening || ready.value) return;
+  opening = true;
+  error.value = "";
+  try {
+    await loadDashboard();
+  } finally {
+    opening = false;
+  }
+}
+
+watch(signedIn, (current, previous) => {
+  if (current || !previous || vaultStatus.value === "none") return;
+  // The session ended while this page was open: nothing decrypted may stay on screen.
+  vault.lock();
+  clearDashboard();
+});
+
+watch(vaultStatus, (status) => {
+  if (!signedIn.value) return;
+  if (status === "unlocked" || status === "none") {
+    void openDashboard();
+    return;
+  }
+  editingEntry.value = null;
+  vaultSettingsOpen.value = false;
+  clearDashboard();
+  if (!secureDocument && (status === "locked" || status === "migrating"))
+    openSecureDocument("unlock");
+});
+
 onMounted(async () => {
   window.addEventListener(
     "chlatwork:quick-expense-saved",
     handleFloatingQuickExpense,
   );
+  vault.onBeforeLock(persist);
   if (!isAuthReady.value) await fetchMe();
-  const example = route.query.example === "1" ? getExpenseExampleState() : null;
-  await initialize(
-    example
-      ? normalizeExpenseStoredState({
-          ...example,
-          currency: route.query.c === "KHR" ? "KHR" : "USD",
-        })
-      : null,
-  );
-  if (!signedIn.value || !ready.value) return;
+  if (!signedIn.value) {
+    const example =
+      route.query.example === "1" ? getExpenseExampleState() : null;
+    await initialize(
+      example
+        ? normalizeExpenseStoredState({
+            ...example,
+            currency: route.query.c === "KHR" ? "KHR" : "USD",
+          })
+        : null,
+    );
+    return;
+  }
+  await connectVault();
+  // The watcher does not run when returning to this page with an unchanged status.
+  if (vaultStatus.value === "none" || vaultStatus.value === "unlocked")
+    await openDashboard();
+  else if (
+    !secureDocument &&
+    (vaultStatus.value === "locked" || vaultStatus.value === "migrating")
+  )
+    openSecureDocument("unlock");
+  if (
+    secureDocument &&
+    vaultStatus.value === "none" &&
+    vault.setupEnabled.value &&
+    route.query[SECURE_DOCUMENT_QUERY] === "setup"
+  )
+    vaultSetupOpen.value = true;
+});
+
+async function loadDashboard() {
+  await initialize();
+  if (!ready.value) return;
+  if (route.query.add === "income") openQuickIncome();
+  else if (route.query.add === "expense") openQuickExpense();
   syncSettings({
     enabled: quickExpenseEnabled.value,
     currency: currency.value,
@@ -818,10 +955,11 @@ onMounted(async () => {
         "Your expense draft is kept on this device. Reload to try importing it again.";
     }
   }
-});
+}
 
 onBeforeRouteLeave(async () => !signedIn.value || (await persist()));
 onBeforeUnmount(() => {
+  vault.onBeforeLock(null);
   window.removeEventListener(
     "chlatwork:quick-expense-saved",
     handleFloatingQuickExpense,

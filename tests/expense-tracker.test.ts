@@ -286,6 +286,8 @@ test("quick expense floating action is opt-in, authenticated, and appends throug
   );
   const controller = readFileSync("api/src/expenses/expenses.controller.ts", "utf8");
   const service = readFileSync("api/src/expenses/expenses.service.ts", "utf8");
+  // The lock moved beside the vault so plaintext writes and encrypted writes share it.
+  const ownerLock = readFileSync("api/src/expenses/vault/expense-vault-access.ts", "utf8");
   const saveStateDto = readFileSync(
     "api/src/expenses/dto/save-expense-state.dto.ts",
     "utf8",
@@ -338,18 +340,18 @@ test("quick expense floating action is opt-in, authenticated, and appends throug
   assert.match(controller, /@Put\('quick-entry\/settings'\)/);
   assert.match(updateSettingsDto, /@IsBoolean\(\)[\s\S]*enabled!: boolean/);
   assert.match(service, /updateQuickEntrySettings/);
-  assert.match(service, /update: \{ quickExpenseEnabled: dto\.enabled \}/);
+  assert.match(service, /update: \{ quickExpenseEnabled: dto\.enabled, currency \}/);
   assert.doesNotMatch(service, /updateQuickEntrySettings[\s\S]*expenseEntry\.deleteMany/);
   assert.match(settingsProxy, /method: "PUT"/);
   assert.match(quickExpense, /async function updateEnabled/);
   assert.match(account, /updateEnabled: updateQuickExpenseEnabled/);
   assert.match(account, /@change="handleQuickExpenseSettingChange"/);
-  assert.match(service, /pg_advisory_xact_lock/);
+  assert.match(service, /await lockExpenseOwner\(tx, userId\)/);
   assert.match(service, /currentRowCount !== dto\.expectedRowCount/);
   assert.match(service, /Expense entries changed; reload before saving/);
   assert.match(saveStateDto, /expectedRowCount\?: number/);
-  assert.match(service, /\$executeRaw`SELECT pg_advisory_xact_lock/);
-  assert.doesNotMatch(service, /\$queryRaw`SELECT pg_advisory_xact_lock/);
+  assert.match(ownerLock, /\$executeRaw`SELECT pg_advisory_xact_lock/);
+  assert.doesNotMatch(ownerLock, /\$queryRaw`SELECT pg_advisory_xact_lock/);
   assert.match(schema, /quickExpenseEnabled Boolean\s+@default\(false\)/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "quickExpenseEnabled" BOOLEAN NOT NULL DEFAULT FALSE/);
 });

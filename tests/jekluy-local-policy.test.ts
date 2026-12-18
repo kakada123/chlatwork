@@ -15,6 +15,7 @@ test("JekLuy's local-only shell skips the ad session fetch while other pages ret
       useRoute: () => ({ meta: { localOnly, blankCanvas: localOnly } }),
       useProductDomain: () => ({ sourcePath: ref(localOnly ? "/jekluy" : "/tools/qr") }),
       useAuth: () => ({ user: ref(null), isReady: ref(false), fetchMe: async () => { requests++; } }),
+      useSecureDocument: () => false,
       computed, readonly,
       onMounted: (fn: () => void) => mounted.push(fn),
     };

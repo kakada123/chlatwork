@@ -118,6 +118,7 @@ export function validateEnvironment(config: Record<string, unknown>) {
   for (const key of [
     'AI_ENABLED',
     'AI_USE_GEMINI',
+    'EXPENSE_VAULT_SETUP_ENABLED',
     'TELEGRAM_BUSINESS_SECURITY_ENABLED',
     'TELEGRAM_BUSINESS_SECURITY_AUTO_DELETE',
     'TELEGRAM_BUSINESS_SECURITY_OWNER_ALERTS',

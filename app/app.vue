@@ -1,5 +1,5 @@
 <template>
-  <Analytics :before-send="filterPrepShareTelemetry" />
+  <Analytics v-if="!secureDocument" :before-send="filterPrepShareTelemetry" />
   <div
     class="app-shell"
     :data-account-workspace="route.path === '/account' ? '' : undefined"
@@ -50,6 +50,8 @@ const { config: domainConfig, canonical: productCanonical, sourcePath, context: 
 const { canShowAds, adsEnabled } = useAdVisibility();
 const { refresh: refreshAdAvailability } = useFeatureAvailability();
 const { user, isReady } = useAuth();
+// Encrypted expenses are only shown on a page without analytics, ads, or other foreign scripts.
+const secureDocument = useSecureDocument();
 
 let adPolicyTimer: ReturnType<typeof setInterval> | undefined;
 let lastAdPolicyRefresh = 0;

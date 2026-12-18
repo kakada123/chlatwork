@@ -227,6 +227,7 @@ model User {
   refreshTokens                              RefreshToken[]
   expenseProfile                             ExpenseProfile?
   expenseEntries                             ExpenseEntry[]
+  expenseVault                               ExpenseVault?
   paybackProfile                             PaybackProfile?
   paybackEntries                             PaybackEntry[]
   paybackCalculations                        PaybackCalculation[]
@@ -960,6 +961,65 @@ model TelegramQuickSplitSession {
   @@id([telegramChatId, telegramUserId])
   @@index([expiresAt])
   @@map("telegram_quick_split_sessions")
+}
+
+// Ciphertext only. See docs/encryption/database-schema.md for what remains visible to the server.
+model ExpenseVault {
+  userId     String               @id @map("user_id") @db.Uuid
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vaultId    String               @map("vault_id") @db.Uuid
+  status     String               @default("MIGRATING") @db.VarChar(16)
+  keyVersion Int                  @default(1) @map("key_version")
+  revision   Int                  @default(1)
+  lastSeq    BigInt               @default(0) @map("last_seq")
+  migratedAt DateTime?            @map("migrated_at") @db.Timestamptz
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  keys       ExpenseVaultKey[]
+  records    ExpenseVaultRecord[]
+
+  @@map("expense_vaults")
+}
+
+model ExpenseVaultKey {
+  userId            String       @map("user_id") @db.Uuid
+  vault             ExpenseVault @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  keyVersion        Int          @map("key_version")
+  kind              String       @db.VarChar(16)
+  encryptionVersion Int          @map("encryption_version") @db.SmallInt
+  algorithm         String       @db.VarChar(32)
+  kdf               String       @db.VarChar(32)
+  kdfSalt           Bytes        @map("kdf_salt")
+  kdfMemoryKib      Int?         @map("kdf_memory_kib")
+  kdfIterations     Int?         @map("kdf_iterations")
+  kdfParallelism    Int?         @map("kdf_parallelism")
+  nonce             Bytes
+  wrappedKey        Bytes        @map("wrapped_key")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([userId, keyVersion, kind])
+  @@map("expense_vault_keys")
+}
+
+model ExpenseVaultRecord {
+  userId            String       @map("user_id") @db.Uuid
+  vault             ExpenseVault @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  id                String       @db.Uuid
+  recordType        String       @map("record_type") @db.VarChar(16)
+  revision          Int
+  encryptionVersion Int          @map("encryption_version") @db.SmallInt
+  keyVersion        Int          @map("key_version")
+  algorithm         String       @db.VarChar(32)
+  nonce             Bytes?
+  ciphertext        Bytes?
+  deleted           Boolean      @default(false)
+  changeSeq         BigInt       @map("change_seq")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([userId, id])
+  @@unique([userId, changeSeq], map: "expense_vault_records_user_seq_key")
+  @@map("expense_vault_records")
 }
 
 model TelegramBudgetAlertState {

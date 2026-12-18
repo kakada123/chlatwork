@@ -9,6 +9,10 @@ import type { ExpenseCurrency } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { FeatureAvailabilityService } from '../feature-availability/feature-availability.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  encryptedSummaryReminder,
+  hasExpenseVault,
+} from '../expenses/vault/encrypted-summary-reminder';
 import { formatTelegramMoney } from './telegram-group-split';
 
 const FIVE_MINUTES_MS = 5 * 60_000;
@@ -114,6 +118,9 @@ export class TelegramFinanceScheduler implements OnModuleInit, OnModuleDestroy {
       WHERE recipient.telegram_notifications_enabled = TRUE
         AND recipient.telegram_budget_alerts_enabled = TRUE
         AND profile."budgetInput" <> ''
+        AND NOT EXISTS (
+          SELECT 1 FROM expense_vaults AS vault WHERE vault.user_id = recipient.id
+        )
       GROUP BY
         recipient.id,
         profile.currency,
@@ -245,6 +252,13 @@ export class TelegramFinanceScheduler implements OnModuleInit, OnModuleDestroy {
 
   private async sendWeeklyDigest(recipient: WeeklyRecipient) {
     try {
+      if (await hasExpenseVault(this.prisma, recipient.userId)) {
+        await this.notifications.sendToUser(
+          recipient.userId,
+          encryptedSummaryReminder('weekly'),
+        );
+        return;
+      }
       const startDate = subtractDays(recipient.localDate, 13);
       const rows = await this.prisma.$queryRaw<WeeklyExpenseRow[]>`
         SELECT

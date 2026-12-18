@@ -23,11 +23,23 @@ const authURL = moduleURL(`
   export function useAuth() { return { user: ref({ id: "test-user" }) }; }
 `);
 
+const vaultURL = moduleURL(`
+  import { ref } from ${JSON.stringify(vueURL)};
+  const vault = { status: ref("none"), checks: 0, refresh: async () => { vault.checks++; if (vault.onRefresh) vault.onRefresh(); }, store: () => vault.encrypted };
+  export const useExpenseVault = () => vault;
+`);
+const vault = (await import(vaultURL)).useExpenseVault();
+Object.assign(globalThis, {
+  useRoute: () => ({ path: "/account" }),
+  useProductDomain: () => ({ product: undefined, linkTo: (path: string) => path }),
+});
+
 function resolveImports(source: string) {
   return source
     .replace(/import\.meta\.client/g, "true")
     .replace(/from ["']~\/composables\/useAppI18n["']/g, `from ${JSON.stringify(appI18nStubUrl)}`)
     .replace(/from ["']~\/composables\/useProductCopy["']/g, `from ${JSON.stringify(productCopyStubUrl)}`)
+    .replace(/import\(["']~\/composables\/useExpenseVault["']\)/g, `import(${JSON.stringify(vaultURL)})`)
     .replace(/from ["']vue["']/g, `from ${JSON.stringify(vueURL)}`)
     .replace(
       /from ["']lucide-vue-next["']/g,
@@ -147,8 +159,9 @@ function mountEntry(fetcher: (path: string, options: any) => Promise<unknown>) {
     nodes: () => [...walk(root), ...walk(body)],
     events,
     async flush() {
-      await nextTick();
-      await nextTick();
+      // Dynamic imports settle in a later task than Vue's own updates.
+      for (let turn = 0; turn < 5; turn += 1)
+        await new Promise((resolve) => setImmediate(resolve));
       await nextTick();
     },
     unmount() {
@@ -241,6 +254,72 @@ test("the expense shortcut retains its expense endpoint and categories", async (
     assert.equal(writes[0].method, "POST");
     assert.equal(writes[0].body.category, "Food");
   } finally {
+    view.unmount();
+  }
+});
+
+test("an unlocked vault saves through the encrypted store and never calls the plaintext API", async () => {
+  const plaintext: string[] = [];
+  const encrypted: any[] = [];
+  const view = mountEntry(async (path) => {
+    plaintext.push(path);
+    return {};
+  });
+  Object.assign(vault, {
+    encrypted: {
+      saveEntries: async (changes: any) => {
+        encrypted.push(changes);
+        if (encrypted.length === 1) throw new Error("Lost response");
+        return { rows: [{ ...changes.upserts[0], updatedAt: "rev:1" }] };
+      },
+    },
+  });
+  vault.status.value = "unlocked";
+  try {
+    controls.openQuickExpense();
+    await view.flush();
+    view.nodes().find((node) => node.tag === "input" && node.props.name === "amount")!.props["onUpdate:modelValue"]("5");
+    const submit = () => view.nodes().find((node) => node.tag === "form")!.props.onSubmit({ preventDefault() {} });
+    submit();
+    await view.flush();
+    submit();
+    await view.flush();
+    assert.equal(encrypted.length, 2);
+    assert.equal(encrypted[0].upserts[0].id, encrypted[1].upserts[0].id, "a retry must not add a second entry");
+    assert.deepEqual(plaintext, []);
+  } finally {
+    vault.status.value = "none";
+    view.unmount();
+  }
+});
+
+test("a locked vault sends the user to the tracker, and a failed check sends nothing", async () => {
+  const plaintext: string[] = [];
+  const opened: string[] = [];
+  const view = mountEntry(async (path) => {
+    plaintext.push(path);
+    return {};
+  });
+  Object.assign(window, { location: { assign: (path: string) => opened.push(path) } });
+  try {
+    vault.status.value = "locked";
+    controls.openQuickIncome();
+    await view.flush();
+    assert.deepEqual(opened, ["/tools/expense-tracker?add=income"]);
+    assert.ok(!view.nodes().some((node) => node.tag === "form"), "the form closes");
+
+    vault.status.value = "unknown";
+    vault.onRefresh = () => { throw new Error("offline"); };
+    controls.openQuickExpense();
+    await view.flush();
+    view.nodes().find((node) => node.tag === "input" && node.props.name === "amount")!.props["onUpdate:modelValue"]("5");
+    view.nodes().find((node) => node.tag === "form")!.props.onSubmit({ preventDefault() {} });
+    await view.flush();
+    assert.ok(view.nodes().some((node) => node.props.role === "alert"));
+    assert.deepEqual(plaintext, [], "an unknown vault state must never fall back to plaintext");
+  } finally {
+    vault.onRefresh = undefined;
+    vault.status.value = "none";
     view.unmount();
   }
 });

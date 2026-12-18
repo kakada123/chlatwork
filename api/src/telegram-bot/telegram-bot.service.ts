@@ -126,6 +126,10 @@ interface MemberQrContent {
   missingMessage: string;
 }
 
+/** Catches obvious expense messages only; vault setup tells owners that bot chats are not encrypted. */
+const MONEY_TALK =
+  /[$៛€£]|\b(?:spen[dt]|spending|paid|bought|expenses?|income|salary|budget|dollars?|usd|khr|riels?)\b|ចំណាយ|ចំណូល|ថវិកា|ប្រាក់|លុយ|ដុល្លារ|រៀល/iu;
+
 interface LinkedTelegramUser {
   user: {
     id: string;
@@ -136,6 +140,7 @@ interface LinkedTelegramUser {
     telegramWeeklyDigestEnabled: boolean;
     telegramWeeklyDigestHour: number;
     expenseProfile: { currency: ExpenseCurrency } | null;
+    expenseVault?: { status: string } | null;
   };
 }
 
@@ -547,6 +552,12 @@ export class TelegramBotService {
       } catch (error) {
         if (!(error instanceof TelegramExpenseParseError)) throw error;
       }
+      // The assistant sends text to an AI provider and stores its answers, so money stays out of it.
+      if (
+        MONEY_TALK.test(message.text) &&
+        (await this.refuseEncryptedExpenses(message.chat.id, linked))
+      )
+        return;
       try {
         if (
           !this.personalAssistant ||
@@ -2499,10 +2510,38 @@ export class TelegramBotService {
     }
   }
 
+  /** The server cannot read or encrypt a vault owner's expenses, so the bot must not pretend to. */
+  private async refuseEncryptedExpenses(
+    chatId: number,
+    linked: LinkedTelegramUser,
+  ) {
+    if (!linked.user.expenseVault) return false;
+    await this.bot.sendMessage(
+      chatId,
+      '🔒 Your expenses are end-to-end encrypted, so I cannot read or save them here.\n\n' +
+        'Open ChlatWork and unlock your vault to add or review expenses.',
+      { inline_keyboard: [[this.openTrackerButton()]] },
+    );
+    return true;
+  }
+
+  private async refuseEncryptedCallback(
+    callback: TelegramCallbackQuery,
+    linked: LinkedTelegramUser,
+  ) {
+    if (!linked.user.expenseVault) return false;
+    await this.bot.answerCallback(
+      callback.id,
+      'Your expenses are encrypted. Open ChlatWork to manage them.',
+    );
+    return true;
+  }
+
   private async prepareExpense(
     message: TelegramMessage,
     linked: LinkedTelegramUser,
   ) {
+    if (await this.refuseEncryptedExpenses(message.chat.id, linked)) return;
     const currency =
       linked.user.expenseProfile?.currency ?? ExpenseCurrency.USD;
     let parsed;
@@ -2529,6 +2568,8 @@ export class TelegramBotService {
   ) {
     const voice = message.voice;
     if (!voice) return;
+    // Refuse before downloading, so encrypted-account finances never reach the AI provider.
+    if (await this.refuseEncryptedExpenses(message.chat.id, linked)) return;
     if (voice.duration > 60 || (voice.file_size ?? 0) > 10 * 1024 * 1024) {
       await this.bot.sendMessage(
         message.chat.id,
@@ -2572,6 +2613,7 @@ export class TelegramBotService {
       (left, right) => right.width * right.height - left.width * left.height,
     )[0];
     if (!photo) return;
+    if (await this.refuseEncryptedExpenses(message.chat.id, linked)) return;
     if ((photo.file_size ?? 0) > 10 * 1024 * 1024) {
       await this.bot.sendMessage(
         message.chat.id,
@@ -2718,6 +2760,7 @@ export class TelegramBotService {
     linked: LinkedTelegramUser,
     pendingId: string,
   ) {
+    if (await this.refuseEncryptedCallback(callback, linked)) return;
     const telegramUserId = String(callback.from.id);
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${pendingId}))`;
@@ -2964,6 +3007,7 @@ export class TelegramBotService {
     linked: LinkedTelegramUser,
     pendingId: string,
   ) {
+    if (await this.refuseEncryptedCallback(callback, linked)) return;
     const telegramUserId = String(callback.from.id);
     const undone = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${pendingId}))`;
@@ -3070,6 +3114,7 @@ export class TelegramBotService {
   }
 
   private async sendRecentExpenses(chatId: number, linked: LinkedTelegramUser) {
+    if (await this.refuseEncryptedExpenses(chatId, linked)) return;
     const currency =
       linked.user.expenseProfile?.currency ?? ExpenseCurrency.USD;
     const entries = await this.prisma.expenseEntry.findMany({
@@ -3098,6 +3143,7 @@ export class TelegramBotService {
     linked: LinkedTelegramUser,
     data: string,
   ) {
+    if (await this.refuseEncryptedCallback(callback, linked)) return;
     if (data === 'recent:cancel-edit') {
       await this.prisma.telegramBotConversationState.deleteMany({
         where: {
@@ -3233,6 +3279,7 @@ export class TelegramBotService {
     linked: LinkedTelegramUser,
     question: SpendingQuestion,
   ) {
+    if (await this.refuseEncryptedExpenses(chatId, linked)) return;
     const localDate = this.localDate(linked.user.telegramNotificationTimeZone);
     const range = spendingDateRange(question.range, localDate);
     const entries = await this.prisma.expenseEntry.findMany({
@@ -3438,6 +3485,7 @@ export class TelegramBotService {
   }
 
   private async sendToday(chatId: number, linked: LinkedTelegramUser) {
+    if (await this.refuseEncryptedExpenses(chatId, linked)) return;
     const currency =
       linked.user.expenseProfile?.currency ?? ExpenseCurrency.USD;
     const localDate = this.localDate(linked.user.telegramNotificationTimeZone);
@@ -3934,6 +3982,7 @@ export class TelegramBotService {
               telegramWeeklyDigestEnabled: true,
               telegramWeeklyDigestHour: true,
               expenseProfile: { select: { currency: true } },
+              expenseVault: { select: { status: true } },
             },
           },
         },
