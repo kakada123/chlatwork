@@ -46,3 +46,13 @@ logs
 .env*.local
 neaklork
 .env*
+
+# Local video projects and generated media
+/prepare-for-2027/
+/chlat-kids/
+/Khmer-Alphabet*.mp4
+/Khmer-Narration*.mp3
+/Khmer-Narration*.wav
+/chlat-kids-ep*.mp4
+/chlat-kids-ep*-cover.png
+/chlat-kids-ep*-source.zip
