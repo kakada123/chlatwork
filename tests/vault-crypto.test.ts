@@ -6,6 +6,7 @@ import { fromBase64, toBase64 } from "../app/lib/encryption/crypto/crypto.utils.
 import { decryptRecord, encryptRecord } from "../app/lib/encryption/crypto/encryption.service.ts";
 import { assertStrongPassphrase, createWorkerRunner } from "../app/lib/encryption/crypto/key-derivation.service.ts";
 import {
+  createPasskeyWrappingKey,
   createPassphraseWrappingKey,
   createRecoveryWrappingKey,
   generateDataKey,
@@ -13,6 +14,7 @@ import {
   unwrapKeyring,
   wrapKeyring,
 } from "../app/lib/encryption/crypto/key-management.service.ts";
+import { passkeyDomain } from "../app/lib/encryption/vault/passkey.ts";
 import { formatRecoveryKey, generateRecoveryKey, parseRecoveryKey } from "../app/lib/encryption/crypto/recovery.service.ts";
 
 // The lowest parameters the code accepts keep tests fast; the production setting has its own vector.
@@ -126,21 +128,21 @@ test("passphrase and recovery wraps open the same key, and nothing else does", a
     ...(await wrapKeyring(context, keyring, await createRecoveryWrappingKey(context, recovery.secret))),
   ];
   const record = await encryptRecord(context, dataKey, target, { amount: "9" });
-  const byPassphrase = await unwrapKeyring(context, wraps, "PASSPHRASE", PASSPHRASE);
-  const byRecovery = await unwrapKeyring(context, wraps, "RECOVERY", recovery.text.toLowerCase());
+  const byPassphrase = await unwrapKeyring(context, wraps, { kind: "PASSPHRASE", value: PASSPHRASE });
+  const byRecovery = await unwrapKeyring(context, wraps, { kind: "RECOVERY", value: recovery.text.toLowerCase() });
   for (const opened of [byPassphrase, byRecovery]) {
     assert.deepEqual(await decryptRecord(context, opened.get(1)!, record), { amount: "9" });
     assert.equal(opened.get(1)!.extractable, false);
     await assert.rejects(crypto.subtle.exportKey("raw", opened.get(1)!));
   }
-  await rejects(unwrapKeyring(context, wraps, "PASSPHRASE", "correct horse batterz"), "WRONG_PASSPHRASE");
-  await rejects(unwrapKeyring(context, wraps, "RECOVERY", (await generateRecoveryKey()).text), "WRONG_RECOVERY_KEY");
+  await rejects(unwrapKeyring(context, wraps, { kind: "PASSPHRASE", value: "correct horse batterz" }), "WRONG_PASSPHRASE");
+  await rejects(unwrapKeyring(context, wraps, { kind: "RECOVERY", value: (await generateRecoveryKey()).text }), "WRONG_RECOVERY_KEY");
   // The same wraps served under another account must not open.
-  await rejects(unwrapKeyring({ ...context, ownerId: "other" }, wraps, "PASSPHRASE", PASSPHRASE), "WRONG_PASSPHRASE");
-  await rejects(unwrapKeyring({ ...context, vaultId: "other" }, wraps, "PASSPHRASE", PASSPHRASE), "WRONG_PASSPHRASE");
+  await rejects(unwrapKeyring({ ...context, ownerId: "other" }, wraps, { kind: "PASSPHRASE", value: PASSPHRASE }), "WRONG_PASSPHRASE");
+  await rejects(unwrapKeyring({ ...context, vaultId: "other" }, wraps, { kind: "PASSPHRASE", value: PASSPHRASE }), "WRONG_PASSPHRASE");
   // Relabelling a wrap with another key version must not open either.
   await rejects(
-    unwrapKeyring(context, wraps.map((wrap) => ({ ...wrap, keyVersion: 2 })), "PASSPHRASE", PASSPHRASE),
+    unwrapKeyring(context, wraps.map((wrap) => ({ ...wrap, keyVersion: 2 })), { kind: "PASSPHRASE", value: PASSPHRASE }),
     "WRONG_PASSPHRASE",
   );
   const raw = Buffer.from(await crypto.subtle.exportKey("raw", dataKey)).toString("base64");
@@ -155,7 +157,7 @@ test("server-supplied KDF parameters outside safe bounds are refused", async () 
   );
   for (const change of [{ kdfMemoryKib: 8 }, { kdfMemoryKib: 4_000_000 }, { kdfIterations: 1 }, { kdfIterations: 999 }, { kdfParallelism: 4 }, { kdf: "HKDF-SHA256" as const }])
     await rejects(
-      unwrapKeyring(context, wraps.map((wrap) => ({ ...wrap, ...change })), "PASSPHRASE", PASSPHRASE),
+      unwrapKeyring(context, wraps.map((wrap) => ({ ...wrap, ...change })), { kind: "PASSPHRASE", value: PASSPHRASE }),
       "UNSAFE_PARAMETERS",
     );
 });
@@ -183,7 +185,7 @@ test("weak passphrases are refused and equivalent Unicode forms unlock the same 
     new Map([[1, await generateDataKey()]]),
     await createPassphraseWrappingKey("caf\u00e9 in the morning", FAST),
   );
-  await unwrapKeyring(context, wraps, "PASSPHRASE", "cafe\u0301 in the morning");
+  await unwrapKeyring(context, wraps, { kind: "PASSPHRASE", value: "cafe\u0301 in the morning" });
 });
 
 test("the worker runner ends its worker whether derivation succeeds or fails", async () => {
@@ -201,4 +203,32 @@ test("the worker runner ends its worker whether derivation succeeds or fails", a
     else await rejects(run, "UNSUPPORTED_BROWSER");
     assert.equal(terminated, 1);
   }
+});
+
+test("a passkey secret opens the vault, and only with its own salt, credential, and vault", async () => {
+  const key = await generateDataKey();
+  const secret = () => Uint8Array.from({ length: 32 }, (_, index) => index);
+  const salt = new Uint8Array(16).fill(7);
+  const credentialId = toBase64(new Uint8Array(20).fill(9));
+  const wraps = await wrapKeyring(context, new Map([[1, key]]), await createPasskeyWrappingKey(context, { credentialId, secret: secret() }, salt));
+  const open = (change = {}, owner = context, value = secret()) =>
+    unwrapKeyring(owner, [{ ...wraps[0]!, ...change }], { kind: "PASSKEY", value });
+  assert.equal((await open()).get(1)!.extractable, false);
+  for (const work of [
+    open({}, context, new Uint8Array(32)),
+    open({ credentialId: toBase64(new Uint8Array(20).fill(8)) }),
+    open({ credentialId: undefined }),
+    open({ kdfSalt: toBase64(new Uint8Array(16)) }),
+    open({}, { ...context, vaultId: "other" }),
+  ]) await rejects(work, "PASSKEY_FAILED");
+  await rejects(open({ kdf: "ARGON2ID" }), "UNSAFE_PARAMETERS");
+  await rejects(unwrapKeyring(context, [{ ...wraps[0]!, kind: "RECOVERY" }], { kind: "RECOVERY", value: await formatRecoveryKey(secret()) }), "WRONG_RECOVERY_KEY");
+});
+
+test("one passkey covers the main site and its subdomains, never a lookalike", () => {
+  const main = "https://chlatwork.com";
+  assert.equal(passkeyDomain("expense.chlatwork.com", main), "chlatwork.com");
+  assert.equal(passkeyDomain("chlatwork.com", main), "chlatwork.com");
+  assert.equal(passkeyDomain("evilchlatwork.com", main), "evilchlatwork.com");
+  assert.equal(passkeyDomain("localhost", main), "localhost");
 });

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { LockKeyhole } from "lucide-vue-next";
+import { LockKeyhole, ScanFace } from "lucide-vue-next";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useExpenseVault } from "~/composables/useExpenseVault";
 import { useVaultMessages } from "~/composables/useVaultMessages";
+import { passkeysAvailable } from "~/lib/encryption/vault/passkey";
 import VaultProgress from "./VaultProgress.vue";
 import VaultSecretInput from "./VaultSecretInput.vue";
 
@@ -21,9 +22,12 @@ const repeated = ref("");
 const eraseText = ref("");
 const mismatch = ref(false);
 const busy = ref(false);
+const passkeys = ref(false);
+onMounted(async () => (passkeys.value = await passkeysAvailable()));
 /** Not translated, so the typed confirmation is the same word in every language. */
 const ERASE_WORD = "ERASE";
 const migrating = computed(() => vault.status.value === "migrating");
+const withPasskey = computed(() => passkeys.value && !migrating.value && vault.hasPasskey.value);
 
 function open(target: Mode) {
   mode.value = target;
@@ -109,8 +113,11 @@ function erase() {
 
       <form v-else-if="mode === 'passphrase'" class="space-y-4" @submit.prevent="unlock">
         <p class="text-sm leading-6 text-slate-600 dark:text-white/65">
-          {{ migrating ? t("tools.expenseVault.finishSetupDescription") : t("tools.expenseVault.lockedDescription") }}
+          {{ migrating ? t("tools.expenseVault.finishSetupDescription") : withPasskey ? t("tools.expenseVault.lockedPasskeyDescription") : t("tools.expenseVault.lockedDescription") }}
         </p>
+        <button v-if="withPasskey" type="button" :disabled="busy" class="vault-primary" @click="attempt(vault.unlockWithPasskey)">
+          <ScanFace class="size-5" aria-hidden="true" />{{ t("tools.expenseVault.unlockWithPasskey") }}
+        </button>
         <VaultSecretInput
           v-model="passphrase"
           :label="t('tools.expenseVault.passphrase')"
@@ -118,7 +125,7 @@ function erase() {
           :disabled="busy"
         />
         <p v-if="vault.failure.value" role="alert" class="vault-alert">{{ message(vault.failure.value) }}</p>
-        <button type="submit" :disabled="busy" class="vault-primary">
+        <button type="submit" :disabled="busy" :class="withPasskey ? 'vault-secondary w-full' : 'vault-primary'">
           {{ busy ? t("tools.expenseVault.working") : migrating ? t("tools.expenseVault.continue") : t("tools.expenseVault.unlock") }}
         </button>
         <button type="button" :disabled="busy" class="vault-secondary w-full" @click="open('recovery')">

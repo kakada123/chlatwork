@@ -9,7 +9,9 @@ import {
 import {
   VaultError,
   type Argon2idParameters,
+  type Bytes,
   type KeyKind,
+  type VaultErrorCode,
   type VaultContext,
   type WrappedKey,
 } from "./crypto.types.ts";
@@ -24,7 +26,7 @@ import {
 import { assertSupportedVersion } from "./encryption.service.ts";
 import {
   deriveKeyFromPassphrase,
-  deriveKeyFromRecoverySecret,
+  deriveKeyFromRandomSecret,
 } from "./key-derivation.service.ts";
 import { parseRecoveryKey } from "./recovery.service.ts";
 
@@ -56,6 +58,8 @@ const wrapData = (context: VaultContext, header: WrapHeader) =>
     header.kdfMemoryKib ?? 0,
     header.kdfIterations ?? 0,
     header.kdfParallelism ?? 0,
+    // Absent rather than empty, so wraps made before passkeys existed still open.
+    ...(header.credentialId === undefined ? [] : [header.credentialId]),
   ]);
 
 /** Extractable only so it can be wrapped; callers keep the non-extractable copy from `sealDataKey`. */
@@ -97,13 +101,32 @@ export async function createRecoveryWrappingKey(
 ): Promise<WrappingKey> {
   const salt = randomBytes(KDF_SALT_BYTES);
   return {
-    key: await deriveKeyFromRecoverySecret(secret, salt, context),
+    key: await deriveKeyFromRandomSecret("recovery", secret, salt, context),
     header: {
       kind: "RECOVERY",
       encryptionVersion: ENCRYPTION_VERSION,
       algorithm: AES_GCM_ALGORITHM,
       kdf: "HKDF-SHA256",
       kdfSalt: toBase64(salt),
+    },
+  };
+}
+
+/** The salt is chosen by the caller, because the passkey needs it to produce `secret`. */
+export async function createPasskeyWrappingKey(
+  context: VaultContext,
+  passkey: { credentialId: string; secret: Bytes },
+  salt: Bytes,
+): Promise<WrappingKey> {
+  return {
+    key: await deriveKeyFromRandomSecret("passkey", passkey.secret, salt, context),
+    header: {
+      kind: "PASSKEY",
+      encryptionVersion: ENCRYPTION_VERSION,
+      algorithm: AES_GCM_ALGORITHM,
+      kdf: "HKDF-SHA256",
+      kdfSalt: toBase64(salt),
+      credentialId: passkey.credentialId,
     },
   };
 }
@@ -141,6 +164,17 @@ export const wrapKeyring = (
     ),
   );
 
+const WRONG_SECRET: Record<KeyKind, VaultErrorCode> = {
+  PASSPHRASE: "WRONG_PASSPHRASE",
+  RECOVERY: "WRONG_RECOVERY_KEY",
+  PASSKEY: "PASSKEY_FAILED",
+};
+
+/** A passkey's secret is bytes; the other two are typed by a person. */
+export type VaultSecret =
+  | { kind: "PASSPHRASE" | "RECOVERY"; value: string }
+  | { kind: "PASSKEY"; value: Bytes };
+
 /**
  * Opens every live data key with one secret. `extractable` is for rewrapping only; the keys held by
  * an unlocked session are always non-extractable.
@@ -148,25 +182,31 @@ export const wrapKeyring = (
 export async function unwrapKeyring(
   context: VaultContext,
   wraps: readonly WrappedKey[],
-  kind: KeyKind,
-  secret: string,
+  secret: VaultSecret,
   extractable = false,
 ): Promise<Keyring> {
-  const matching = wraps.filter((wrap) => wrap.kind === kind);
+  const matching = wraps.filter((wrap) => wrap.kind === secret.kind);
   if (!matching.length) throw new VaultError("TAMPERED");
-  const recovery = kind === "RECOVERY" ? await parseRecoveryKey(secret) : null;
+  const random =
+    secret.kind === "RECOVERY"
+      ? await parseRecoveryKey(secret.value)
+      : secret.kind === "PASSKEY"
+        ? secret.value
+        : null;
   const derived = new Map<string, Promise<CryptoKey>>();
   const derive = (wrap: WrappedKey) => {
     assertSupportedVersion(wrap);
     const id = [wrap.kdf, wrap.kdfSalt, wrap.kdfMemoryKib, wrap.kdfIterations].join();
     let key = derived.get(id);
     if (!key) {
-      if (wrap.kdf !== (recovery ? "HKDF-SHA256" : "ARGON2ID"))
+      if (wrap.kdf !== (random ? "HKDF-SHA256" : "ARGON2ID"))
         throw new VaultError("UNSAFE_PARAMETERS");
       const salt = fromBase64(wrap.kdfSalt);
-      key = recovery
-        ? deriveKeyFromRecoverySecret(recovery, salt, context)
-        : deriveKeyFromPassphrase(secret, salt, {
+      key = secret.kind !== "PASSPHRASE"
+        ? deriveKeyFromRandomSecret(
+            secret.kind === "PASSKEY" ? "passkey" : "recovery", random!, salt, context,
+          )
+        : deriveKeyFromPassphrase(secret.value, salt, {
             memoryKib: wrap.kdfMemoryKib ?? 0,
             iterations: wrap.kdfIterations ?? 0,
             parallelism: wrap.kdfParallelism ?? 0,
@@ -199,13 +239,11 @@ export async function unwrapKeyring(
         );
       } catch {
         // GCM cannot tell a wrong secret from a modified wrap, and neither may open the vault.
-        throw new VaultError(
-          recovery ? "WRONG_RECOVERY_KEY" : "WRONG_PASSPHRASE",
-        );
+        throw new VaultError(WRONG_SECRET[secret.kind]);
       }
     }
     return keyring;
   } finally {
-    if (recovery) wipe(recovery);
+    if (random) wipe(random);
   }
 }

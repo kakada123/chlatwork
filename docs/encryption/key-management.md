@@ -5,6 +5,7 @@
 | Data key (DEK) | 256 random bits from Web Crypto | Browser memory, as a non-extractable `CryptoKey` after unlock |
 | Passphrase wrapping key | Argon2id over the passphrase and a 16-byte salt | Browser memory, briefly |
 | Recovery wrapping key | HKDF-SHA256 over the 256-bit recovery key | Browser memory, briefly |
+| Passkey wrapping key, optional | HKDF-SHA256 over 32 bytes from the passkey's WebAuthn PRF output | Browser memory, briefly |
 | Wrapped DEKs | AES-256-GCM of the DEK under each wrapping key | Server |
 
 The passphrase is separate from sign-in. Google and Telegram tokens are never used as key material, so a
@@ -21,14 +22,27 @@ passphrase is normalized with NFKC because Khmer text can be typed as different 
 Passphrases need at least 12 characters and 6 distinct ones. That is a floor, not a promise of strength: a
 guessable passphrase can be attacked offline by someone holding the wrapped key.
 
+## Passkeys
+
+A passkey lets Face ID, Touch ID or a device PIN open the vault after a reload. The browser sends the stored
+salt to the authenticator, which returns 32 secret bytes only after verifying the user. Nothing secret is stored
+by ChlatWork or in the browser's site data.
+
+- It is an extra way in. The passphrase and recovery key always remain, and the passphrase is needed to add it.
+- One passkey per vault. Apple Passwords syncs it between a user's Apple devices. Other devices use the passphrase.
+- It belongs to the main domain, so it works on `chlatwork.com` and its product subdomains.
+- It is not a login. The server stores its public ID and checks no signature.
+- It needs the WebAuthn PRF extension. Unsupported browsers keep using the passphrase.
+
 ## Operations
 
 | Operation | Data key | Passphrase wrap | Recovery wrap | Records |
 | --- | --- | --- | --- | --- |
-| Change passphrase | same | new | same | untouched |
+| Change passphrase | same | new | same, and any passkey stays | untouched |
+| Add or remove a passkey | same | same | same | untouched |
 | Recover with recovery key | same | new | same | untouched |
 | New recovery key | same | same | new, old stops working | untouched |
-| Replace encryption keys | new | new | new | all re-encrypted |
+| Replace encryption keys | new | new | new, and the passkey is removed | all re-encrypted |
 
 Replacing keys keeps the old and new data keys until every record uses the new one. The server refuses to
 drop a key version that a record still needs. If it is interrupted, the next unlock finishes it.

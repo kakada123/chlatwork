@@ -995,6 +995,7 @@ model ExpenseVaultKey {
   kdfParallelism    Int?         @map("kdf_parallelism")
   nonce             Bytes
   wrappedKey        Bytes        @map("wrapped_key")
+  credentialId      Bytes?       @map("credential_id")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
   @@id([userId, keyVersion, kind])

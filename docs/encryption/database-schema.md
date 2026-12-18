@@ -11,6 +11,7 @@ Rollback: `database/rollbacks/2026-12-18-add-expense-vault.sql`. It refuses to r
 
 ## Rules enforced by the database
 
+- `expense_vault_keys.credential_id` holds the public ID of a passkey and is empty for other kinds.
 - Nonces are 12 bytes and unique per account and key version.
 - A live record has ciphertext up to 32,784 bytes. A deleted one has none.
 - Triggers on `expense_entries`, `expense_profiles` and `telegram_bot_pending_expenses` reject readable

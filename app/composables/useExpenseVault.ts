@@ -17,11 +17,17 @@ import {
   VaultLockService,
 } from "~/lib/encryption/vault/vault-lock.service";
 import {
+  createPasskey,
+  passkeyDomain,
+  readPasskey,
+} from "~/lib/encryption/vault/passkey";
+import {
   contradictsPin,
   readPin,
   writePin,
 } from "~/lib/encryption/vault/vault-pin";
 import {
+  passkeyOf,
   VaultService,
   type VaultSecret,
 } from "~/lib/encryption/vault/vault.service";
@@ -45,6 +51,7 @@ import {
   migrateExpenses,
   type MigrationProgress,
 } from "~/lib/expense-vault/expense-vault.migration";
+import { createDomainConfig } from "~/lib/product-domains";
 import { SECURE_DOCUMENT_COOKIE } from "~/lib/secure-document";
 
 export type ExpenseVaultStatus =
@@ -70,7 +77,8 @@ const activity = shallowRef<VaultActivity | null>(null);
 const failure = ref<VaultErrorCode | "NETWORK" | "">("");
 const autoLockMinutes = ref<number>(DEFAULT_AUTO_LOCK_MINUTES);
 let ownerId = "";
-let vault: ExistingVault | null = null;
+// Reactive, because the lock screen offers a passkey only when this vault has one.
+const current = shallowRef<ExistingVault | null>(null);
 let session: VaultSession | null = null;
 let sync: EncryptedSyncService<ExpensePayload> | null = null;
 let store: ExpenseStore | null = null;
@@ -117,18 +125,18 @@ function closeSession() {
 function adopt(remote: RemoteVault) {
   if (contradictsPin(readPin(EXPENSE_VAULT_NAMESPACE, ownerId), remote)) {
     closeSession();
-    vault = null;
+    current.value = null;
     status.value = "changed";
     return false;
   }
   if (remote.status === "NONE") {
-    vault = null;
+    current.value = null;
     setupEnabled.value = remote.setupEnabled;
     status.value = "none";
     rememberSecureDocument(false);
     return true;
   }
-  vault = remote;
+  current.value = remote;
   rememberSecureDocument(true);
   if (!session) status.value = remote.status === "ACTIVE" ? "locked" : "migrating";
   return true;
@@ -146,7 +154,7 @@ function lock() {
   if (!session) return;
   closeSession();
   activity.value = null;
-  status.value = vault?.status === "MIGRATING" ? "migrating" : "locked";
+  status.value = current.value?.status === "MIGRATING" ? "migrating" : "locked";
 }
 
 async function run<T>(work: () => Promise<T>): Promise<T> {
@@ -190,7 +198,7 @@ async function openSession(next: VaultSession) {
   session = next;
   store = null;
   // Closes the dashboard while records are opened or re-encrypted.
-  status.value = vault?.status === "MIGRATING" ? "migrating" : "locked";
+  status.value = current.value?.status === "MIGRATING" ? "migrating" : "locked";
   autoLock = new VaultLockService({
     ownerId,
     timeoutMs: () => autoLockMinutes.value * 60_000,
@@ -198,8 +206,8 @@ async function openSession(next: VaultSession) {
   });
   autoLock.start();
   try {
-    if (vault?.status === "MIGRATING") {
-      vault = await migrateExpenses({
+    if (current.value?.status === "MIGRATING") {
+      current.value = await migrateExpenses({
         session: next,
         transport,
         onProgress: (progress) => (activity.value = progress),
@@ -243,13 +251,13 @@ async function openSession(next: VaultSession) {
 }
 
 async function finishRotation(
-  current: VaultSession,
+  active: VaultSession,
   opened: EncryptedSyncService<ExpensePayload>,
 ) {
   await opened.reencrypt((done, total) => {
     activity.value = { stage: "rotating", done, total };
   });
-  vault = await service().retire(current);
+  current.value = await service().retire(active);
 }
 
 /** Pending dashboard edits must be stored before the place they are stored in changes. */
@@ -261,7 +269,7 @@ async function refresh(userId: string) {
   if (ownerId !== userId) {
     closeSession();
     ownerId = userId;
-    vault = null;
+    current.value = null;
     status.value = "unknown";
   }
   const minutes = Number(localStorage.getItem(AUTO_LOCK_KEY));
@@ -277,6 +285,10 @@ async function refresh(userId: string) {
 }
 
 export function useExpenseVault() {
+  const domain = passkeyDomain(
+    useRequestURL().hostname,
+    createDomainConfig(useRuntimeConfig().public.domains).mainOrigin,
+  );
   return {
     status: computed(() => status.value),
     setupEnabled: computed(() => setupEnabled.value),
@@ -294,8 +306,34 @@ export function useExpenseVault() {
 
     unlock: (secret: VaultSecret) =>
       run(async () => {
-        if (!adopt(await transport.getVault()) || !vault) return;
-        await openSession(await service().unlock(vault, secret));
+        if (!adopt(await transport.getVault()) || !current.value) return;
+        await openSession(await service().unlock(current.value, secret));
+      }),
+
+    hasPasskey: computed(() => !!current.value && passkeyOf(current.value) !== null),
+
+    /** Asks for the passkey first: Safari only allows that right after the user's tap. */
+    unlockWithPasskey: () =>
+      run(async () => {
+        const known = current.value && passkeyOf(current.value);
+        if (!known) throw new VaultError("PASSKEY_FAILED");
+        const { secret } = await readPasskey(domain, known.credentialId, known.salt);
+        if (!adopt(await transport.getVault()) || !current.value) return;
+        await openSession(
+          await service().unlock(current.value, { kind: "PASSKEY", value: secret }),
+        );
+      }),
+
+    addPasskey: (passphrase: string, label: string) =>
+      run(async () => {
+        current.value = await service().addPasskey(passphrase, (vaultId, salt) =>
+          createPasskey(domain, vaultId, label, salt),
+        );
+      }),
+
+    removePasskey: () =>
+      run(async () => {
+        current.value = await service().removePasskey();
       }),
 
     /** Nothing is uploaded until `commit`, after the user proved the recovery key was saved. */
@@ -316,7 +354,7 @@ export function useExpenseVault() {
 
     changePassphrase: (secret: VaultSecret, next: string) =>
       run(async () => {
-        vault = await service().changePassphrase(secret, next);
+        current.value = await service().changePassphrase(secret, next);
       }),
 
     prepareRecoveryKey: (passphrase: string) =>
@@ -326,7 +364,7 @@ export function useExpenseVault() {
           recoveryKey: prepared.recoveryKey,
           commit: () =>
             run(async () => {
-              vault = await prepared.commit();
+              current.value = await prepared.commit();
             }),
         };
       }),
@@ -340,7 +378,7 @@ export function useExpenseVault() {
             run(async () => {
               await flushPendingEdits();
               const rotated = await prepared.commit();
-              vault = rotated.vault;
+              current.value = rotated.vault;
               await openSession(rotated.session);
             }),
         };
@@ -355,16 +393,16 @@ export function useExpenseVault() {
 
     cancelMigration: () =>
       run(async () => {
-        if (!vault) throw new VaultError("CONFLICT");
-        const remote = await transport.erase(vault.vaultId, "CANCEL_MIGRATION");
+        if (!current.value) throw new VaultError("CONFLICT");
+        const remote = await transport.erase(current.value.vaultId, "CANCEL_MIGRATION");
         await forgetVault();
         adopt(remote);
       }),
 
     erase: () =>
       run(async () => {
-        if (!vault) throw new VaultError("CONFLICT");
-        const remote = await transport.erase(vault.vaultId, "ERASE_ENCRYPTED_DATA");
+        if (!current.value) throw new VaultError("CONFLICT");
+        const remote = await transport.erase(current.value.vaultId, "ERASE_ENCRYPTED_DATA");
         await forgetVault();
         adopt(remote);
       }),
@@ -381,12 +419,12 @@ export function useExpenseVault() {
     recover: (recoveryKey: string, nextPassphrase: string) =>
       run(async () => {
         if (!adopt(await transport.getVault())) return;
-        vault = await service().changePassphrase(
+        current.value = await service().changePassphrase(
           { kind: "RECOVERY", value: recoveryKey },
           nextPassphrase,
         );
         await openSession(
-          await service().unlock(vault, { kind: "PASSPHRASE", value: nextPassphrase }),
+          await service().unlock(current.value, { kind: "PASSPHRASE", value: nextPassphrase }),
         );
       }),
 

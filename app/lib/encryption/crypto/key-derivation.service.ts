@@ -85,8 +85,9 @@ export async function deriveKeyFromPassphrase(
   }
 }
 
-/** A recovery key is already 256 random bits, so HKDF separation is enough; stretching adds nothing. */
-export async function deriveKeyFromRecoverySecret(
+/** For secrets that are already 256 random bits: HKDF separation is enough; stretching adds nothing. */
+export async function deriveKeyFromRandomSecret(
+  purpose: "recovery" | "passkey",
   secret: Bytes,
   salt: Bytes,
   context: VaultContext,
@@ -100,7 +101,7 @@ export async function deriveKeyFromRecoverySecret(
       hash: "SHA-256",
       salt,
       info: authenticatedData([
-        "chlatwork.vault.recovery",
+        `chlatwork.vault.${purpose}`,
         context.namespace,
         context.ownerId,
       ]),

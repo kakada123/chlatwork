@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -48,7 +49,7 @@ export class VaultWrappedKeyDto {
   @Equals(VAULT_ALGORITHM)
   algorithm!: string;
 
-  // A recovery key already has 256 random bits; only a human passphrase needs a slow KDF.
+  // Recovery keys and passkeys already have 256 random bits; only a passphrase needs a slow KDF.
   @IsIn(['ARGON2ID', 'HKDF-SHA256'])
   kdf!: 'ARGON2ID' | 'HKDF-SHA256';
 
@@ -81,6 +82,13 @@ export class VaultWrappedKeyDto {
   @IsString()
   @Matches(/^[A-Za-z0-9+/]{64}$/)
   wrappedKey!: string;
+
+  @ValidateIf((key: VaultWrappedKeyDto) => key.kind === 'PASSKEY')
+  @IsString()
+  @MinLength(24)
+  @MaxLength(1364)
+  @Matches(BASE64)
+  credentialId?: string;
 }
 
 /** Every write names the vault it was made for, which may have been erased and recreated since. */
@@ -109,10 +117,10 @@ export class ReplaceVaultKeysDto extends VaultTargetDto {
   @Max(MAX_INT)
   keyVersion!: number;
 
-  // Two wraps per live version; at most the old and new versions are live during a rotation.
+  // Two or three wraps per live version; at most two versions are live, during a rotation.
   @IsArray()
   @ArrayMinSize(2)
-  @ArrayMaxSize(4)
+  @ArrayMaxSize(6)
   @ValidateNested({ each: true })
   @Type(() => VaultWrappedKeyDto)
   keys!: VaultWrappedKeyDto[];

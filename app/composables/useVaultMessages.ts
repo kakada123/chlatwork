@@ -7,6 +7,8 @@ const MESSAGES: Record<VaultErrorCode | "NETWORK", string> = {
   WRONG_RECOVERY_KEY: "tools.expenseVault.errorWrongRecoveryKey",
   INVALID_RECOVERY_KEY: "tools.expenseVault.errorInvalidRecoveryKey",
   WEAK_PASSPHRASE: "tools.expenseVault.errorWeakPassphrase",
+  PASSKEY_FAILED: "tools.expenseVault.errorPasskeyFailed",
+  PASSKEY_UNSUPPORTED: "tools.expenseVault.errorPasskeyUnsupported",
   UNSUPPORTED_VERSION: "tools.expenseVault.errorUnsupportedVersion",
   UNSAFE_PARAMETERS: "tools.expenseVault.errorTampered",
   TAMPERED: "tools.expenseVault.errorTampered",

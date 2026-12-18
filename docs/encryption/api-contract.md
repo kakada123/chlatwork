@@ -8,7 +8,7 @@ are rejected. The JSON body limit is 100 KB.
 | --- | --- | --- |
 | `GET /` | | `{status:"NONE", setupEnabled}` or `{vaultId, status, keyVersion, revision, keys}` |
 | `POST /` | `{vaultId, keys}` two wraps | Creates a `MIGRATING` vault. 403 while setup is switched off |
-| `PUT /keys` | `{vaultId, expectedRevision, keyVersion, keys}` | Replaces wraps, or adds key version + 1 |
+| `PUT /keys` | `{vaultId, expectedRevision, keyVersion, keys}` | Replaces wraps, or adds key version + 1. `PASSKEY` wraps carry a `credentialId` and must cover every live version or none |
 | `POST /keys/retire` | `{vaultId, expectedRevision}` | Drops old wraps. 409 while a record uses them |
 | `GET /records` | `?since=` | `{records, cursor, hasMore, lastSeq, vaultId}` |
 | `POST /records` | `{vaultId, migrating, upserts, deletes}`, up to 100 each | `{previousSeq, lastSeq}` |

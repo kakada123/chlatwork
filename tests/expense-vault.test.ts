@@ -3,7 +3,7 @@ import test from "node:test";
 import { VaultError, type VaultErrorCode } from "../app/lib/encryption/crypto/crypto.types.ts";
 import { createMemoryCache } from "../app/lib/encryption/synchronization/envelope-cache.ts";
 import { EncryptedSyncService } from "../app/lib/encryption/synchronization/encrypted-sync.service.ts";
-import { VaultService } from "../app/lib/encryption/vault/vault.service.ts";
+import { passkeyOf, VaultService } from "../app/lib/encryption/vault/vault.service.ts";
 import type { VaultSession } from "../app/lib/encryption/vault/vault.store.ts";
 import { contradictsPin, readPin, writePin } from "../app/lib/encryption/vault/vault-pin.ts";
 import type { ExistingVault } from "../app/lib/encryption/vault/vault.types.ts";
@@ -459,6 +459,32 @@ test("a restored server is noticed even when the local copy can no longer be rea
   Object.assign(first.cache.contents!.records[0]!, { ciphertext: "A".repeat(368) });
   Object.assign(server, older);
   await rejects(device(server, session, first.cache), "ROLLBACK");
+});
+
+test("a passkey survives a new passphrase and recovery key, and ends with rotation or removal", async () => {
+  const { server } = await activeVault();
+  // Stands in for the device: the same salt always gives the same secret.
+  const secretFor = (salt: Uint8Array) => Uint8Array.from({ length: 32 }, (_, index) => salt[index % 16]! ^ index);
+  const register = async (_vault: string, salt: Uint8Array) => ({ credentialId: "AAAAAAAAAAAAAAAAAAAAAAAAAAA=", secret: secretFor(salt) });
+  let asked = false;
+  await rejects(service(server).addPasskey("not the passphrase", async (...input) => { asked = true; return register(...input); }), "WRONG_PASSPHRASE");
+  assert.equal(asked, false, "no passkey is created for a wrong passphrase");
+  await service(server).addPasskey(PASSPHRASE, register);
+  const open = () => {
+    const vault = server.vault as ExistingVault;
+    return service(server).unlock(vault, { kind: "PASSKEY", value: secretFor(passkeyOf(vault)!.salt) });
+  };
+  await open();
+  await service(server).changePassphrase({ kind: "PASSPHRASE", value: PASSPHRASE }, "a brand new passphrase");
+  await (await service(server).prepareRecoveryKey("a brand new passphrase")).commit();
+  const { store } = await device(server, await open());
+  await store.saveEntries({ upserts: [row(uuid(1))], deleted: [] });
+  await service(server).removePasskey();
+  assert.equal(passkeyOf(server.vault as ExistingVault), null);
+  await unlock(server, "a brand new passphrase");
+  await service(server).addPasskey("a brand new passphrase", register);
+  await (await service(server).prepareRotation("a brand new passphrase")).commit();
+  assert.equal(passkeyOf(server.vault as ExistingVault), null);
 });
 
 test("batches stay below the API body limit", async () => {

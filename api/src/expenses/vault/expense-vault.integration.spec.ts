@@ -267,6 +267,26 @@ describeWithDatabase('Expense vault API on PostgreSQL', () => {
     expect(retired.body.keys.map((item: { keyVersion: number }) => item.keyVersion)).toEqual([2, 2]);
   });
 
+  it('stores a passkey only as a complete extra set of wraps', async () => {
+    const owner = await activeVault();
+    const passkey = (version: number, change = {}) => ({
+      ...key('RECOVERY', version), kind: 'PASSKEY', credentialId: base64(20), ...change,
+    });
+    const put = (expectedRevision: number, keyVersion: number, sent: unknown[]) =>
+      owner.call('PUT', '/vault/keys', { expectedRevision, keyVersion, keys: sent });
+    for (const sent of [
+      [...keys(), passkey(1, { credentialId: undefined })],
+      [...keys(), passkey(1, { credentialId: base64(8) })],
+      [...keys(), passkey(1), passkey(1)],
+      [key('PASSPHRASE', 1), passkey(1)],
+    ]) expect((await put(1, 1, sent)).status).toBe(400);
+    const added = passkey(1);
+    expect((await put(1, 1, [...keys(), added])).body.keys).toContainEqual(expect.objectContaining(added));
+    expect((await put(2, 2, [...keys(1), ...keys(2), passkey(2)])).status).toBe(400);
+    const removed = await put(2, 1, keys());
+    expect(removed.body.keys.some((item: object) => 'credentialId' in item)).toBe(false);
+  });
+
   it('refuses malformed payloads and anything that looks like a raw key or passphrase', async () => {
     const owner = await user();
     const [passphrase, recovery] = keys();

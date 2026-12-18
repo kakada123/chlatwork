@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { KeyRound, LifeBuoy, RefreshCw } from "lucide-vue-next";
+import { KeyRound, LifeBuoy, RefreshCw, ScanFace } from "lucide-vue-next";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useExpenseVault } from "~/composables/useExpenseVault";
 import { useVaultMessages } from "~/composables/useVaultMessages";
+import { passkeysAvailable } from "~/lib/encryption/vault/passkey";
 import { AUTO_LOCK_MINUTES } from "~/lib/encryption/vault/vault-lock.service";
 import VaultDialog from "./VaultDialog.vue";
 import VaultRecoveryKeyStep from "./VaultRecoveryKeyStep.vue";
 import VaultSecretInput from "./VaultSecretInput.vue";
 
-type View = "menu" | "passphrase" | "recovery" | "rotate";
+type View = "menu" | "passphrase" | "recovery" | "rotate" | "passkey";
 const emit = defineEmits<{ close: [] }>();
 const { t } = useAppI18n();
 const vault = useExpenseVault();
@@ -18,6 +19,8 @@ const current = ref("");
 const next = ref("");
 const repeated = ref("");
 const busy = ref(false);
+const passkeys = ref(false);
+onMounted(async () => (passkeys.value = await passkeysAvailable()));
 const mismatch = ref(false);
 const done = ref("");
 const prepared = shallowRef<{ recoveryKey: string; commit(): Promise<void> } | null>(null);
@@ -27,6 +30,7 @@ const title = computed(() => {
   if (view.value === "passphrase") return t("tools.expenseVault.changePassphrase");
   if (view.value === "recovery") return t("tools.expenseVault.newRecoveryKey");
   if (view.value === "rotate") return t("tools.expenseVault.rotateKeys");
+  if (view.value === "passkey") return t("tools.expenseVault.addPasskey");
   return t("tools.expenseVault.settingsTitle");
 });
 const description = computed(() => {
@@ -34,6 +38,7 @@ const description = computed(() => {
   if (view.value === "recovery") return t("tools.expenseVault.newRecoveryKeyDescription");
   if (view.value === "rotate") return t("tools.expenseVault.rotateKeysDescription");
   if (view.value === "passphrase") return t("tools.expenseVault.changePassphraseDescription");
+  if (view.value === "passkey") return t("tools.expenseVault.addPasskeyDescription");
   return t("tools.expenseVault.settingsDescription");
 });
 
@@ -68,11 +73,24 @@ const submit = () =>
       done.value = t("tools.expenseVault.passphraseChanged");
       return;
     }
+    if (view.value === "passkey") {
+      await vault.addPasskey(current.value, t("tools.expenseVault.passkeyLabel"));
+      open("menu");
+      done.value = t("tools.expenseVault.passkeyAdded");
+      return;
+    }
     prepared.value =
       view.value === "recovery"
         ? await vault.prepareRecoveryKey(current.value)
         : await vault.prepareRotation(current.value);
     current.value = "";
+  });
+
+const removePasskey = () =>
+  attempt(async () => {
+    open("menu");
+    await vault.removePasskey();
+    done.value = t("tools.expenseVault.passkeyRemoved");
   });
 
 const commit = () =>
@@ -118,7 +136,14 @@ const commit = () =>
           </option>
         </select>
       </label>
+      <p v-if="vault.failure.value" role="alert" class="vault-alert">{{ message(vault.failure.value) }}</p>
       <div class="grid gap-2">
+        <button v-if="vault.hasPasskey.value" type="button" :disabled="busy" class="vault-secondary !justify-start" @click="removePasskey">
+          <ScanFace class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.removePasskey") }}
+        </button>
+        <button v-else-if="passkeys" type="button" class="vault-secondary !justify-start" @click="open('passkey')">
+          <ScanFace class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.addPasskey") }}
+        </button>
         <button type="button" class="vault-secondary !justify-start" @click="open('passphrase')">
           <KeyRound class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.changePassphrase") }}
         </button>

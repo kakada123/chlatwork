@@ -93,11 +93,19 @@ try {
   const schema = run(join(root, "api/node_modules/.bin/prisma"), [
     "migrate", "diff", "--from-empty", "--to-schema-datamodel", "api/prisma/schema.prisma", "--script",
   ]);
-  psql(schema);
+  // Start without the enum values some deployed databases lack, so the migration has to add them.
+  const older = schema.replace(/'CHLATWORK_(ASSISTANT|VOICE|RECEIPT)', /g, "");
+  if (older === schema) throw new Error("The AiFeature enum was not found in the generated schema.");
+  psql(older);
   psql("DROP TABLE expense_vault_records, expense_vault_keys, expense_vaults;");
   const update = readFileSync(join(root, "database/updates", migration), "utf8");
   psql(update);
   psql(update); // Re-running a partly deployed migration must be harmless.
+  // The first version of the file had neither of these; running it again must repair that database.
+  psql("ALTER TABLE expense_vaults DROP COLUMN vault_id; DROP FUNCTION redact_ai_expense_with_vault() CASCADE;");
+  psql(update);
+  const sql = (folder) => readFileSync(join(root, "database", folder, "2026-12-18-expense-vault-passkey.sql"), "utf8");
+  for (const step of ["updates", "updates", "rollbacks", "updates"]) psql(sql(step));
   const drift = run(join(root, "api/node_modules/.bin/prisma"), [
     "migrate", "diff", "--from-url", databaseUrl, "--to-schema-datamodel", "api/prisma/schema.prisma", "--script",
   ]);

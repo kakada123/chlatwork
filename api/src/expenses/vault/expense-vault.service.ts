@@ -33,7 +33,11 @@ import {
 } from './expense-vault.constants';
 
 const TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
-const KDF_FOR_KIND = { PASSPHRASE: 'ARGON2ID', RECOVERY: 'HKDF-SHA256' } as const;
+const KDF_FOR_KIND = {
+  PASSPHRASE: 'ARGON2ID',
+  RECOVERY: 'HKDF-SHA256',
+  PASSKEY: 'HKDF-SHA256',
+} as const;
 
 const encode = (value: Uint8Array) => Buffer.from(value).toString('base64');
 const decode = (value: string) => Uint8Array.from(Buffer.from(value, 'base64'));
@@ -469,8 +473,11 @@ export class ExpenseVaultService {
   }
 
   private assertKeySet(keys: VaultWrappedKeyDto[], versions: number[]) {
+    // A passkey is optional, but one that opened only some versions would look like data loss.
+    const kinds = ['PASSPHRASE', 'RECOVERY'];
+    if (keys.some((key) => key.kind === 'PASSKEY')) kinds.push('PASSKEY');
     const expected = versions.flatMap((version) =>
-      Object.keys(KDF_FOR_KIND).map((kind) => `${version}:${kind}`),
+      kinds.map((kind) => `${version}:${kind}`),
     );
     const actual = new Set(keys.map((key) => `${key.keyVersion}:${key.kind}`));
     if (
@@ -480,7 +487,7 @@ export class ExpenseVaultService {
       keys.some((key) => key.kdf !== KDF_FOR_KIND[key.kind])
     )
       throw new BadRequestException(
-        'Every live key needs one passphrase wrap and one recovery wrap',
+        'Every live key needs one wrap of each kind in use',
       );
   }
 
@@ -503,6 +510,8 @@ export class ExpenseVaultService {
         kdfParallelism: key.kdf === 'ARGON2ID' ? key.kdfParallelism : null,
         nonce: decode(key.nonce),
         wrappedKey: decode(key.wrappedKey),
+        credentialId:
+          key.kind === 'PASSKEY' ? decode(key.credentialId!) : null,
       })),
     });
     return tx.expenseVaultKey.findMany({ where: { userId } });
@@ -542,6 +551,7 @@ export class ExpenseVaultService {
         kdfParallelism: key.kdfParallelism ?? undefined,
         nonce: encode(key.nonce),
         wrappedKey: encode(key.wrappedKey),
+        credentialId: key.credentialId ? encode(key.credentialId) : undefined,
       })),
     };
   }

@@ -1,6 +1,13 @@
 -- End-to-end encrypted Expense Tracker storage. Additive only: no existing row is changed or removed.
 -- Apply before deploying the matching API. Legacy plaintext is deleted per user, only by that user's
 -- own verified migration (ExpenseVaultService.commit), never by this file.
+
+-- From 2026-10-16-add-shared-telegram-bot-admin.sql, repeated because finishing a vault clears these
+-- AI results and fails on a database where that file was only partly applied.
+ALTER TYPE "AiFeature" ADD VALUE IF NOT EXISTS 'CHLATWORK_ASSISTANT';
+ALTER TYPE "AiFeature" ADD VALUE IF NOT EXISTS 'CHLATWORK_VOICE';
+ALTER TYPE "AiFeature" ADD VALUE IF NOT EXISTS 'CHLATWORK_RECEIPT';
+
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS expense_vaults (
@@ -18,6 +25,9 @@ CREATE TABLE IF NOT EXISTS expense_vaults (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- An earlier version of this file created the table without this column. Vaults made before it cannot
+-- be given an ID, so this deliberately fails, changing nothing, if any exist.
+ALTER TABLE expense_vaults ADD COLUMN IF NOT EXISTS vault_id UUID NOT NULL;
 
 -- Wrapped (encrypted) data keys. The server never receives a passphrase, recovery key, KEK or DEK.
 CREATE TABLE IF NOT EXISTS expense_vault_keys (

@@ -277,6 +277,35 @@ async function fullJourney(label, user, options) {
       await unlocked(page).waitFor();
       await visibleText(page, `${label}-private-lunch`).waitFor();
     });
+    await step("a passkey opens the vault, and a refused one leaves the passphrase", async () => {
+      const devtools = await main.context.newCDPSession(page);
+      await devtools.send("WebAuthn.enable");
+      const { authenticatorId } = await devtools.send("WebAuthn.addVirtualAuthenticator", { options: {
+        protocol: "ctap2", ctap2Version: "ctap2_1", transport: "internal", hasResidentKey: true,
+        hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true,
+      } });
+      await button(page, "Encryption settings").click();
+      await button(page, "Unlock with Face ID or passkey").click();
+      await page.getByLabel("Current passphrase").fill(passphrases[2]);
+      await button(page, "Continue").click();
+      await page.getByText("Passkey added.").waitFor();
+      await page.screenshot({ path: join(shots, `${label}-passkey-settings.png`) });
+      await page.reload();
+      await locked(page).waitFor();
+      const start = button(page, "Unlock with Face ID, Touch ID or passkey");
+      await start.waitFor();
+      await page.screenshot({ path: join(shots, `${label}-passkey-locked.png`) });
+      await start.click();
+      await unlocked(page).waitFor();
+      await visibleText(page, `${label}-private-lunch`).waitFor();
+      // Last, because the virtual authenticator stays blocked after one failed verification.
+      await button(page, "Lock").click();
+      await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: false });
+      await start.click();
+      await page.getByText("The passkey was cancelled").waitFor();
+      await unlock(page, passphrases[2]);
+      await unlocked(page).waitFor();
+    });
     let rotatedKey = "";
     await step("replacing the keys re-encrypts every entry", async () => {
       await button(page, "Encryption settings").click();

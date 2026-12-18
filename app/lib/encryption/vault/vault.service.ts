@@ -1,13 +1,15 @@
 import {
   VaultError,
   type Argon2idParameters,
-  type KeyKind,
+  type Bytes,
   type VaultContext,
   type WrappedKey,
 } from "../crypto/crypto.types.ts";
-import { wipe } from "../crypto/crypto.utils.ts";
+import { fromBase64, randomBytes, wipe } from "../crypto/crypto.utils.ts";
+import { KDF_SALT_BYTES } from "../crypto/crypto.constants.ts";
 import { assertStrongPassphrase } from "../crypto/key-derivation.service.ts";
 import {
+  createPasskeyWrappingKey,
   createPassphraseWrappingKey,
   createRecoveryWrappingKey,
   generateDataKey,
@@ -15,8 +17,10 @@ import {
   unwrapKeyring,
   wrapKeyring,
   type Keyring,
+  type VaultSecret,
 } from "../crypto/key-management.service.ts";
 import { generateRecoveryKey } from "../crypto/recovery.service.ts";
+import type { PasskeySecret } from "./passkey.ts";
 import { VaultSession } from "./vault.store.ts";
 import {
   httpStatus,
@@ -27,7 +31,15 @@ import {
 /** The vault ID is not known until a vault is created or downloaded. */
 type VaultOwner = Omit<VaultContext, "vaultId">;
 
-export type VaultSecret = { kind: KeyKind; value: string };
+export type { VaultSecret };
+
+/** Where to find the passkey that opens this vault, or null when none was added. */
+export function passkeyOf(vault: ExistingVault) {
+  const wrap = vault.keys.find((key) => key.kind === "PASSKEY");
+  return wrap?.credentialId
+    ? { credentialId: wrap.credentialId, salt: fromBase64(wrap.kdfSalt) }
+    : null;
+}
 
 /** The recovery key is shown and confirmed between preparing a key change and committing it. */
 export type PreparedSession = {
@@ -83,8 +95,7 @@ export class VaultService {
     const keyring = await unwrapKeyring(
       context,
       vault.keys,
-      secret.kind,
-      secret.value,
+      secret,
     );
     return new VaultSession(context, keyring, vault.keyVersion);
   }
@@ -97,9 +108,45 @@ export class VaultService {
     const keyring = await this.#extractable(vault, secret);
     const keys = [
       ...(await this.#wrapForPassphrase(context, keyring, nextPassphrase)),
-      ...vault.keys.filter((key) => key.kind === "RECOVERY"),
+      ...vault.keys.filter((key) => key.kind !== "PASSPHRASE"),
     ];
     return this.#replace(vault, vault.keyVersion, keys);
+  }
+
+  /** The passphrase is checked before `register` asks the device to create a passkey. */
+  async addPasskey(
+    passphrase: string,
+    register: (vaultId: string, salt: Bytes) => Promise<PasskeySecret>,
+  ) {
+    const vault = await this.#current();
+    const context = this.#contextOf(vault);
+    const keyring = await this.#extractable(vault, {
+      kind: "PASSPHRASE",
+      value: passphrase,
+    });
+    const salt = randomBytes(KDF_SALT_BYTES);
+    const passkey = await register(vault.vaultId, salt);
+    try {
+      const added = await wrapKeyring(
+        context,
+        keyring,
+        await createPasskeyWrappingKey(context, passkey, salt),
+      );
+      return await this.#replace(vault, vault.keyVersion, [
+        ...vault.keys.filter((key) => key.kind !== "PASSKEY"),
+        ...added,
+      ]);
+    } finally {
+      wipe(passkey.secret);
+    }
+  }
+
+  async removePasskey() {
+    const vault = await this.#current();
+    const keys = vault.keys.filter((key) => key.kind !== "PASSKEY");
+    return keys.length === vault.keys.length
+      ? vault
+      : this.#replace(vault, vault.keyVersion, keys);
   }
 
   /** On commit the stored recovery wrap is replaced, so the previous recovery key stops working. */
@@ -112,7 +159,7 @@ export class VaultService {
     });
     const recovery = await this.#wrapForNewRecoveryKey(context, keyring);
     const keys = [
-      ...vault.keys.filter((key) => key.kind === "PASSPHRASE"),
+      ...vault.keys.filter((key) => key.kind !== "RECOVERY"),
       ...recovery.keys,
     ];
     return {
@@ -123,7 +170,8 @@ export class VaultService {
 
   /**
    * Adds a new data key while keeping the old one readable. Records are re-encrypted afterwards by
-   * the synchronization service, and only then does `retire` remove the old key.
+   * the synchronization service, and only then does `retire` remove the old key. A passkey is
+   * dropped: this is the answer to a leaked secret, so every way in has to be set up again.
    */
   async prepareRotation(passphrase: string): Promise<PreparedSession> {
     const vault = await this.#current();
@@ -178,8 +226,7 @@ export class VaultService {
     return unwrapKeyring(
       this.#contextOf(vault),
       vault.keys,
-      secret.kind,
-      secret.value,
+      secret,
       true,
     );
   }
@@ -205,7 +252,7 @@ export class VaultService {
         await createRecoveryWrappingKey(context, secret),
       );
       // Prove the text shown to the user opens the vault before anything depends on it.
-      await unwrapKeyring(context, keys, "RECOVERY", text);
+      await unwrapKeyring(context, keys, { kind: "RECOVERY", value: text });
       return { keys, text };
     } finally {
       wipe(secret);

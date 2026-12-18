@@ -4,7 +4,7 @@ Nothing here has been run against production. Each step needs the owner's approv
 
 ## Before release
 
-1. Apply `database/updates/2026-12-18-add-expense-vault.sql` to staging and run the journeys in [testing.md](testing.md).
+1. Apply `database/updates/2026-12-18-add-expense-vault.sql`, then `2026-12-18-expense-vault-passkey.sql`, to staging and run the journeys in [testing.md](testing.md).
 2. Review the known dependency advisories in [security-limitations.md](security-limitations.md).
 3. Confirm how long backups and point-in-time recovery keep data, and who can restore them.
 4. Publish the updated privacy policy with the web release.
@@ -20,6 +20,9 @@ The web app refuses to open signed-in expenses if the API has no vault endpoint.
 web app**, or signed-in users will see an error on the tracker.
 
 `EXPENSE_VAULT_SETUP_ENABLED` applies to all accounts. For an internal trial, use a staging environment.
+
+The API reads a column from the passkey update on **every** vault request. Deploying it before that SQL locks every
+vault owner out until the SQL runs. Never edit an update that has already been applied; add a new file.
 
 ## Check after release
 

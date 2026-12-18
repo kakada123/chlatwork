@@ -1,6 +1,6 @@
 export type Bytes = Uint8Array<ArrayBuffer>;
 
-export type KeyKind = "PASSPHRASE" | "RECOVERY";
+export type KeyKind = "PASSPHRASE" | "RECOVERY" | "PASSKEY";
 export type KdfName = "ARGON2ID" | "HKDF-SHA256";
 
 export type Argon2idParameters = {
@@ -29,6 +29,8 @@ export type WrappedKey = {
   kdfMemoryKib?: number;
   kdfIterations?: number;
   kdfParallelism?: number;
+  /** Only for passkeys: which one to ask for. Public, but authenticated with the wrap. */
+  credentialId?: string;
   nonce: string;
   wrappedKey: string;
 };
@@ -53,6 +55,8 @@ export type VaultErrorCode =
   | "WRONG_RECOVERY_KEY"
   | "INVALID_RECOVERY_KEY"
   | "WEAK_PASSPHRASE"
+  | "PASSKEY_FAILED"
+  | "PASSKEY_UNSUPPORTED"
   | "UNSUPPORTED_VERSION"
   | "UNSAFE_PARAMETERS"
   | "TAMPERED"

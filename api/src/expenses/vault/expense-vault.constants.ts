@@ -1,7 +1,7 @@
 export const VAULT_ENCRYPTION_VERSIONS = [1];
 export const VAULT_ALGORITHM = 'AES-256-GCM';
 export const VAULT_RECORD_TYPES = ['entry', 'profile', 'legacy-input'] as const;
-export const VAULT_KEY_KINDS = ['PASSPHRASE', 'RECOVERY'] as const;
+export const VAULT_KEY_KINDS = ['PASSPHRASE', 'RECOVERY', 'PASSKEY'] as const;
 
 // Express keeps its default 100 KB JSON limit, so batches stay small and records are bounded.
 export const VAULT_MAX_BATCH = 100;

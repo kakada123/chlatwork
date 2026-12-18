@@ -17,6 +17,7 @@
 | Stolen session | Cannot decrypt, but can delete the vault |
 | Old backup with old keys | An old passphrase or recovery key still opens backups made before the keys were replaced |
 | Guest entries | Entries typed before signing in wait in `sessionStorage` as readable text until imported |
+| Passkey | Anyone who can pass Face ID, Touch ID or the device PIN can open the vault. A script on any `chlatwork.com` subdomain could ask for it, but the user must approve and the script still needs the signed-in account's data |
 | Remembered vault | `localStorage` keeps the account ID, vault ID and key version after sign-out. Clearing site data removes the check |
 | Deletions | Tombstones are not authenticated, so a server can claim that a record was deleted |
 | Telegram assistant | Money messages are recognised by words, so some may still reach the AI provider. Setup says bot chats are not encrypted |
