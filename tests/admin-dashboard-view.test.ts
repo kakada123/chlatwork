@@ -80,6 +80,9 @@ async function mountDashboard(extra: Record<string, any> = {}) {
     props: ["to"], setup: (props, { slots }) => () => h("a", { href: props.to }, slots.default?.()),
   }));
   let khqrMounts = 0;
+  app.component("AdminUserDirectory", defineComponent({
+    props: ["modelValue"], setup: (props) => () => h("div", "Directory " + props.modelValue),
+  }));
   app.component("AdminMemberKhqrManager", defineComponent({
     setup() { khqrMounts++; return () => h("div", "Member KHQR panel"); },
   }));
@@ -115,6 +118,8 @@ test("menu switches details and loads KHQR once while preserving its panel", asy
   const view = await mountDashboard();
   try {
     await view.select("Show Users");
+    assert.match(view.text(), /All users/);
+    assert.ok(view.nodes().some((node) => node.props.href === "/creator/admin/credits"));
     assert.match(view.text(), /Most active users/);
     assert.match(view.text(), /test@example.invalid/);
     assert.equal(view.khqrMounts(), 0);
@@ -214,5 +219,52 @@ test("chart coordinates resize to the available panel so mobile labels retain th
     view.app.unmount();
     if (previous) Object.defineProperty(globalThis, "ResizeObserver", previous);
     else Reflect.deleteProperty(globalThis, "ResizeObserver");
+  }
+});
+
+test("recent activity opens only the selected account", async () => {
+  const view = await mountDashboard();
+  try {
+    const user = view.nodes().find((node) => node.tag === "button" && node.text === "Admin Test User");
+    assert.ok(user);
+    user.props.onClick();
+    await nextTick();
+    assert.match(view.text(), /Directory user-1/);
+    assert.doesNotMatch(view.text(), /Most active users/);
+  } finally { view.app.unmount(); }
+});
+
+test("directory fetches account history and links enabled accounts to the correct wallet", async () => {
+  const component = (await import(await loadComponent("app/components/admin/UserDirectory.vue"))).default;
+  const id = "92116de1-8435-4a12-9949-152aa0778410";
+  for (const isActive of [true, false]) {
+    const root = element("root");
+    const app = renderer.createApp(component, { modelValue: id, toolName: (key: string) => key });
+    app.component("NuxtLink", defineComponent({
+      props: ["to"], setup: (props) => () => h("a", { href: props.to }),
+    }));
+    let request;
+    const previous = Reflect.get(globalThis, "$fetch");
+    Reflect.set(globalThis, "$fetch", async (url: string, options: any) => {
+      request = { url, query: options.query };
+      return {
+        total: 1, pageSize: 20,
+        user: { id, name: "Alex", isActive, role: "USER", createdAt: fixture.generatedAt,
+          toolUsageEvents: fixture.recentActivity },
+      };
+    });
+    try {
+      app.mount(root);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.deepEqual(request, { url: "/api/admin/users", query: { userId: id, page: 1 } });
+      const walk = (node: HostNode): HostNode[] => [node, ...node.children.flatMap(walk)];
+      const nodes = walk(root);
+      assert.ok(nodes.some(node => node.text === "expense-tracker"));
+      assert.deepEqual(nodes.find(node => node.tag === "a")?.props.href,
+        isActive ? { path: "/creator/admin/credits", query: { userId: id } } : undefined);
+    } finally {
+      app.unmount();
+      Reflect.set(globalThis, "$fetch", previous);
+    }
   }
 });

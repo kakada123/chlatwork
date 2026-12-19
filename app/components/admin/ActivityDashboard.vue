@@ -2,7 +2,7 @@
 import { useAppI18n } from "~/composables/useAppI18n";
 import { computed, nextTick, ref, useId } from "vue";
 import {
-  Activity, ArrowLeft, ArrowUpRight, BarChart3, Bot, CheckCircle2,
+  Coins, Activity, ArrowLeft, ArrowUpRight, BarChart3, Bot, CheckCircle2,
   ChevronRight, Clock3, LayoutDashboard, QrCode, RefreshCw, Settings2,
   ShieldCheck, Type, UserRoundPlus, Users, Wrench,
 } from "lucide-vue-next";
@@ -24,6 +24,11 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ rangeChange: [range: AnalyticsRange]; refresh: [] }>();
 type Section = "overview" | "tools" | "users" | "activity" | "khqr";
 const section = ref<Section>("overview");
+const selectedUser = ref("");
+function inspectUser(id: string) {
+  selectedUser.value = id;
+  void selectSection("users");
+}
 const khqrVisited = ref(false);
 const heading = ref<HTMLElement | null>(null);
 const contentId = useId();
@@ -42,13 +47,13 @@ const ranges = computed(() => [
 // A range change can leave the previous response in useFetch until its replacement arrives.
 const analytics = computed(() => props.analytics?.range === props.range ? props.analytics : null);
 const sectionTitle = computed(() => ({
-  overview: t("shared.components_admin_activity_dashboard.activity_dashboard"), tools: t("shared.components_admin_activity_dashboard.most_used_tools"), users: t("shared.components_admin_activity_dashboard.most_active_users"),
+  overview: t("shared.components_admin_activity_dashboard.activity_dashboard"), tools: t("shared.components_admin_activity_dashboard.most_used_tools"), users: isKhmer.value ? "អ្នកប្រើប្រាស់ទាំងអស់" : "All users",
   activity: t("shared.components_admin_activity_dashboard.recent_activity"), khqr: t("shared.components_admin_activity_dashboard.member_khqr"),
 })[section.value]);
 const sectionDescription = computed(() => ({
   overview: t("shared.components_admin_activity_dashboard.a_clear_view_of_how_people_use_chlat_work"),
   tools: t("shared.components_admin_activity_dashboard.top_10_tools_by_opens_in_the_selected_period"),
-  users: t("shared.components_admin_activity_dashboard.top_8_users_by_tool_activity_in_the_selected"),
+  users: isKhmer.value ? "ជ្រើសរើសគណនីដើម្បីមើលសកម្មភាព និងគ្រប់គ្រងក្រេឌីត" : "Select an account to see all recorded tool activity and manage Creator credits.",
   activity: t("shared.components_admin_activity_dashboard.the_latest_50_tool_events_in_the_selected_period"),
   khqr: t("shared.components_admin_activity_dashboard.manage_telegram_group_members_and_their_qr_images"),
 })[section.value]);
@@ -79,6 +84,7 @@ const dateTime = (value: string | null) => value ? new Intl.DateTimeFormat(isKhm
 }).format(new Date(value)) : t("shared.components_admin_activity_dashboard.no_activity");
 
 async function selectSection(value: Section) {
+  if (value !== "users") selectedUser.value = "";
   section.value = value;
   // Keep an already-opened manager mounted so switching menus preserves upload drafts.
   if (value === "khqr") khqrVisited.value = true;
@@ -106,6 +112,7 @@ async function selectSection(value: Section) {
         <button v-for="item in menu" :key="item.id" type="button" :aria-label="t(&quot;shared.components_admin_activity_dashboard.show&quot;, { itemLabel: item.label })" :aria-pressed="section === item.id" :aria-controls="contentId" class="dashboard-menu-item" @click="selectSection(item.id)">
           <component :is="item.icon" :size="16" aria-hidden="true" />{{ item.label }}
         </button>
+        <NuxtLink to="/creator/admin/credits" class="dashboard-menu-item"><Coins :size="16" />{{ isKhmer ? "ក្រេឌីត Creator" : "Creator credits" }}</NuxtLink>
       </nav>
     </header>
 
@@ -115,7 +122,7 @@ async function selectSection(value: Section) {
           <h1 ref="heading" tabindex="-1">{{ sectionTitle }}</h1>
           <p>{{ sectionDescription }}</p>
         </div>
-        <div v-if="section !== 'khqr'" class="dashboard-filters">
+        <div v-if="section !== 'khqr' && section !== 'users'" class="dashboard-filters">
           <div class="dashboard-range" role="group" :aria-label="t(&quot;shared.components_admin_activity_dashboard.analytics_date_range&quot;)">
             <button v-for="range in ranges" :key="range.value" type="button" :aria-label="t(&quot;shared.components_admin_activity_dashboard.show_2&quot;, { rangeLabel: range.label })" :aria-pressed="props.range === range.value" @click="emit('rangeChange', range.value)">{{ range.label }}</button>
           </div>
@@ -123,7 +130,7 @@ async function selectSection(value: Section) {
         </div>
       </div>
 
-      <div v-if="props.failed && section !== 'khqr'" role="alert" class="dashboard-error">{{ t("shared.components_admin_activity_dashboard.dashboard_activity_could_not_be_loaded_refresh_the_page") }}</div>
+      <div v-if="props.failed && section !== 'khqr' && section !== 'users'" role="alert" class="dashboard-error">{{ t("shared.components_admin_activity_dashboard.dashboard_activity_could_not_be_loaded_refresh_the_page") }}</div>
 
       <div v-if="section === 'overview'" class="dashboard-overview" :aria-busy="props.loading">
         <section class="dashboard-kpis" :aria-label="t(&quot;shared.components_admin_activity_dashboard.activity_overview&quot;)">
@@ -160,7 +167,7 @@ async function selectSection(value: Section) {
           <section class="dashboard-panel" aria-labelledby="admin-recent-title">
             <div class="dashboard-panel-heading"><h2 id="admin-recent-title">{{ t("shared.components_admin_activity_dashboard.recent_activity") }}</h2><button type="button" class="dashboard-view-all" @click="selectSection('activity')">{{ t("shared.common.view_all") }}<ChevronRight :size="14" aria-hidden="true" /></button></div>
             <div v-if="analytics?.recentActivity.length" class="dashboard-preview-list">
-              <div v-for="item in analytics.recentActivity.slice(0, 3)" :key="item.id" class="dashboard-event-preview"><span class="dashboard-event-dot" :class="{ 'is-complete': item.event === 'COMPLETE' }" /><span><strong>{{ userLabel(item.user) }}</strong><span>{{ toolName(item.toolKey) }}</span></span><span class="dashboard-event-type">{{ item.event === 'COMPLETE' ? t("shared.components_admin_activity_dashboard.completed") : t("shared.components_admin_activity_dashboard.opened") }}</span></div>
+              <div v-for="item in analytics.recentActivity.slice(0, 3)" :key="item.id" class="dashboard-event-preview"><span class="dashboard-event-dot" :class="{ 'is-complete': item.event === 'COMPLETE' }" /><span><button type="button" class="font-semibold hover:underline" @click="inspectUser(item.user.id)">{{ userLabel(item.user) }}</button><span>{{ toolName(item.toolKey) }}</span></span><span class="dashboard-event-type">{{ item.event === 'COMPLETE' ? t("shared.components_admin_activity_dashboard.completed") : t("shared.components_admin_activity_dashboard.opened") }}</span></div>
             </div>
             <p v-else class="dashboard-empty">{{ !analytics ? t("shared.components_admin_activity_dashboard.no_analytics_available") : t("shared.components_admin_activity_dashboard.no_recent_activity_in_this_period") }}</p>
           </section>
@@ -178,18 +185,21 @@ async function selectSection(value: Section) {
         <p v-else class="dashboard-placeholder">{{ props.loading ? t("shared.components_admin_activity_dashboard.loading_activity") : analytics ? t("shared.components_admin_activity_dashboard.no_tool_activity_in_this_period") : t("shared.components_admin_activity_dashboard.no_analytics_available") }}</p>
       </section>
 
-      <section v-else-if="section === 'users'" class="dashboard-detail dashboard-panel" :aria-label="t(&quot;shared.components_admin_activity_dashboard.most_active_users&quot;)" tabindex="0">
-        <div v-for="user in analytics?.topUsers ?? []" :key="user.id" class="dashboard-user-row">
+      <section v-else-if="section === 'users'" class="dashboard-detail dashboard-panel">
+        <AdminUserDirectory v-model="selectedUser" :tool-name="toolName" />
+        <details v-if="!selectedUser && analytics?.topUsers.length" class="mt-4">
+          <summary class="cursor-pointer">{{ t("shared.components_admin_activity_dashboard.most_active_users") }} · {{ range }}</summary>
+        <button type="button" @click="inspectUser(user.id)" v-for="user in analytics?.topUsers ?? []" :key="user.id" class="dashboard-user-row w-full text-left">
           <span class="dashboard-avatar"><img v-if="user.avatarUrl" :src="user.avatarUrl" alt="" referrerpolicy="no-referrer" /><span v-else>{{ initials(user) }}</span></span>
           <span class="dashboard-row-copy"><strong>{{ userLabel(user) }}</strong><span>{{ user.email || dateTime(user.lastActiveAt) }}</span></span><span class="dashboard-row-count"><strong>{{ number(user.activityCount) }}</strong><span>{{ t("shared.components_admin_activity_dashboard.events") }}</span></span>
-        </div>
-        <p v-if="!analytics?.topUsers.length" class="dashboard-placeholder">{{ props.loading ? t("shared.components_admin_activity_dashboard.loading_activity") : analytics ? t("shared.components_admin_activity_dashboard.no_active_users_in_this_period") : t("shared.components_admin_activity_dashboard.no_analytics_available") }}</p>
+        </button>
+        </details>
       </section>
 
       <section v-else-if="section === 'activity'" class="dashboard-detail dashboard-panel" :aria-label="t(&quot;shared.components_admin_activity_dashboard.recent_activity&quot;)" tabindex="0">
         <article v-for="item in analytics?.recentActivity ?? []" :key="item.id" class="dashboard-activity-row">
           <span class="dashboard-avatar"><img v-if="item.user.avatarUrl" :src="item.user.avatarUrl" alt="" referrerpolicy="no-referrer" /><span v-else>{{ initials(item.user) }}</span></span>
-          <span class="dashboard-row-copy"><strong>{{ userLabel(item.user) }}</strong><span>{{ toolName(item.toolKey) }}</span></span><span class="dashboard-event-badge" :class="{ 'is-complete': item.event === 'COMPLETE' }">{{ item.event === 'COMPLETE' ? t("shared.components_admin_activity_dashboard.completed") : t("shared.components_admin_activity_dashboard.opened") }}</span><time :datetime="item.createdAt">{{ dateTime(item.createdAt) }}</time>
+          <span class="dashboard-row-copy"><button type="button" class="font-semibold hover:underline" @click="inspectUser(item.user.id)">{{ userLabel(item.user) }}</button><span>{{ toolName(item.toolKey) }}</span></span><span class="dashboard-event-badge" :class="{ 'is-complete': item.event === 'COMPLETE' }">{{ item.event === 'COMPLETE' ? t("shared.components_admin_activity_dashboard.completed") : t("shared.components_admin_activity_dashboard.opened") }}</span><time :datetime="item.createdAt">{{ dateTime(item.createdAt) }}</time>
         </article>
         <p v-if="!analytics?.recentActivity.length" class="dashboard-placeholder">{{ props.loading ? t("shared.components_admin_activity_dashboard.loading_activity") : analytics ? t("shared.components_admin_activity_dashboard.no_recent_activity_in_this_period") : t("shared.components_admin_activity_dashboard.no_analytics_available") }}</p>
       </section>
@@ -289,7 +299,7 @@ html.dark .dashboard-error { color: #fda4af; }
 .dashboard-event-dot { height: 7px; width: 7px; flex-shrink: 0; border-radius: 50%; background: var(--dashboard-opens); }
 .dashboard-event-dot.is-complete { background: var(--dashboard-completions); }
 .dashboard-event-preview > span:nth-child(2) { display: flex; min-width: 0; flex: 1; align-items: center; gap: 10px; }
-.dashboard-event-preview strong, .dashboard-event-preview span:nth-child(2) > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-event-preview button, .dashboard-event-preview span:nth-child(2) > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-event-preview span:nth-child(2) > span, .dashboard-event-type { color: var(--dashboard-muted); }
 .dashboard-event-type { margin-left: auto; font-size: 10px; }
 .dashboard-placeholder { display: grid; min-height: 80px; place-items: center; padding: 20px; text-align: center; color: var(--dashboard-muted); font-size: 13px; }
@@ -304,7 +314,7 @@ html.dark .dashboard-error { color: #fda4af; }
 .dashboard-avatar { border-radius: 50%; color: var(--dashboard-completions); }
 .dashboard-avatar img { height: 100%; width: 100%; object-fit: cover; }
 .dashboard-row-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
-.dashboard-row-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.dashboard-row-copy strong, .dashboard-row-copy button { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .dashboard-row-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dashboard-muted); }
 .dashboard-row-count { display: flex; flex-shrink: 0; flex-direction: column; gap: 2px; text-align: right; font-variant-numeric: tabular-nums; }
 .dashboard-row-count > span { font-size: 10px; color: var(--dashboard-muted); }

@@ -20,6 +20,7 @@ const account = {
 function pageHarness(
   path: string,
   serviceOverrides: Record<string, unknown> = {},
+  query: Record<string, string> = {},
 ) {
   const session = vue.ref<any>({ id: "admin-user", role: "ADMIN" });
   const balance = vue.ref<number | null>(null);
@@ -59,6 +60,7 @@ function pageHarness(
     },
     onMounted: (fn: () => void) => mounted.push(fn),
     onBeforeUnmount: (fn: () => void) => unmounted.push(fn),
+    useRoute: () => ({ query }),
     useAuth: () => ({
       user: session,
       isReady: vue.ref(true),
@@ -300,6 +302,25 @@ test("usage limit form rejects empty or fractional values and accepts explicit z
     await vue.nextTick();
     assert.equal(state.usageReview.value, null);
     assert.equal(state.details.value, null);
+  } finally {
+    page.dispose();
+  }
+});
+
+test("directory link opens the requested account without starting a credit change", async () => {
+  const userId = "92116de1-8435-4a12-9949-152aa0778410";
+  const requests: string[] = [];
+  const page = pageHarness("app/pages/creator/admin/credits.vue", {
+    getCreatorCreditAccount: async (id: string) => {
+      requests.push(id);
+      return { user: { ...account, id }, usage: { override: null, limit: 10 } };
+    },
+  }, { userId });
+  try {
+    await vue.nextTick();
+    assert.deepEqual(requests, [userId]);
+    assert.equal(page.state.details.value.user.id, userId);
+    assert.equal(page.state.review.value, null);
   } finally {
     page.dispose();
   }

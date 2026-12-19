@@ -1,3 +1,5 @@
+import { userDirectory } from './user-directory';
+import type { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +22,10 @@ const RANGE_DAYS: Record<AnalyticsRange, number> = {
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  users(query: AdminUsersQueryDto) {
+    return userDirectory(this.prisma, query);
+  }
 
   async getAnalytics(range: AnalyticsRange) {
     const days = RANGE_DAYS[range];

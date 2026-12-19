@@ -299,6 +299,7 @@ async function confirmAdjustment() {
   }
 }
 
+const initialAccount = useRoute().query.userId;
 onMounted(() => {
   watch(
     [() => user.value?.id, () => user.value?.role],
@@ -311,7 +312,12 @@ onMounted(() => {
       usageReview.value = null;
       errorMessage.value = "";
       successMessage.value = "";
-      if (user.value?.role === "ADMIN") void loadAccounts();
+      if (user.value?.role === "ADMIN") {
+        void loadAccounts();
+        if (typeof initialAccount === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(initialAccount)) {
+          void selectAccount(initialAccount);
+        }
+      }
     },
     { immediate: true },
   );
