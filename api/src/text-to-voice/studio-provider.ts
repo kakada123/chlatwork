@@ -1,4 +1,9 @@
-import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  UnprocessableEntityException,
+  BadGatewayException,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import { configuredAiKey, useGemini } from '../config/ai-provider';
@@ -34,23 +39,41 @@ export type Turn = Pick<Actor, 'gender' | 'ageGroup' | 'language' | 'speakingSty
     DialogueSegment,
     'sceneId' | 'spokenText' | 'emotion' | 'actingInstructions' | 'pauseBeforeMs' | 'pauseAfterMs'
   > & { speaker: string; slow: boolean; uncertain: boolean };
+function maskDirections(source: string) {
+  return source.replace(/\[[^\]]*\]|\([^)]*\)|（[^）]*）|【[^】]*】/gu, (direction) =>
+    '\0'.repeat(direction.length),
+  );
+}
+
+// Only ignore spacing during lookup. The audio and editor always receive a source slice.
+class DialogueMismatch extends BadGatewayException {}
+function locate(source: string, turns: Turn[]) {
+  const masked = maskDirections(source);
+  const offsets: number[] = [];
+  for (let i = 0; i < masked.length; i++) if (!/[\s\u200b]/u.test(masked[i])) offsets.push(i);
+  const compact = masked.replace(/[\s\u200b]/gu, '');
+  let cursor = 0;
+  return turns.map((t) => {
+    const text = t.spokenText.replace(/[\s\u200b]/gu, '');
+    const at = compact.indexOf(text, cursor);
+    if (at < 0 || !text || /[\0\[\]()（）【】]/u.test(text)) throw new DialogueMismatch();
+    cursor = at + text.length;
+    return { start: offsets[at], end: offsets[cursor - 1] + 1 };
+  });
+}
+
 export function extract(r: AnalysisRequest, turns: Turn[]) {
   if (!Array.isArray(turns) || !turns.length || turns.length > 120) throw new BadGatewayException();
+  return assemble(r, turns, locate(r.original, turns));
+}
+function assemble(r: AnalysisRequest, turns: Turn[], ranges: { start: number; end: number }[]) {
   const actors: Actor[] = [],
     notes: string[] = [];
-  // The same phrase may occur in a direction and again in dialogue.
-  // Mask by UTF-16 length to preserve source indices, including emoji.
-  const searchable = r.original.replace(
-    /\[[^\]]*\]|\([^)]*\)|（[^）]*）|【[^】]*】/gu,
-    (direction) => '\0'.repeat(direction.length),
-  );
   let cursor = 0;
   const segments = turns.map((t, i) => {
-    const at = searchable.indexOf(t.spokenText, cursor);
-    if (at < 0 || !t.spokenText.trim() || /[\[\]()（）【】]/u.test(t.spokenText))
-      throw new BadGatewayException('Check script directions or use manual editing');
-    notes.push(r.original.slice(cursor, at));
-    cursor = at + t.spokenText.length;
+    const { start, end } = ranges[i];
+    notes.push(r.original.slice(cursor, start));
+    cursor = end;
     const name = r.mode === 'single' ? 'Narrator' : t.speaker.trim() || 'Unknown';
     let actor = actors.find((a) => a.name === name);
     if (!actor) {
@@ -72,7 +95,7 @@ export function extract(r: AnalysisRequest, turns: Turn[]) {
       id: 's' + i,
       actorId: actor.id,
       sceneId: t.sceneId || '1',
-      spokenText: t.spokenText,
+      spokenText: r.original.slice(start, end),
       emotion: t.emotion === 'natural' ? '' : t.emotion,
       actingInstructions: t.actingInstructions,
       pauseBeforeMs: t.pauseBeforeMs,
@@ -86,6 +109,62 @@ export function extract(r: AnalysisRequest, turns: Turn[]) {
   return { actors, segments, notes };
 }
 
+// Preserve positions even when a speaker name or a repeated phrase also occurs in a direction.
+function draft(r: AnalysisRequest, fallback: 'provider' | 'invalid' | 'changed') {
+  const turns: Turn[] = [],
+    ranges: { start: number; end: number }[] = [];
+  let scene = 1,
+    speaker = 'Unknown';
+  for (const row of maskDirections(r.original).matchAll(/[^\r\n]+/gu)) {
+    const line = row[0];
+    if (/^\s*(?:#{1,6}\s|(?:INT|EXT)\.|(?:scene|ឈុត)\s)/iu.test(line)) {
+      scene = turns.length ? scene + 1 : scene;
+      speaker = 'Unknown';
+      continue;
+    }
+    // Do not interpret times or URLs as actor labels.
+    const label = line.match(/^[\s*\0]*(\p{L}[^៖:\0*]{0,79}?)\**\s*[៖:](?![\d០-៩/])\**\s*/u);
+    if (label) {
+      const name = label[1].trim();
+      if (/^(?:sfx|sound|music|fx|សំឡេង|តន្ត្រី|សូរសំឡេង)$/iu.test(name)) continue;
+      speaker = name;
+    }
+    const offset = label?.[0].length || 0;
+    for (const match of line.slice(offset).matchAll(/[^\0*]+/gu)) {
+      const spokenText = match[0].trim();
+      if (!/[\p{L}\p{N}]/u.test(spokenText)) continue;
+      if (/[\[\]()（）【】]/u.test(spokenText))
+        throw new UnprocessableEntityException('Check unmatched brackets in the script.');
+      const start = row.index + offset + match.index + match[0].indexOf(spokenText);
+      ranges.push({ start, end: start + spokenText.length });
+      turns.push({
+        speaker,
+        spokenText,
+        gender: 'any',
+        ageGroup: 'adult',
+        language: /[\u1780-\u17ff]/u.test(spokenText) ? 'km' : 'en',
+        sceneId: String(scene),
+        emotion: 'natural',
+        speakingStyle: 'casual conversation',
+        actingInstructions: '',
+        slow: false,
+        uncertain: true,
+        pauseBeforeMs: 0,
+        pauseAfterMs: 0,
+      });
+    }
+  }
+  if (!turns.length)
+    throw new UnprocessableEntityException(
+      'No dialogue found outside directions. Enter spoken lines manually.',
+    );
+  if (turns.length > 120 || (r.mode === 'multi' && new Set(turns.map((t) => t.speaker)).size > 20))
+    throw new UnprocessableEntityException(
+      'Split the script into at most 120 lines and 20 actors.',
+    );
+  return { ...assemble(r, turns, ranges), fallback };
+}
+
 export abstract class StudioProvider {
   abstract render(
     user: string,
@@ -94,7 +173,9 @@ export abstract class StudioProvider {
     text: string,
     repair: boolean,
   ): Promise<Buffer>;
-  abstract analyze(r: AnalysisRequest): Promise<ReturnType<typeof extract>>;
+  abstract analyze(
+    r: AnalysisRequest,
+  ): Promise<ReturnType<typeof extract> | ReturnType<typeof draft>>;
   abstract transcribe(pcm: Buffer): Promise<string>;
 }
 @Injectable()
@@ -112,9 +193,13 @@ export class GeminiStudioProvider extends StudioProvider {
   }
   async analyze(r: AnalysisRequest) {
     const client = this.client();
+    let text: string | undefined;
     try {
       const result = await client.models.generateContent({
-        model: this.config.get<string>('VOICE_ANALYSIS_MODEL') || 'gemini-3.5-flash-lite',
+        model:
+          this.config.get<string>('VOICE_ANALYSIS_MODEL')?.trim() ||
+          this.config.get<string>('GEMINI_TEXT_MODEL')?.trim() ||
+          'gemini-3.5-flash-lite',
         contents: JSON.stringify({ script: r.original }),
         config: {
           systemInstruction:
@@ -131,9 +216,20 @@ export class GeminiStudioProvider extends StudioProvider {
           },
         },
       });
-      return extract(r, JSON.parse(result.text || '') as Turn[]);
+      text = result.text;
     } catch {
-      throw new BadGatewayException('Analysis unavailable or dialogue changed. Review manually.');
+      return draft(r, 'provider');
+    }
+    let turns: Turn[];
+    try {
+      turns = JSON.parse(text || '') as Turn[];
+    } catch {
+      return draft(r, 'invalid');
+    }
+    try {
+      return extract(r, turns);
+    } catch (e) {
+      return draft(r, e instanceof DialogueMismatch ? 'changed' : 'invalid');
     }
   }
   render(user: string, a: Actor, s: DialogueSegment, text: string, repair: boolean) {

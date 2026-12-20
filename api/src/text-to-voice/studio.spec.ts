@@ -208,18 +208,16 @@ it('rejects a direction returned as dialogue even without its brackets', () => {
 });
 it('uses the installed SDK for structured analysis and separates data from system instructions', async () => {
   const config = new ConfigService({ AI_USE_GEMINI: true, GEMINI_API_KEY: 'local-test' });
-  const stub = jest
-    .spyOn(global, 'fetch')
-    .mockImplementation(async () =>
-      Response.json({
-        candidates: [
-          {
-            content: { role: 'model', parts: [{ text: JSON.stringify(cast) }] },
-            finishReason: 'STOP',
-          },
-        ],
-      }),
-    );
+  const stub = jest.spyOn(global, 'fetch').mockImplementation(async () =>
+    Response.json({
+      candidates: [
+        {
+          content: { role: 'model', parts: [{ text: JSON.stringify(cast) }] },
+          finishReason: 'STOP',
+        },
+      ],
+    }),
+  );
   try {
     const provider = new GeminiStudioProvider(config, new SpeechService(config));
     const data = await provider.analyze({ mode: 'multi', original: family });
@@ -230,6 +228,49 @@ it('uses the installed SDK for structured analysis and separates data from syste
     expect(JSON.parse(payload.contents[0].parts[0].text).script).toBe(family);
     expect(payload.generationConfig.responseJsonSchema.items.required).toContain('spokenText');
     expect(JSON.stringify(payload.systemInstruction)).not.toContain('សុខា');
+  } finally {
+    stub.mockRestore();
+  }
+});
+
+it('retains the original Khmer when Gemini changes only spacing or line breaks', () => {
+  const original = 'សួស្តី\u200bបង!\r\n  សុខសប្បាយទេ?';
+  const result = extract({ mode: 'single', original }, [
+    turn('Narrator', 'សួស្តីបង! សុខសប្បាយទេ?'),
+  ]);
+  expect(result.segments[0].spokenText).toBe(original);
+});
+it.each([
+  ['provider', 403],
+  ['invalid', 200],
+  ['changed', 200],
+] as const)('opens a reviewable original-text draft on %s failure', async (reason, status) => {
+  const config = new ConfigService({ AI_USE_GEMINI: true, GEMINI_API_KEY: 'local-test' });
+  const text = reason === 'invalid' ? '[' : JSON.stringify([turn('A', 'invented words')]);
+  const stub = jest
+    .spyOn(global, 'fetch')
+    .mockImplementation(async () =>
+      Response.json(
+        status === 200
+          ? {
+              candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }],
+            }
+          : { error: { code: 403, message: 'private provider message' } },
+        { status },
+      ),
+    );
+  try {
+    const p = new GeminiStudioProvider(config, new SpeechService(config));
+    const data = await p.analyze({
+      mode: 'multi',
+      original: '**គ្រូ**៖ (យឺតៗ) កង្កែប!\n[SFX: Door]\nកូន៖ កង្កែប!',
+    });
+    expect(data).toMatchObject({ fallback: reason });
+    expect(data.actors.map((a) => a.name)).toEqual(['គ្រូ', 'កូន']);
+    expect(data.segments.map((s) => s.spokenText)).toEqual(['កង្កែប!', 'កង្កែប!']);
+    expect(data.segments.every((s) => !s.confirmed)).toBe(true);
+    expect(data.notes.join('')).toContain('SFX');
+    expect(JSON.stringify(data)).not.toContain('private provider message');
   } finally {
     stub.mockRestore();
   }

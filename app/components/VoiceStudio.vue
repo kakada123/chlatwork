@@ -131,6 +131,7 @@ function clear() {
   actors.value = [];
   lines.value = [];
   notes.value = [];
+  fallback.value = undefined;
   clips.clear();
   URL.revokeObjectURL(preview.value);
   preview.value = "";
@@ -193,12 +194,29 @@ function manual() {
   const a = actors.value[0] || addActor();
   lines.value.push(line(a));
 }
+type Fallback = "provider" | "invalid" | "changed";
+const fallback = ref<Fallback>();
+const draftNotice = computed(() => ({
+  provider: l(
+    "Gemini could not analyze this script.",
+    "Gemini មិនអាចវិភាគអត្ថបទនេះបានទេ។",
+  ),
+  invalid: l(
+    "Gemini returned an incomplete or invalid analysis.",
+    "លទ្ធផលវិភាគរបស់ Gemini មិនពេញលេញ ឬមិនត្រឹមត្រូវ។",
+  ),
+  changed: l(
+    "Gemini’s dialogue differed from your script.",
+    "សន្ទនារបស់ Gemini ខុសពីអត្ថបទដើម។",
+  ),
+}));
 function analyze() {
   void run(async (id) => {
     const data = await call<{
       actors: Actor[];
       segments: Line[];
       notes: string[];
+      fallback?: Fallback;
     }>("analyze", { original: original.value, mode: mode.value });
     if (id !== epoch) return;
     // Retain a reviewed casting choice when analyzing a revised script.
@@ -222,6 +240,7 @@ function analyze() {
       actorId: mapping.get(s.actorId)!,
       id: uid(),
     }));
+    fallback.value = data.fallback;
     notes.value = data.notes;
     clips.clear();
   });
@@ -527,6 +546,19 @@ function archive() {
           >{{ l("Open studio JSON", "បើកឯកសារ JSON")
           }}<input type="file" accept=".json" @change="restore"
         /></label>
+        <div
+          v-if="fallback"
+          role="status"
+          class="rounded-lg border border-amber-400 p-3"
+        >
+          {{ draftNotice[fallback] }}
+          {{
+            l(
+              "This draft uses your original lines. Check speakers, directions and excluded text before confirming.",
+              "សេចក្ដីព្រាងនេះប្រើឃ្លាដើមរបស់អ្នក។ សូមពិនិត្យតួ ការណែនាំ និងអត្ថបទដែលមិនអាន មុនពេលបញ្ជាក់។",
+            )
+          }}
+        </div>
         <details v-if="notes.length">
           <summary>
             {{ l("Excluded text and directions", "អត្ថបទដែលមិនអាន") }}
