@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -53,8 +53,12 @@ export class DialogueSegment implements Line {
   @Matches(/^[\w-]{0,40}$/) take = '';
 }
 export class Pronunciation {
-  @Matches(/\S/) @MaxLength(80) word: string;
-  @Matches(/\S/) @MaxLength(100) reading: string;
+  @Matches(/\S/, { message: 'Enter the original word or remove the pronunciation row.' })
+  @MaxLength(80)
+  word: string;
+  @Matches(/\S/, { message: 'Enter a pronunciation or remove the row.' })
+  @MaxLength(100)
+  reading: string;
 }
 export class StudioRequest {
   @IsIn(['single', 'multi']) mode: 'single' | 'multi';
@@ -75,6 +79,23 @@ export class StudioRequest {
   @IsArray()
   @ArrayMaxSize(30)
   @ValidateNested({ each: true })
+  // Older saved projects may include untouched editor rows. Still validate partial entries.
+  @Transform(
+    ({ value }) =>
+      Array.isArray(value)
+        ? value.filter(
+            (row) =>
+              !(
+                row instanceof Pronunciation &&
+                typeof row.word === 'string' &&
+                typeof row.reading === 'string' &&
+                !row.word.trim() &&
+                !row.reading.trim()
+              ),
+          )
+        : value,
+    { toClassOnly: true },
+  )
   @Type(() => Pronunciation)
   dictionary: Pronunciation[] = [];
   @IsBoolean() verify = false;

@@ -22,7 +22,7 @@ import { CurrentAuthUser } from '../auth/current-user.decorator';
 import type { CurrentUser } from '../auth/types';
 import { AnalysisRequest, capabilities, StudioRequest } from './studio.dto';
 import { StudioProvider } from './studio-provider';
-import { chunks, compareSpeech, master } from './studio-audio';
+import { chunks, compareSpeech, processTake } from './studio-audio';
 
 type Result = {
   id: string;
@@ -31,6 +31,7 @@ type Result = {
   check?: string;
   heard?: string;
   error?: string;
+  warning?: string;
 };
 class Job {
   results: Result[] = [];
@@ -179,7 +180,7 @@ export class StudioJobs {
           buffers.push(pcm);
         }
         checkActive();
-        return master(
+        return processTake(
           this.config.get<string>('FFMPEG_PATH') || 'ffmpeg',
           Buffer.concat(buffers),
           actor,
@@ -187,7 +188,7 @@ export class StudioJobs {
           r,
         );
       };
-      const result: Result = { id: s.id, pcm: await generate(false) };
+      const result: Result = { id: s.id, ...(await generate(false)) };
       if (r.verify) {
         const expected = parts.join('');
         const verify = async () => {
@@ -200,7 +201,9 @@ export class StudioJobs {
           await verify();
           if (result.check === 'possible extra speech' || result.check === 'possible repeat') {
             result.backup = result.pcm;
-            result.pcm = await generate(true);
+            const repaired = await generate(true);
+            result.pcm = repaired.pcm;
+            result.warning = repaired.warning;
             result.heard = undefined;
             await verify();
           }

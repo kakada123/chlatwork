@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, type ExecFileException } from 'node:child_process';
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { Actor, capabilities, StudioRequest, DialogueSegment } from './studio.dto';
 
@@ -43,6 +43,59 @@ export function chunks(text: string) {
   return parts.filter((p) => p.trim());
 }
 
+function trimRecording(input: Buffer, s: DialogueSegment) {
+  if (!input.length || input.length % 2) throw new BadRequestException('Invalid speech recording');
+  // 24 kHz mono signed 16-bit PCM has exactly 48 bytes per millisecond.
+  const start = s.trimStartMs * 48;
+  const end = input.length - s.trimEndMs * 48;
+  if (start >= end) throw new BadRequestException('Trim exceeds recording');
+  return input.subarray(start, end);
+}
+
+// Do not expose process arguments, server paths or raw diagnostics to clients.
+function failureReason(error: ExecFileException, stderr: Buffer) {
+  if (error.code === 'ENOENT') return 'FFmpeg not found on the API server.';
+  if (error.code === 'EACCES') return 'FFmpeg cannot run on the API server.';
+  if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
+    return 'Processed clip exceeds the size limit.';
+  if (error.killed) return 'FFmpeg processing timed out.';
+  if (/No such filter|Option .* not found|Error applying option/i.test(stderr.toString()))
+    return 'FFmpeg lacks a required filter or option.';
+  return 'FFmpeg could not process the clip.';
+}
+
+class EmptyTrim extends ServiceUnavailableException {}
+class MasteringFailure extends ServiceUnavailableException {}
+
+// Keep explicit cuts even if the host lacks audio filters. Never request a second paid take.
+export async function processTake(
+  path: string,
+  input: Buffer,
+  a: Actor,
+  s: DialogueSegment,
+  r: StudioRequest,
+): Promise<{ pcm: Buffer; warning?: string }> {
+  try {
+    try {
+      return { pcm: await master(path, input, a, s, r) };
+    } catch (error) {
+      if (!(error instanceof EmptyTrim)) throw error;
+      return {
+        pcm: await master(path, input, a, s, { ...r, trim: false }),
+        warning: 'Silence trimming removed the entire clip. Kept the edges.',
+      };
+    }
+  } catch (error) {
+    if (!(error instanceof MasteringFailure)) throw error;
+    return {
+      pcm: Buffer.from(trimRecording(input, s)),
+      warning:
+        error.message +
+        ' Using original audio with manual cuts only. Speed, pitch and mastering skipped.',
+    };
+  }
+}
+
 export async function master(
   path: string,
   input: Buffer,
@@ -50,15 +103,9 @@ export async function master(
   s: DialogueSegment,
   r: StudioRequest,
 ) {
-  if ((s.trimStartMs + s.trimEndMs) * 48 >= input.length)
-    throw new BadRequestException('Trim exceeds recording');
+  const pcm = trimRecording(input, s);
   const ratio = 2 ** (a.pitch / 12);
   const filters = [
-    'atrim=start_sample=' +
-      s.trimStartMs * 24 +
-      ':end_sample=' +
-      (input.length / 2 - s.trimEndMs * 24),
-    'asetpts=PTS-STARTPTS',
     // Reverse for trailing trim so interior dramatic pauses survive.
     ...(r.trim
       ? [
@@ -80,9 +127,8 @@ export async function master(
     'areverse',
   ];
   return new Promise<Buffer>((resolve, reject) => {
-    const fail = () => reject(new ServiceUnavailableException('Check FFmpeg and trim range'));
     const proc = execFile(
-      path,
+      path.trim() || 'ffmpeg',
       [
         '-v',
         'error',
@@ -103,9 +149,23 @@ export async function master(
         'pipe:1',
       ],
       { encoding: 'buffer', maxBuffer: 24000000, timeout: 30000 },
-      (err, out) => (err || !out.length ? fail() : resolve(out)),
+      (err, out, stderr) => {
+        if (err) {
+          return reject(new MasteringFailure(failureReason(err, stderr)));
+        }
+        if (!out.length) {
+          if (r.trim) return reject(new EmptyTrim('Silence trimming removed the entire clip.'));
+          return reject(new MasteringFailure('FFmpeg returned no audio.'));
+        }
+        resolve(out);
+      },
     );
-    proc.stdin?.on('error', fail).end(input);
+    // An early FFmpeg exit can close stdin first. Let the callback report the actual failure.
+    proc.stdin
+      ?.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code !== 'EPIPE') reject(new MasteringFailure('FFmpeg input failed.'));
+      })
+      .end(pcm);
   });
 }
 export function compareSpeech(expected: string, heard: string) {

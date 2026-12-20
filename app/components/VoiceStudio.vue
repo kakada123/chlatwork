@@ -62,6 +62,7 @@ type Result = {
   bytes: number;
   backupBytes: number;
   error?: string;
+  warning?: string;
   heard?: string;
   check?: string;
 };
@@ -249,12 +250,27 @@ function move(i: number, delta: number) {
   const [s] = lines.value.splice(i, 1);
   if (s) lines.value.splice(i + delta, 0, s);
 }
+const pronunciationPanel = ref<HTMLDetailsElement>();
+const incomplete = (row: { word: string; reading: string }) =>
+  Boolean(row.word.trim()) !== Boolean(row.reading.trim());
+const pronunciationHint = computed(() =>
+  l(
+    "Fill in both fields or remove this pronunciation.",
+    "បំពេញទាំងពីរប្រអប់ ឬលុបជួរនេះ។",
+  ),
+);
+const audioSettings = computed(() => ({
+  ...settings,
+  dictionary: settings.dictionary.filter(
+    (row) => row.word.trim() || row.reading.trim(),
+  ),
+}));
 function key(s: Line) {
   const { pauseBeforeMs, pauseAfterMs, sceneId, confirmed, ...performance } = s;
   return JSON.stringify([
     performance,
     actors.value.find((a) => a.id === s.actorId),
-    settings,
+    audioSettings.value,
   ]);
 }
 function clip(s: Line) {
@@ -291,13 +307,21 @@ function play(blob: Blob) {
 }
 function generate(list: Line[], sample = false) {
   void run(async (id) => {
+    if (settings.dictionary.some(incomplete)) {
+      const panel = pronunciationPanel.value;
+      if (panel) {
+        panel.open = true;
+        panel.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+      }
+      throw new Error(pronunciationHint.value);
+    }
     const missing = list.filter((s) => !clip(s));
     if (missing.length) {
       const { id: jobId } = await call<{ id: string }>("jobs", {
         mode: mode.value,
         actors: actors.value,
         segments: missing,
-        ...settings,
+        ...audioSettings.value,
       });
       if (epoch !== id) {
         await call("jobs/" + jobId + "/cancel", {});
@@ -336,6 +360,7 @@ function generate(list: Line[], sample = false) {
             ? audio.slice(offset, offset + result.backupBytes)
             : undefined;
           offset += result.backupBytes;
+          if (sample && result.warning) error.value = result.warning;
           if (sample) play(pcm);
           else clips.set(s.id, { key: key(s), pcm, backup, result });
         }
@@ -383,7 +408,7 @@ const script = computed(() => ({
   actors: actors.value,
   segments: lines.value,
   notes: notes.value,
-  ...settings,
+  ...audioSettings.value,
 }));
 function restore(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -446,7 +471,13 @@ async function mp3() {
       method: "POST",
       body,
     });
-    if (!response.ok) throw new Error("MP3 export failed");
+    if (!response.ok)
+      throw new Error(
+        l(
+          "MP3 export failed. Download WAV or check FFmpeg on the API server.",
+          "មិនអាចបង្កើត MP3 បានទេ។ សូមទាញយក WAV ឬពិនិត្យ FFmpeg នៅលើម៉ាស៊ីនមេ។",
+        ),
+      );
     return response.blob();
   });
 }
@@ -464,12 +495,20 @@ function archive() {
 
     const files: Record<string, Blob> = {
       "mix.wav": wav(m.pcm),
-      "mix.mp3": await mp3(),
       "script.txt": new Blob([original.value]),
       "script.json": json(script.value),
       "timeline.json": json(m.rows),
       "captions.srt": new Blob([m.srt]),
     };
+    try {
+      files["mix.mp3"] = await mp3();
+    } catch {
+      if (id !== epoch) return;
+      error.value = l(
+        "MP3 unavailable. The ZIP includes the WAV mix.",
+        "មិនអាចបង្កើត MP3 បានទេ។ ឯកសារ ZIP មានសំឡេង WAV។",
+      );
+    }
     if (id !== epoch) return;
     for (const s of lines.value) {
       const c = clip(s)!;
@@ -794,6 +833,13 @@ function archive() {
               </button>
             </template>
           </div>
+          <p
+            v-if="clip(s)?.result.warning"
+            role="status"
+            class="text-amber-800 dark:text-amber-300"
+          >
+            {{ clip(s)?.result.warning }}
+          </p>
           <p v-if="clip(s)?.result.check">
             {{ clip(s)?.result.check }} · {{ clip(s)?.result.heard }}
           </p>
@@ -801,7 +847,7 @@ function archive() {
         <button :disabled="lines.length >= 120" @click="manual">
           + {{ l("Add dialogue", "បន្ថែមសន្ទនា") }}
         </button>
-        <details>
+        <details ref="pronunciationPanel">
           <summary>
             {{ l("Audio and pronunciation", "សំឡេង និងការបញ្ចេញសំឡេង") }}
           </summary>
@@ -822,17 +868,35 @@ function archive() {
               )
             }}</label
           >
-          <div
-            v-for="(d, i) in settings.dictionary"
-            :key="i"
-            class="flex gap-2"
-          >
-            <input v-model="d.word" placeholder="Original" /><input
-              v-model="d.reading"
-              placeholder="Read as"
-            /><button @click="settings.dictionary.splice(i, 1)">×</button>
+          <div v-for="(d, i) in settings.dictionary" :key="i">
+            <div class="flex gap-2">
+              <input
+                v-model="d.word"
+                maxlength="80"
+                :placeholder="l('Original', 'ពាក្យដើម')"
+                :aria-invalid="incomplete(d) && !d.word.trim()"
+              />
+              <input
+                v-model="d.reading"
+                maxlength="100"
+                :placeholder="l('Read as', 'អានថា')"
+                :aria-invalid="incomplete(d) && !d.reading.trim()"
+              />
+              <button
+                :aria-label="l('Remove pronunciation', 'លុបការបញ្ចេញសំឡេង')"
+                @click="settings.dictionary.splice(i, 1)"
+              >
+                ×
+              </button>
+            </div>
+            <p v-if="incomplete(d)" class="text-red-600 dark:text-red-300">
+              {{ pronunciationHint }}
+            </p>
           </div>
-          <button @click="settings.dictionary.push({ word: '', reading: '' })">
+          <button
+            :disabled="settings.dictionary.length >= 30"
+            @click="settings.dictionary.push({ word: '', reading: '' })"
+          >
             + {{ l("Pronunciation", "ការបញ្ចេញសំឡេង") }}
           </button>
         </details>

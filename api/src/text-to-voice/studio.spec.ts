@@ -6,7 +6,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { StudioJobs, StudioController, validatePlan } from './studio';
 import { GeminiStudioProvider, StudioProvider, Turn, extract } from './studio-provider';
 import { StudioRequest } from './studio.dto';
-import { chunks, compareSpeech, master } from './studio-audio';
+import { chunks, compareSpeech, master, processTake } from './studio-audio';
 import { SpeechService } from './speech';
 
 const horror = '[អ្នកនិទានប្រុស] យប់នោះ ខ្ញុំឮសំឡេងថា «កុំងាកក្រោយ!»';
@@ -274,4 +274,51 @@ it.each([
   } finally {
     stub.mockRestore();
   }
+});
+
+it('retains the exact manually trimmed recording when FFmpeg is unavailable', async () => {
+  const r = plan();
+  r.actors.length = r.segments.length = 1;
+  r.segments[0].trimStartMs = 100;
+  r.segments[0].trimEndMs = 200;
+  const render = jest.fn(async () => tone());
+  const jobs = new StudioJobs(
+    { render } as unknown as StudioProvider,
+    new ConfigService({ FFMPEG_PATH: '/missing/voice-studio-ffmpeg' }),
+  );
+  const job = jobs.get('user', jobs.start('user', r).id);
+  for (let i = 0; i < 100 && job.state === 'running'; i++) await delay(10);
+  expect(job.results[0]).toMatchObject({ warning: expect.stringContaining('not found') });
+  expect(job.results[0].pcm?.equals(tone().subarray(4800, 38400))).toBe(true);
+  expect(render).toHaveBeenCalledTimes(1);
+});
+it('distinguishes empty silence trimming and invalid manual cuts from missing FFmpeg', async () => {
+  const r = plan();
+  r.trim = true;
+  const process = () => master('ffmpeg', Buffer.alloc(48000), r.actors[0], r.segments[0], r);
+  await expect(process()).rejects.toThrow('Silence trimming');
+  const recovered = await processTake('ffmpeg', Buffer.alloc(48000), r.actors[0], r.segments[0], r);
+  expect(recovered.warning).toContain('Kept the edges');
+  expect(recovered.pcm.length).toBe(48000);
+  r.segments[0].trimEndMs = 1000;
+  await expect(process()).rejects.toThrow('Trim exceeds recording');
+});
+it('accepts surrounding whitespace in the configured FFmpeg path for WAV and MP3', async () => {
+  const r = plan();
+  const out = await master(' ffmpeg ', tone(), r.actors[0], r.segments[0], r);
+  expect(out.length).toBeGreaterThan(0);
+  const speech = new SpeechService(new ConfigService({ FFMPEG_PATH: ' ffmpeg ' }));
+  expect((await speech.mp3(out)).length).toBeGreaterThan(0);
+});
+
+it('ignores empty pronunciation rows while preserving exact replacements and rejecting incomplete ones', async () => {
+  const pipe = new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true });
+  const parse = (dictionary: unknown[]) =>
+    pipe.transform({ ...plan(), dictionary }, { type: 'body', metatype: StudioRequest });
+  const entry = { word: 'យាយ', reading: 'លោកយាយ' };
+  const request = await parse([{ word: '', reading: ' ' }, entry]);
+  expect(request.dictionary).toEqual([entry]);
+  expect(validatePlan(request)[0].parts).toEqual(['លោកយាយទៅណា?']);
+  await expect(parse([{ word: 'យាយ', reading: ' ' }])).rejects.toMatchObject({ status: 400 });
+  await expect(parse([{ word: '', reading: 'យាយ' }])).rejects.toMatchObject({ status: 400 });
 });

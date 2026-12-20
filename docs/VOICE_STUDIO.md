@@ -33,6 +33,12 @@ The API joins chunk PCM before per-turn FFmpeg processing. Optional start/end cu
 
 The browser joins PCM with exact silence and derives JSON/SRT boundaries from sample counts. These are clip boundaries including breaths, not word onsets. WAV is the timing reference for video editors. MP3 may add encoder delay. Actor WAVs are aligned stems. Scene WAVs compact matching turns. ZIP includes mixes, stems, scenes, clips, available backups, source, script JSON, timeline and SRT. Large ZIPs above the browser memory guard require individual downloads.
 
+## FFmpeg recovery
+
+The API applies manual cuts to the original PCM before mastering. Cuts that remove the entire take remain invalid. If automatic silence trimming empties the take, the server retries processing without silence removal using the same recording. If FFmpeg cannot run or process audio, the segment returns a warning and the manually cut source. Listen before exporting because speed, pitch, compression, fades and loudness adjustments are skipped. MP3 requires a working encoder. ZIP still includes WAV when MP3 fails.
+
+Check the executable from the API runtime with `ffmpeg -version`, `ffmpeg -filters` and `ffmpeg -encoders`. Set FFMPEG_PATH to the executable alone if it is outside PATH. The optional api/Dockerfile.youtube-downloader installs FFmpeg. Other images must provide it separately.
+
 ## Operations
 
 Use the existing server configuration AI_USE_GEMINI, GEMINI_API_KEY, GEMINI_TTS_MODEL (default gemini-3.8-flash-tts), GEMINI_TTS_DAILY_CHARS (30,000) and FFMPEG_PATH (defaults to ffmpeg on PATH, with loudnorm and libmp3lame). Optional VOICE_ANALYSIS_MODEL falls back to GEMINI_TEXT_MODEL then gemini-3.5-flash-lite and GEMINI_TRANSCRIPTION_MODEL to gemini-3.5-transcribe. Verify model access before rollout. VOICE_CONCURRENCY defaults to 2 workers per job, clamped to 1–3 with three active processing slots per instance. VOICE_AI_DAILY_UNITS defaults to 60,000 per account per UTC day for analysis and verification combined. Analysis reserves at least 1,000 units or the source length. Verification reserves at least 250 or 100 per second. These operational limits are separate from TTS usage.

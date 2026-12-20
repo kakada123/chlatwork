@@ -231,7 +231,7 @@ export class SpeechService {
     try {
       return await new Promise<Buffer>((resolve, reject) => {
         const encoder = execFile(
-          this.config.get<string>('FFMPEG_PATH') || 'ffmpeg',
+          this.config.get<string>('FFMPEG_PATH')?.trim() || 'ffmpeg',
           [
             '-v',
             'error',
