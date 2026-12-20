@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { GeminiQuotaError, ModelQuota } from './studio-quota';
 import { StudioJobs, StudioController, validatePlan } from './studio';
 import { GeminiStudioProvider, StudioProvider, Turn, extract } from './studio-provider';
 import { StudioRequest } from './studio.dto';
@@ -55,7 +56,12 @@ it('keeps quotes with one narrator', () => {
     turn('ghost', '«កុំងាកក្រោយ!»', { gender: 'female' }),
   ]);
   expect(r.actors).toHaveLength(1);
-  expect(r.segments[0].actorId).toBe(r.segments[1].actorId);
+  expect(r.segments).toHaveLength(1);
+  expect(r.segments[0]).toMatchObject({
+    actorId: r.actors[0].id,
+    confirmed: true,
+    spokenText: 'យប់នោះ ខ្ញុំឮសំឡេងថា «កុំងាកក្រោយ!»',
+  });
 });
 it('keeps stage directions separate and requires review', () => {
   const r = extract({ mode: 'multi', original: movie }, [
@@ -226,6 +232,7 @@ it('uses the installed SDK for structured analysis and separates data from syste
     const req = input instanceof Request ? input : new Request(input, init);
     const payload = await req.json();
     expect(JSON.parse(payload.contents[0].parts[0].text).script).toBe(family);
+    expect(payload.generationConfig.responseJsonSchema.maxItems).toBeUndefined();
     expect(payload.generationConfig.responseJsonSchema.items.required).toContain('spokenText');
     expect(JSON.stringify(payload.systemInstruction)).not.toContain('សុខា');
   } finally {
@@ -247,18 +254,16 @@ it.each([
 ] as const)('opens a reviewable original-text draft on %s failure', async (reason, status) => {
   const config = new ConfigService({ AI_USE_GEMINI: true, GEMINI_API_KEY: 'local-test' });
   const text = reason === 'invalid' ? '[' : JSON.stringify([turn('A', 'invented words')]);
-  const stub = jest
-    .spyOn(global, 'fetch')
-    .mockImplementation(async () =>
-      Response.json(
-        status === 200
-          ? {
-              candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }],
-            }
-          : { error: { code: 403, message: 'private provider message' } },
-        { status },
-      ),
-    );
+  const stub = jest.spyOn(global, 'fetch').mockImplementation(async () =>
+    Response.json(
+      status === 200
+        ? {
+            candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }],
+          }
+        : { error: { code: 403, message: 'private provider message' } },
+      { status },
+    ),
+  );
   try {
     const p = new GeminiStudioProvider(config, new SpeechService(config));
     const data = await p.analyze({
@@ -321,4 +326,163 @@ it('ignores empty pronunciation rows while preserving exact replacements and rej
   expect(validatePlan(request)[0].parts).toEqual(['លោកយាយទៅណា?']);
   await expect(parse([{ word: 'យាយ', reading: ' ' }])).rejects.toMatchObject({ status: 400 });
   await expect(parse([{ word: '', reading: 'យាយ' }])).rejects.toMatchObject({ status: 400 });
+});
+
+it('stops on provider quota and resumes only the unfinished turns', async () => {
+  const config = new ConfigService({
+    AI_USE_GEMINI: true,
+    GEMINI_API_KEY: 'local-test',
+    VOICE_CONCURRENCY: 1,
+  });
+  const provider = new GeminiStudioProvider(config, new SpeechService(config));
+  const jobs = new StudioJobs(provider, config);
+  const r = plan();
+  r.segments.push({ ...r.segments[1], id: 's2', spokenText: 'តោះទៅ។' });
+  const now = Date.now();
+  jest.spyOn(Date, 'now').mockReturnValue(now);
+  const audio = () =>
+    Response.json({
+      status: 'completed',
+      steps: [
+        {
+          type: 'model_output',
+          content: [{ type: 'audio', mime_type: 'audio/l16', data: tone().toString('base64') }],
+        },
+      ],
+    });
+  const mock = jest
+    .spyOn(global, 'fetch')
+    .mockResolvedValueOnce(audio())
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            code: 429,
+            details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '40s' }],
+          },
+        },
+        { status: 429 },
+      ),
+    )
+    .mockImplementation(async () => audio());
+  const run = async () => {
+    const j = jobs.get('a', jobs.start('a', r).id);
+    for (let i = 0; i < 200 && j.state === 'running'; i++) await delay(15);
+    return j;
+  };
+  try {
+    const first = await run();
+    expect(first).toMatchObject({ state: 'finished', retryAt: now + 40000 });
+    expect(first.results.filter((v) => v.pcm).map((v) => v.id)).toEqual(['s0']);
+    expect(mock).toHaveBeenCalledTimes(2);
+    jest.spyOn(Date, 'now').mockReturnValue(now + 40000);
+    const resumed = await run();
+    expect(resumed.results.map((v) => v.id)).toEqual(['s0', 's1', 's2']);
+    expect(resumed.results[0].pcm).toBe(first.results[0].pcm);
+    expect(mock).toHaveBeenCalledTimes(4);
+  } finally {
+    jest.restoreAllMocks();
+  }
+}, 12000);
+
+it('uses a small single-voice schema and returns one confirmed narration with original quotes', async () => {
+  const config = new ConfigService({ AI_USE_GEMINI: true, GEMINI_API_KEY: 'local-test' });
+  const mock = jest
+    .spyOn(global, 'fetch')
+    .mockResolvedValue(
+      Response.json({
+        candidates: [
+          {
+            content: {
+              role: 'model',
+              parts: [
+                {
+                  text: JSON.stringify(
+                    ['យប់នោះ ខ្ញុំឮសំឡេងថា', '«កុំងាកក្រោយ!»'].map((spokenText) => ({
+                      spokenText,
+                      emotion: 'natural',
+                      actingInstructions: '',
+                    })),
+                  ),
+                },
+              ],
+            },
+            finishReason: 'STOP',
+          },
+        ],
+      }),
+    );
+  try {
+    const result = await new GeminiStudioProvider(config, new SpeechService(config)).analyze({
+      mode: 'single',
+      original: horror,
+    });
+    expect(result).not.toHaveProperty('fallback');
+    expect(result.segments).toHaveLength(1);
+    expect(result.segments[0].confirmed).toBe(true);
+    const [input, init] = mock.mock.calls[0];
+    const body = await (input instanceof Request ? input : new Request(input, init)).json();
+    expect(body.generationConfig.responseJsonSchema.items.required).toEqual([
+      'spokenText',
+      'actingInstructions',
+      'emotion',
+    ]);
+  } finally {
+    mock.mockRestore();
+  }
+});
+it('does not retry transcription 429s or block audio when verification is limited', async () => {
+  const config = new ConfigService({ AI_USE_GEMINI: true, GEMINI_API_KEY: 'local-test' });
+  const mock = jest
+    .spyOn(global, 'fetch')
+    .mockImplementation(async () =>
+      Response.json({ error: { code: 429, message: 'quota' } }, { status: 429 }),
+    );
+  try {
+    const provider = new GeminiStudioProvider(config, new SpeechService(config));
+    jest.spyOn(provider, 'render').mockResolvedValue(tone());
+    const jobs = new StudioJobs(provider, config);
+    const r = plan();
+    r.verify = true;
+    const job = jobs.get('a', jobs.start('a', r).id);
+    for (let i = 0; i < 100 && job.state === 'running'; i++) await delay(20);
+    expect(job.results).toHaveLength(2);
+    expect(job.results.every((v) => v.pcm && v.check?.includes('Transcription quota'))).toBe(true);
+    expect(job.retryAt).toBe(0);
+    expect(mock).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
+it('paces a queued turn automatically before contacting the provider', async () => {
+  const r = plan();
+  r.segments.length = 1;
+  const render = jest.fn()
+    .mockImplementationOnce(async () => { throw new GeminiQuotaError(Date.now() + 30, 'minute'); })
+    .mockResolvedValueOnce(tone());
+  const jobs = new StudioJobs({ render } as unknown as StudioProvider, new ConfigService());
+  const job = jobs.get('a', jobs.start('a', r).id);
+  for (let i = 0; i < 100 && job.state === 'running'; i++) await delay(15);
+  expect(job.results[0].pcm).toBeDefined();
+  expect(job.retryAt).toBe(0);
+  expect(render).toHaveBeenCalledTimes(2);
+});
+
+it('limits each speech model independently to 100 attempts per Pacific day', () => {
+  const time = jest.spyOn(Date, 'now');
+  const quota = new ModelQuota(new ConfigService(), 'TTS');
+  const transcription = new ModelQuota(new ConfigService(), 'TRANSCRIBE');
+  try {
+    for (let i = 0; i < 100; i++) {
+      time.mockReturnValue(Date.parse('2026-12-20T10:00:00Z') + i * 60000);
+      quota.reserve();
+    }
+    expect(() => quota.reserve()).toThrow(GeminiQuotaError);
+    expect(() => transcription.reserve()).not.toThrow();
+    time.mockReturnValue(Date.parse('2026-12-21T08:00:00Z'));
+    expect(() => quota.reserve()).not.toThrow();
+  } finally {
+    time.mockRestore();
+  }
 });

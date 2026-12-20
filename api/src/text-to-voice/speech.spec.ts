@@ -106,3 +106,79 @@ it('enforces usage and validates options', async () => {
     expect(mp3.length).toBeGreaterThan(11000);
   },
 );
+
+it('honors Gemini Retry-After across studio requests without retrying or blocking cache hits', async () => {
+  const mock = jest
+    .spyOn(global, 'fetch')
+    .mockResolvedValueOnce(response())
+    .mockResolvedValueOnce(
+      Response.json(
+        { error: { code: 429, message: 'quota' } },
+        { status: 429, headers: { 'Retry-After': '75' } },
+      ),
+    )
+    .mockImplementation(async () => response());
+  const speech = service();
+  const now = Date.now();
+  jest.spyOn(Date, 'now').mockReturnValue(now);
+  await speech.generate('a', request());
+  const line = { ...request(), text: 'ខ្ញុំទៅសាលា។' };
+  await expect(speech.generate('a', line)).rejects.toMatchObject({
+    status: 429,
+    retryAt: now + 75000,
+  });
+  await expect(speech.generate('b', line)).rejects.toMatchObject({ status: 429 });
+  await expect(speech.generate('a', request())).resolves.toHaveLength(2);
+  expect(mock).toHaveBeenCalledTimes(2);
+  jest.spyOn(Date, 'now').mockReturnValue(now + 75000);
+  await expect(speech.generate('a', line)).resolves.toHaveLength(2);
+  expect(mock).toHaveBeenCalledTimes(3);
+});
+
+it('limits uncached speech attempts to ten per rolling minute', async () => {
+  const now = Date.parse('2026-12-20T11:00:00Z');
+  jest.spyOn(Date, 'now').mockReturnValue(now);
+  const mock = jest.spyOn(global, 'fetch').mockImplementation(async () => response());
+  const speech = service();
+  for (let i = 0; i < 10; i++) await speech.generate('a', { ...request(), take: String(i) });
+  await expect(speech.generate('a', request())).rejects.toMatchObject({
+    kind: 'minute',
+    retryAt: now + 60000,
+  });
+  expect(mock).toHaveBeenCalledTimes(10);
+  jest.spyOn(Date, 'now').mockReturnValue(now + 60000);
+  await expect(speech.generate('a', request())).resolves.toHaveLength(2);
+});
+it.each([
+  ['2026-12-20T10:00:00Z', '2026-12-21T08:00:00Z'],
+  ['2026-07-20T10:00:00Z', '2026-07-21T07:00:00Z'],
+])('holds a daily quota failure until Pacific midnight from %s', async (start, reset) => {
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse(start));
+  const mock = jest
+    .spyOn(global, 'fetch')
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            code: 429,
+            details: [
+              { violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] },
+              { retryDelay: '4s' },
+            ],
+          },
+        },
+        { status: 429 },
+      ),
+    )
+    .mockImplementation(async () => response());
+  const speech = service();
+  await expect(speech.generate('a', request())).rejects.toMatchObject({
+    kind: 'daily',
+    retryAt: Date.parse(reset),
+  });
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse(reset) - 1);
+  await expect(speech.generate('b', request())).rejects.toMatchObject({ kind: 'daily' });
+  expect(mock).toHaveBeenCalledTimes(1);
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse(reset));
+  await expect(speech.generate('a', request())).resolves.toHaveLength(2);
+});

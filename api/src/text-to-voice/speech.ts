@@ -1,3 +1,4 @@
+import { GeminiQuotaError, ModelQuota, type GeminiFailure } from './studio-quota';
 import {
   BadGatewayException,
   BadRequestException,
@@ -87,13 +88,16 @@ export function direction(r: SpeechRequest) {
 
 @Injectable()
 export class SpeechService {
-  constructor(private readonly config: ConfigService) {}
+  private readonly quota: ModelQuota;
+  constructor(private readonly config: ConfigService) {
+    this.quota = new ModelQuota(config, 'TTS');
+  }
   private cache = new Map<string, { until: number; pcm: Buffer }>();
   private pending = new Map<string, Promise<Buffer>>();
   private usage = new Map<string, number>();
   private day = 0;
 
-  async generate(user: string, r: SpeechRequest, retryQuota = false) {
+  async generate(user: string, r: SpeechRequest) {
     const key = configuredAiKey(this.config, 'GEMINI_API_KEY');
     const model = this.config.get<string>('GEMINI_TTS_MODEL')?.trim() || 'gemini-3.8-flash-tts';
     if (
@@ -110,42 +114,44 @@ export class SpeechService {
     for (const [k, v] of this.cache) if (v.until <= now) this.cache.delete(k);
     const cached = this.cache.get(id)?.pcm || this.pending.get(id);
     if (cached) return cached;
+
     const day = Math.floor(now / 86400000);
     if (day !== this.day) {
       this.day = day;
       this.usage.clear();
     }
     const limit = Number(this.config.get('GEMINI_TTS_DAILY_CHARS') ?? 30000);
-    const count = (this.usage.get(user) || 0) + Array.from(r.text).length;
+    const chars = Array.from(r.text).length;
+    const count = (this.usage.get(user) || 0) + chars;
     if (!Number.isSafeInteger(limit) || count > limit || this.pending.size >= 8)
       throw new HttpException('Speech limit reached', 429);
     // Reserve before yielding so parallel misses cannot exceed this instance's budget.
     this.usage.set(user, count);
-    const job = this.synthesize(key, model, r, style, retryQuota);
+    const job = this.synthesize(key, model, r, style);
     this.pending.set(id, job);
     try {
       const pcm = await job;
       if (this.cache.size >= 32) this.cache.delete(this.cache.keys().next().value!);
       this.cache.set(id, { until: Date.now() + 600000, pcm });
       return pcm;
+    } catch (error) {
+      // A rejected quota request produced no speech. Release only this reservation.
+      if (error instanceof GeminiQuotaError && this.day === day)
+        this.usage.set(user, Math.max(0, (this.usage.get(user) || 0) - chars));
+      throw error;
     } finally {
       this.pending.delete(id);
     }
   }
 
-  private async synthesize(
-    key: string,
-    model: string,
-    r: SpeechRequest,
-    style: string,
-    retryQuota: boolean,
-  ) {
+  private async synthesize(key: string, model: string, r: SpeechRequest, style: string) {
     const client = new GoogleGenAI({
       apiKey: key,
       httpOptions: { apiVersion: 'v1beta' },
     });
     const deadline = Date.now() + 45000;
     for (let attempt = 0; ; attempt++) {
+      this.quota.reserve();
       try {
         const result = await client.interactions.create(
           {
@@ -192,17 +198,11 @@ export class SpeechService {
         return pcm;
       } catch (e) {
         if (e instanceof HttpException) throw e;
-        const error = e as {
-          status?: number;
-          statusCode?: number;
-          name?: string;
-        };
+        const error = e as GeminiFailure;
         const status = error.status ?? error.statusCode;
-        if (status === 429 && retryQuota && attempt < 2 && Date.now() + 2500 < deadline) {
-          await delay(1000 * 2 ** attempt);
-          continue;
+        if (status === 429) {
+          throw this.quota.rejected(error);
         }
-        if (status === 429) throw new HttpException('Gemini quota reached', 429);
         if (
           status === 408 ||
           status === 504 ||

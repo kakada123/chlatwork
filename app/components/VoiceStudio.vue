@@ -56,6 +56,29 @@ const busy = ref(false),
   progress = ref(""),
   job = ref(""),
   preview = ref("");
+const single = computed(() => mode.value === "single");
+const analyzed = ref(false);
+const cooldown = ref(0);
+const quotaPaused = ref(false);
+const dailyReset = ref("");
+let ticker: ReturnType<typeof setInterval> | undefined;
+function pauseForQuota(ms: number, daily = false) {
+  clearInterval(ticker);
+  quotaPaused.value = true;
+  const until = Date.now() + ms;
+  dailyReset.value = daily
+    ? new Date(until).toLocaleString(isKhmer.value ? "km-KH" : "en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "";
+  function tick() {
+    cooldown.value = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    if (!cooldown.value) clearInterval(ticker);
+  }
+  ticker = setInterval(tick, 1000);
+  tick();
+}
 const root = "/api/text-to-voice/v2/";
 type Result = {
   id: string;
@@ -114,7 +137,10 @@ function load() {
   if (user.value)
     void run(async (id) => {
       const data = await call<typeof capabilities>("options");
-      if (id === epoch) options.value = data;
+      if (id === epoch) {
+        options.value = data;
+        initNarrator();
+      }
     });
 }
 onMounted(load);
@@ -129,6 +155,10 @@ function cancel() {
 }
 function clear() {
   cancel();
+  clearInterval(ticker);
+  cooldown.value = 0;
+  quotaPaused.value = false;
+  analyzed.value = false;
   actors.value = [];
   lines.value = [];
   notes.value = [];
@@ -148,7 +178,41 @@ watch(
   },
 );
 onBeforeUnmount(clear);
-watch(mode, clear, { flush: "sync" });
+function initNarrator() {
+  if (!single.value || !options.value || actors.value.length) return;
+  const actor = addActor();
+  actor.name = "Narrator";
+  if (!/[\u1780-\u17ff]/u.test(original.value) && /[a-z]/i.test(original.value))
+    actor.language = "en";
+  lines.value = [line(actor, original.value)];
+}
+watch(
+  mode,
+  () => {
+    clear();
+    initNarrator();
+  },
+  { flush: "sync" },
+);
+const scriptInput = computed({
+  get: () =>
+    single.value && analyzed.value
+      ? (lines.value[0]?.spokenText ?? "")
+      : original.value,
+  set: (value: string) => {
+    if (!single.value || !analyzed.value) original.value = value;
+    if (single.value && lines.value[0]) lines.value[0].spokenText = value;
+  },
+});
+const needsAnalysis = computed(
+  () =>
+    single.value &&
+    !analyzed.value &&
+    /(?:[\[\]()（）【】]|^\s*(?:#{1,6}\s|(?:INT|EXT)\.|(?:scene|ឈុត)\s|\**\p{L}[^៖:\n]{0,79}[៖:](?![\d០-៩/])))/imu.test(
+      original.value,
+    ),
+);
+
 function voices(a: Actor) {
   const v = options.value!.voices;
   return a.gender === "any" ? [...v.female, ...v.male] : v[a.gender];
@@ -188,7 +252,7 @@ function line(a: Actor, text = ""): Line {
     trimStartMs: 0,
     trimEndMs: 0,
     take: "",
-    confirmed: false,
+    confirmed: single.value,
   };
 }
 function manual() {
@@ -241,6 +305,7 @@ function analyze() {
       actorId: mapping.get(s.actorId)!,
       id: uid(),
     }));
+    analyzed.value = true;
     fallback.value = data.fallback;
     notes.value = data.notes;
     clips.clear();
@@ -316,6 +381,14 @@ function generate(list: Line[], sample = false) {
       throw new Error(pronunciationHint.value);
     }
     const missing = list.filter((s) => !clip(s));
+    if (missing.length && cooldown.value) return;
+    if (!sample && single.value && needsAnalysis.value)
+      throw new Error(
+        l(
+          "Use Analyze script to separate directions from speech first.",
+          "សូមចុច វិភាគអត្ថបទ ដើម្បីដកការណែនាំចេញពីពាក្យដែលត្រូវអាន។",
+        ),
+      );
     if (missing.length) {
       const { id: jobId } = await call<{ id: string }>("jobs", {
         mode: mode.value,
@@ -330,13 +403,29 @@ function generate(list: Line[], sample = false) {
       job.value = jobId;
       const path = "jobs/" + jobId;
       while (epoch === id) {
-        const status = await call<{ state: string; results: Result[] }>(path);
+        const status = await call<{
+          state: string;
+          results: Result[];
+          retryAfterMs?: number;
+          dailyLimit?: boolean;
+          waitingMs?: number;
+        }>(path);
         if (epoch !== id) return;
         progress.value = status.results.length + " / " + missing.length;
+        if (status.waitingMs)
+          progress.value +=
+            " · " +
+            l("Next request in ", "សំណើបន្ទាប់ក្នុង ") +
+            Math.ceil(status.waitingMs / 1000) +
+            "s";
         if (status.state === "running") {
           await new Promise((resolve) => setTimeout(resolve, 2000));
           continue;
         }
+        if (status.retryAfterMs !== undefined)
+          pauseForQuota(status.retryAfterMs, status.dailyLimit);
+        else quotaPaused.value = false;
+        if (!status.results.length) break;
         const response = await fetch(root + path + "/audio");
         if (!response.ok) throw new Error("Audio download failed");
         const audio = await response.blob();
@@ -439,7 +528,16 @@ function restore(event: Event) {
     original.value = source;
     notes.value = excluded;
     actors.value = data.actors;
-    lines.value = data.segments.map((s) => ({ ...s, confirmed: false }));
+    analyzed.value = true;
+    lines.value = single.value
+      ? [
+          {
+            ...data.segments[0]!,
+            confirmed: true,
+            spokenText: data.segments.map((s) => s.spokenText).join("\n"),
+          },
+        ]
+      : data.segments.map((s) => ({ ...s, confirmed: false }));
     settings.dictionary = data.dictionary;
     settings.trim = data.trim;
     settings.compress = data.compress;
@@ -547,9 +645,13 @@ function archive() {
     <fieldset v-else :disabled="busy" class="space-y-4 min-w-0">
       <section>
         <label
-          >1 · {{ l("Original script", "អត្ថបទដើម")
+          >1 ·
+          {{
+            single && analyzed
+              ? l("Spoken text", "អត្ថបទដែលត្រូវអាន")
+              : l("Original script", "អត្ថបទដើម")
           }}<textarea
-            v-model="original"
+            v-model="scriptInput"
             rows="6"
             maxlength="12000"
             lang="km"
@@ -557,23 +659,51 @@ function archive() {
           />
         </label>
         <div class="flex flex-wrap gap-2">
-          <select v-model="mode" aria-label="Mode" :disabled="!!lines.length">
+          <select
+            v-model="mode"
+            aria-label="Mode"
+            :disabled="!single && !!lines.length"
+          >
             <option value="single">
               2 · {{ l("Single Voice", "សំឡេងតែមួយ") }}
             </option>
             <option value="multi">2 · {{ l("Multi-Actor", "តួច្រើន") }}</option>
           </select>
-          <button class="primary" :disabled="!original.trim()" @click="analyze">
+          <button
+            v-if="!single || !analyzed"
+            :class="{ primary: !single || needsAnalysis }"
+            :disabled="!original.trim()"
+            @click="analyze"
+          >
             3 · {{ l("Analyze script", "វិភាគអត្ថបទ") }}
           </button>
-          <button v-if="!lines.length" @click="manual">
+          <button
+            v-if="single && analyzed"
+            @click="
+              analyzed = false;
+              lines[0]!.spokenText = original;
+              notes = [];
+              fallback = undefined;
+            "
+          >
+            {{ l("Back to original script", "ត្រឡប់ទៅអត្ថបទដើម") }}
+          </button>
+          <button v-if="!single && !lines.length" @click="manual">
             {{ l("Enter dialogue manually", "បញ្ចូលសន្ទនាដោយខ្លួនឯង") }}
           </button>
-          <button v-else @click="clear">
+          <button v-else-if="!single" @click="clear">
             {{ l("Reset cast and timeline", "សម្អាតតួ និងសន្ទនា") }}
           </button>
         </div>
-        <p>
+        <p v-if="single">
+          {{
+            l(
+              "One narrator reads the whole text. Use analysis for scripts with directions. Voice requests go to Gemini.",
+              "អ្នកនិទានតែម្នាក់អានអត្ថបទទាំងមូល។ ប្រើការវិភាគបើមានការណែនាំសម្ដែង។ សំណើសំឡេងផ្ញើទៅ Gemini។",
+            )
+          }}
+        </p>
+        <p v-else>
           {{
             l(
               "Analysis replaces the timeline. Script and voice requests go to Gemini. Review every line before generating.",
@@ -581,7 +711,7 @@ function archive() {
             )
           }}
         </p>
-        <label v-if="!actors.length"
+        <label v-if="!actors.length || (single && !analyzed)"
           >{{ l("Open studio JSON", "បើកឯកសារ JSON")
           }}<input type="file" accept=".json" @change="restore"
         /></label>
@@ -592,13 +722,18 @@ function archive() {
         >
           {{ draftNotice[fallback] }}
           {{
-            l(
-              "This draft uses your original lines. Check speakers, directions and excluded text before confirming.",
-              "សេចក្ដីព្រាងនេះប្រើឃ្លាដើមរបស់អ្នក។ សូមពិនិត្យតួ ការណែនាំ និងអត្ថបទដែលមិនអាន មុនពេលបញ្ជាក់។",
-            )
+            single
+              ? l(
+                  "Check the spoken text before generating.",
+                  "សូមពិនិត្យអត្ថបទដែលត្រូវអាន។",
+                )
+              : l(
+                  "This draft uses your original lines. Check speakers, directions and excluded text before confirming.",
+                  "សេចក្ដីព្រាងនេះប្រើឃ្លាដើមរបស់អ្នក។ សូមពិនិត្យតួ ការណែនាំ និងអត្ថបទដែលមិនអាន មុនពេលបញ្ជាក់។",
+                )
           }}
         </div>
-        <details v-if="notes.length">
+        <details v-if="notes.some((n) => n.trim())">
           <summary>
             {{ l("Excluded text and directions", "អត្ថបទដែលមិនអាន") }}
           </summary>
@@ -606,7 +741,10 @@ function archive() {
         </details>
       </section>
       <section v-if="actors.length">
-        <h2>4 · {{ l("Cast", "តួអង្គ") }} · Gemini</h2>
+        <h2>
+          4 · {{ single ? l("Narrator", "អ្នកនិទាន") : l("Cast", "តួអង្គ") }} ·
+          Gemini
+        </h2>
         <p>
           {{
             l(
@@ -617,7 +755,7 @@ function archive() {
         </p>
         <article v-for="a in actors" :key="a.id">
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label
+            <label v-if="!single"
               >{{ l("Name", "ឈ្មោះ") }}<input v-model="a.name" maxlength="80"
             /></label>
             <label
@@ -698,7 +836,7 @@ function archive() {
               }}<input v-model="a.instructions" maxlength="300"
             /></label>
           </details>
-          <button @click="sample(a)">
+          <button :disabled="!!cooldown" @click="sample(a)">
             5 · {{ l("Preview voice", "សាកសំឡេង") }}
           </button>
           <button
@@ -714,143 +852,196 @@ function archive() {
         </button>
       </section>
       <section v-if="actors.length">
-        <h2>{{ l("Dialogue timeline", "លំដាប់សន្ទនា") }}</h2>
-        <article v-for="(s, i) in lines" :key="s.id">
-          <div class="flex flex-wrap gap-2 items-center">
-            <b>#{{ i + 1 }}</b>
-            <select
-              v-model="s.actorId"
-              aria-label="Actor"
-              @change="s.confirmed = false"
+        <template v-if="!single">
+          <h2>{{ l("Dialogue timeline", "លំដាប់សន្ទនា") }}</h2>
+          <article v-for="(s, i) in lines" :key="s.id">
+            <div class="flex flex-wrap gap-2 items-center">
+              <b>#{{ i + 1 }}</b>
+              <select
+                v-model="s.actorId"
+                aria-label="Actor"
+                @change="s.confirmed = false"
+              >
+                <option v-for="a in actors" :key="a.id" :value="a.id">
+                  {{ a.name }} · {{ a.voiceId }}
+                </option>
+              </select>
+              <select v-model="s.emotion" aria-label="Emotion">
+                <option value="">{{ l("Actor default", "តាមតួ") }}</option>
+                <option v-for="v in options.emotions" :key="v" :value="v">
+                  {{ l(v, presets[v] || v) }}
+                </option>
+              </select>
+              <button
+                :disabled="!i"
+                aria-label="Move earlier"
+                @click="move(i, -1)"
+              >
+                ↑</button
+              ><button
+                :disabled="i === lines.length - 1"
+                aria-label="Move later"
+                @click="move(i, 1)"
+              >
+                ↓
+              </button>
+              <button
+                aria-label="Remove line"
+                @click="
+                  lines.splice(i, 1);
+                  clips.delete(s.id);
+                "
+              >
+                ×
+              </button>
+            </div>
+            <textarea
+              v-model="s.spokenText"
+              rows="2"
+              aria-label="Spoken dialogue"
+              class="leading-8"
+              @input="s.confirmed = false"
+            />
+            <div class="grid grid-cols-3 gap-2">
+              <label
+                >{{ l("Scene", "ឈុត") }}<input v-model="s.sceneId"
+              /></label>
+              <label
+                >{{ l("Before", "មុន") }} ms<input
+                  v-model.number="s.pauseBeforeMs"
+                  type="number"
+                  min="0"
+                  max="10000"
+              /></label>
+              <label
+                >{{ l("After", "ក្រោយ") }} ms<input
+                  v-model.number="s.pauseAfterMs"
+                  type="number"
+                  min="0"
+                  max="10000"
+              /></label>
+            </div>
+            <details>
+              <summary>
+                {{ l("Directions and trimming", "ការណែនាំ និងកាត់សំឡេង") }} ·
+                {{ s.actingInstructions }}
+              </summary>
+              <label
+                >{{ l("Delivery", "ការបញ្ចេញសំឡេង")
+                }}<input v-model="s.actingInstructions" maxlength="300"
+              /></label>
+              <label
+                >Cut from start (ms)<input
+                  v-model.number="s.trimStartMs"
+                  type="number"
+                  min="0"
+              /></label>
+              <label
+                >Cut from end (ms)<input
+                  v-model.number="s.trimEndMs"
+                  type="number"
+                  min="0"
+              /></label>
+            </details>
+            <div class="flex items-center flex-wrap gap-2">
+              <label
+                ><input v-model="s.confirmed" type="checkbox" />
+                {{
+                  l("Confirm speaker and words", "បញ្ជាក់តួ និងពាក្យ")
+                }}</label
+              >
+              <button
+                :disabled="
+                  !s.confirmed ||
+                  !s.spokenText.trim() ||
+                  (!!cooldown && !clip(s))
+                "
+                @click="generate([s])"
+              >
+                {{ l("Listen", "ស្តាប់") }}
+              </button>
+              <template v-if="clip(s)">
+                <button
+                  :disabled="!!cooldown"
+                  @click="
+                    s.take = uid();
+                    generate([s]);
+                  "
+                >
+                  {{ l("New take", "បង្កើតឡើងវិញ") }}
+                </button>
+                <button @click="save(wav(clip(s)!.pcm), s.id + '.wav')">
+                  WAV
+                </button>
+                <button
+                  v-if="clip(s)?.backup"
+                  @click="save(wav(clip(s)!.backup!), s.id + '-original.wav')"
+                >
+                  Original WAV
+                </button>
+              </template>
+            </div>
+            <p
+              v-if="clip(s)?.result.warning"
+              role="status"
+              class="text-amber-800 dark:text-amber-300"
             >
-              <option v-for="a in actors" :key="a.id" :value="a.id">
-                {{ a.name }} · {{ a.voiceId }}
-              </option>
-            </select>
-            <select v-model="s.emotion" aria-label="Emotion">
-              <option value="">{{ l("Actor default", "តាមតួ") }}</option>
-              <option v-for="v in options.emotions" :key="v" :value="v">
-                {{ l(v, presets[v] || v) }}
-              </option>
-            </select>
-            <button
-              :disabled="!i"
-              aria-label="Move earlier"
-              @click="move(i, -1)"
-            >
-              ↑</button
-            ><button
-              :disabled="i === lines.length - 1"
-              aria-label="Move later"
-              @click="move(i, 1)"
-            >
-              ↓
-            </button>
-            <button
-              aria-label="Remove line"
-              @click="
-                lines.splice(i, 1);
-                clips.delete(s.id);
-              "
-            >
-              ×
-            </button>
-          </div>
-          <textarea
-            v-model="s.spokenText"
-            rows="2"
-            aria-label="Spoken dialogue"
-            class="leading-8"
-            @input="s.confirmed = false"
-          />
-          <div class="grid grid-cols-3 gap-2">
-            <label>{{ l("Scene", "ឈុត") }}<input v-model="s.sceneId" /></label>
+              {{ clip(s)?.result.warning }}
+            </p>
+            <p v-if="clip(s)?.result.check">
+              {{ clip(s)?.result.check }} · {{ clip(s)?.result.heard }}
+            </p>
+          </article>
+          <button :disabled="lines.length >= 120" @click="manual">
+            + {{ l("Add dialogue", "បន្ថែមសន្ទនា") }}
+          </button>
+        </template>
+        <div v-else-if="lines[0] && clip(lines[0])">
+          <p v-if="clip(lines[0])?.result.warning" role="status">
+            {{ clip(lines[0])?.result.warning }}
+          </p>
+          <p v-if="clip(lines[0])?.result.check">
+            {{ clip(lines[0])?.result.check }} ·
+            {{ clip(lines[0])?.result.heard }}
+          </p>
+          <button
+            :disabled="!!cooldown"
+            @click="
+              lines[0]!.take = uid();
+              generate(lines);
+            "
+          >
+            {{ l("New take", "បង្កើតឡើងវិញ") }}
+          </button>
+          <button
+            v-if="clip(lines[0])?.backup"
+            @click="save(wav(clip(lines[0])!.backup!), 'original.wav')"
+          >
+            Original WAV
+          </button>
+        </div>
+        <details ref="pronunciationPanel">
+          <summary>
+            {{ l("Audio and pronunciation", "សំឡេង និងការបញ្ចេញសំឡេង") }}
+          </summary>
+          <template v-if="single && lines[0]">
             <label
-              >{{ l("Before", "មុន") }} ms<input
-                v-model.number="s.pauseBeforeMs"
-                type="number"
-                min="0"
-                max="10000"
-            /></label>
-            <label
-              >{{ l("After", "ក្រោយ") }} ms<input
-                v-model.number="s.pauseAfterMs"
-                type="number"
-                min="0"
-                max="10000"
-            /></label>
-          </div>
-          <details>
-            <summary>
-              {{ l("Directions and trimming", "ការណែនាំ និងកាត់សំឡេង") }} ·
-              {{ s.actingInstructions }}
-            </summary>
-            <label
-              >{{ l("Delivery", "ការបញ្ចេញសំឡេង")
-              }}<input v-model="s.actingInstructions" maxlength="300"
+              >{{ l("Delivery", "ការណែនាំសម្ដែង")
+              }}<input v-model="lines[0].actingInstructions" maxlength="300"
             /></label>
             <label
               >Cut from start (ms)<input
-                v-model.number="s.trimStartMs"
+                v-model.number="lines[0].trimStartMs"
                 type="number"
                 min="0"
             /></label>
             <label
               >Cut from end (ms)<input
-                v-model.number="s.trimEndMs"
+                v-model.number="lines[0].trimEndMs"
                 type="number"
                 min="0"
             /></label>
-          </details>
-          <div class="flex items-center flex-wrap gap-2">
-            <label
-              ><input v-model="s.confirmed" type="checkbox" />
-              {{ l("Confirm speaker and words", "បញ្ជាក់តួ និងពាក្យ") }}</label
-            >
-            <button
-              :disabled="!s.confirmed || !s.spokenText.trim()"
-              @click="generate([s])"
-            >
-              {{ l("Listen", "ស្តាប់") }}
-            </button>
-            <template v-if="clip(s)">
-              <button
-                @click="
-                  s.take = uid();
-                  generate([s]);
-                "
-              >
-                {{ l("New take", "បង្កើតឡើងវិញ") }}
-              </button>
-              <button @click="save(wav(clip(s)!.pcm), s.id + '.wav')">
-                WAV
-              </button>
-              <button
-                v-if="clip(s)?.backup"
-                @click="save(wav(clip(s)!.backup!), s.id + '-original.wav')"
-              >
-                Original WAV
-              </button>
-            </template>
-          </div>
-          <p
-            v-if="clip(s)?.result.warning"
-            role="status"
-            class="text-amber-800 dark:text-amber-300"
-          >
-            {{ clip(s)?.result.warning }}
-          </p>
-          <p v-if="clip(s)?.result.check">
-            {{ clip(s)?.result.check }} · {{ clip(s)?.result.heard }}
-          </p>
-        </article>
-        <button :disabled="lines.length >= 120" @click="manual">
-          + {{ l("Add dialogue", "បន្ថែមសន្ទនា") }}
-        </button>
-        <details ref="pronunciationPanel">
-          <summary>
-            {{ l("Audio and pronunciation", "សំឡេង និងការបញ្ចេញសំឡេង") }}
-          </summary>
+          </template>
           <label
             ><input v-model="settings.compress" type="checkbox" /> Gentle
             compression</label
@@ -904,11 +1095,17 @@ function archive() {
           class="primary"
           :disabled="
             !lines.length ||
+            (!!cooldown && !mix) ||
             lines.some((s) => !s.confirmed || !s.spokenText.trim())
           "
           @click="generate(lines)"
         >
-          6 · {{ l("Generate audio", "បង្កើតសំឡេង") }}
+          6 ·
+          {{
+            quotaPaused && !mix
+              ? l("Resume unfinished audio", "បន្តបង្កើតសំឡេងដែលនៅសល់")
+              : l("Generate audio", "បង្កើតសំឡេង")
+          }}
         </button>
       </section>
       <section v-if="actors.length">
@@ -928,22 +1125,24 @@ function archive() {
               Timeline
             </button>
             <button @click="archive">ZIP</button>
-            <button
-              v-for="a in actors.filter((a) =>
-                lines.some((s) => s.actorId === a.id),
-              )"
-              :key="a.id"
-              @click="save(group('actorId', a.id), a.id + '.wav')"
-            >
-              {{ a.name }} WAV
-            </button>
-            <button
-              v-for="v in new Set(lines.map((s) => s.sceneId))"
-              :key="v"
-              @click="save(group('sceneId', v), 'scene.wav')"
-            >
-              Scene {{ v }}
-            </button>
+            <template v-if="!single">
+              <button
+                v-for="a in actors.filter((a) =>
+                  lines.some((s) => s.actorId === a.id),
+                )"
+                :key="a.id"
+                @click="save(group('actorId', a.id), a.id + '.wav')"
+              >
+                {{ a.name }} WAV
+              </button>
+              <button
+                v-for="v in new Set(lines.map((s) => s.sceneId))"
+                :key="v"
+                @click="save(group('sceneId', v), 'scene.wav')"
+              >
+                Scene {{ v }}
+              </button>
+            </template>
           </template>
         </div>
       </section>
@@ -952,6 +1151,33 @@ function archive() {
       class="sticky bottom-2 rounded-xl bg-white dark:bg-gray-900 shadow-sm"
       aria-live="polite"
     >
+      <p
+        v-if="quotaPaused"
+        role="status"
+        class="p-2 text-amber-800 dark:text-amber-300"
+      >
+        {{
+          l(
+            "Gemini quota reached. Keep this tab open.",
+            "Gemini ដល់កម្រិតប្រើប្រាស់។ សូមទុកផ្ទាំងនេះឱ្យបើក។",
+          )
+        }}
+        {{ lines.filter((s) => clip(s)).length }} / {{ lines.length }}
+        {{ l("clips ready.", "ឃ្លារួចរាល់។") }}
+        {{
+          cooldown && dailyReset
+            ? l(
+                "Daily speech quota reached. Retry after ",
+                "អស់កូតាសំឡេងប្រចាំថ្ងៃ។ សាកម្ដងទៀតក្រោយ ",
+              ) + dailyReset
+            : cooldown
+              ? l(
+                  "Try again in " + cooldown + "s.",
+                  "សាកម្ដងទៀតក្នុង " + cooldown + " វិនាទី។",
+                )
+              : l("Retry when quota is available.", "សាកម្ដងទៀតពេលមានកូតា។")
+        }}
+      </p>
       <p v-if="error" class="text-red-600 dark:text-red-300">{{ error }}</p>
       <div v-if="busy">
         {{ l("Working", "កំពុងដំណើរការ") }}… {{ progress }}

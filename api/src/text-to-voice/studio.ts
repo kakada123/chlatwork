@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentAuthUser } from '../auth/current-user.decorator';
 import type { CurrentUser } from '../auth/types';
 import { AnalysisRequest, capabilities, StudioRequest } from './studio.dto';
+import { GeminiQuotaError } from './studio-quota';
 import { StudioProvider } from './studio-provider';
 import { chunks, compareSpeech, processTake } from './studio-audio';
 
@@ -37,6 +38,13 @@ class Job {
   results: Result[] = [];
   state: 'running' | 'finished' | 'cancelled' = 'running';
   size = 0;
+  retryAt = 0;
+  dailyLimit = false;
+  waitingUntil = 0;
+  pause(error: GeminiQuotaError) {
+    this.retryAt = Math.max(this.retryAt, error.retryAt);
+    this.dailyLimit ||= error.kind === 'daily';
+  }
   constructor(readonly owner: string) {}
   finish() {
     if (this.state === 'running') this.state = 'finished';
@@ -52,7 +60,8 @@ export function validatePlan(r: StudioRequest, review = false) {
   let total = 0;
   return r.segments.map((s) => {
     const actor = r.actors.find((a) => a.id === s.actorId);
-    if (!actor || (!review && !s.confirmed)) throw new BadRequestException('Confirm each speaker');
+    if (!actor || (!review && r.mode === 'multi' && !s.confirmed))
+      throw new BadRequestException('Confirm each speaker');
     let text = s.spokenText;
     total += text.length;
     for (const { word, reading } of r.dictionary) {
@@ -109,7 +118,9 @@ export class StudioJobs {
     if (
       prior &&
       (prior.state === 'running' ||
-        (prior.state === 'finished' && !prior.results.some((v) => v.error)))
+        (prior.state === 'finished' &&
+          (prior.retryAt > Date.now() ||
+            (prior.results.length === plan.length && prior.results.every((v) => v.pcm)))))
     )
       return { id };
     const active = [...this.jobs.values()].filter((j) => j.state === 'running');
@@ -122,7 +133,7 @@ export class StudioJobs {
     job.size = job.results.reduce((n, v) => n + (v.pcm?.length || 0) + (v.backup?.length || 0), 0);
     const pending = plan.filter((p) => !job.results.some((v) => v.id === p.s.id));
     const worker = async () => {
-      while (job.state === 'running' && pending.length) {
+      while (job.state === 'running' && !job.retryAt && pending.length) {
         const p = pending.shift()!;
         try {
           const result = await this.process(job, r, p);
@@ -135,6 +146,10 @@ export class StudioJobs {
           job.size += bytes;
           job.results.push(result);
         } catch (e) {
+          if (e instanceof GeminiQuotaError) {
+            job.pause(e);
+            return;
+          }
           if (job.state === 'running')
             job.results.push({
               id: p.s.id,
@@ -145,7 +160,7 @@ export class StudioJobs {
     };
     const concurrency = Math.min(
       3,
-      Math.max(1, Math.floor(Number(this.config.get('VOICE_CONCURRENCY')) || 2)),
+      Math.max(1, Math.floor(Number(this.config.get('VOICE_CONCURRENCY')) || 1)),
     );
     void Promise.all(Array.from({ length: concurrency }, worker)).finally(() => {
       job.finish();
@@ -163,6 +178,23 @@ export class StudioJobs {
     const checkActive = () => {
       if (job.state !== 'running') throw new Error('Cancelled');
     };
+    // Only wait automatically for our own local pacing window, before any provider request.
+    const paced = async <T>(call: () => Promise<T>) => {
+      for (;;) {
+        checkActive();
+        if (job.retryAt) throw new GeminiQuotaError(job.retryAt);
+        try {
+          return await call();
+        } catch (e) {
+          if (!(e instanceof GeminiQuotaError) || e.kind !== 'minute') throw e;
+          job.waitingUntil = Math.max(job.waitingUntil, e.retryAt);
+          while (Date.now() < e.retryAt && !job.retryAt) {
+            checkActive();
+            await delay(Math.min(1000, e.retryAt - Date.now()));
+          }
+        }
+      }
+    };
     while (this.busy >= 3) {
       checkActive();
       await delay(100);
@@ -173,8 +205,7 @@ export class StudioJobs {
         const buffers: Buffer[] = [];
         let size = 0;
         for (const part of parts) {
-          checkActive();
-          const pcm = await this.provider.render(job.owner, actor, s, part, repair);
+          const pcm = await paced(() => this.provider.render(job.owner, actor, s, part, repair));
           size += pcm.length;
           if (size > 18000000) throw new BadRequestException('Split long dialogue');
           buffers.push(pcm);
@@ -193,8 +224,19 @@ export class StudioJobs {
         const expected = parts.join('');
         const verify = async () => {
           checkActive();
+          if (job.retryAt) {
+            result.check = 'Verification incomplete';
+            return;
+          }
           this.charge(job.owner, Math.max(250, Math.ceil(result.pcm!.length / 480)));
-          result.heard = await this.provider.transcribe(result.pcm!);
+          try {
+            result.heard = await paced(() => this.provider.transcribe(result.pcm!));
+          } catch (error) {
+            // Transcription has a separate quota and must not stop speech generation.
+            if (error instanceof GeminiQuotaError)
+              throw new HttpException('Transcription quota reached', 429);
+            throw error;
+          }
           result.check = compareSpeech(expected, result.heard);
         };
         try {
@@ -207,8 +249,12 @@ export class StudioJobs {
             result.heard = undefined;
             await verify();
           }
-        } catch {
-          result.check = 'Verification incomplete';
+        } catch (error) {
+          if (error instanceof GeminiQuotaError) job.pause(error);
+          result.check =
+            error instanceof HttpException && error.message === 'Transcription quota reached'
+              ? 'Transcription quota reached. Verification incomplete'
+              : 'Verification incomplete';
         }
       }
       checkActive();
@@ -249,6 +295,9 @@ export class StudioController {
     const j = this.jobs.get(u.id, id);
     return {
       state: j.state,
+      waitingMs: Math.max(0, j.waitingUntil - Date.now()),
+      dailyLimit: j.dailyLimit,
+      retryAfterMs: j.retryAt ? Math.max(0, j.retryAt - Date.now()) : undefined,
       results: j.results.map(({ pcm, backup, ...v }) => ({
         ...v,
         bytes: pcm?.length || 0,
