@@ -1,3 +1,5 @@
+import { StudioJobs, StudioController } from './text-to-voice/studio';
+import { StudioProvider, GeminiStudioProvider } from './text-to-voice/studio-provider';
 import { SpeechController, SpeechService } from './text-to-voice/speech';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -52,7 +54,12 @@ import { WorkTasksModule } from './work-tasks/work-tasks.module';
     PrepHubModule,
     WorkTasksModule,
   ],
-  controllers: [SpeechController],
-  providers: [SpeechService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [SpeechController, StudioController],
+  providers: [
+    SpeechService,
+    StudioJobs,
+    { provide: StudioProvider, useClass: GeminiStudioProvider },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

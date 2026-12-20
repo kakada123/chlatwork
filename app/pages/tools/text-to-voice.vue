@@ -18,6 +18,7 @@
         v-model="engine"
         class="h-11 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-gray-900/20"
       >
+        <option value="studio">AI Voice Studio</option>
         <option value="online">Google TTS</option>
         <option value="gemini">Gemini AI</option>
         <option value="browser">{{ t("tools.textToVoice.browserVoice") }}</option>
@@ -25,7 +26,8 @@
       <p v-if="engine === 'online'" class="text-xs text-gray-500">{{ t("tools.textToVoice.onlineModeSendsTextToTheChlatWorkApi") }}</p>
     </div>
 
-    <GeminiSpeech v-if="engine === 'gemini'" v-model="text" />
+    <VoiceStudio v-if="engine === 'studio'" v-model="text" />
+    <GeminiSpeech v-else-if="engine === 'gemini'" v-model="text" />
     <section v-else class="rounded-xl border bg-white p-4 shadow-sm">
       <audio
         ref="audioPlayer"
@@ -240,7 +242,7 @@ useSeoMeta({
   ogDescription: () => t("tools.textToVoice.metaOgDescription"),
 });
 
-type SpeechEngine = "gemini" | "online" | "browser";
+type SpeechEngine = "studio" | "gemini" | "online" | "browser";
 type TextLanguage = "km" | "en";
 
 const DEFAULT_TEXT =
@@ -269,7 +271,7 @@ const onlineVoiceOptions = [
 
 
 const text = ref(DEFAULT_TEXT);
-const engine = ref<SpeechEngine>("online");
+const engine = ref<SpeechEngine>("studio");
 const audioPlayer = ref<HTMLAudioElement | null>(null);
 const onlineVoice = ref<(typeof onlineVoiceOptions)[number]["key"]>("auto");
 const voices = ref<SpeechSynthesisVoice[]>([]);

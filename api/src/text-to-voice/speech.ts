@@ -93,7 +93,7 @@ export class SpeechService {
   private usage = new Map<string, number>();
   private day = 0;
 
-  async generate(user: string, r: SpeechRequest) {
+  async generate(user: string, r: SpeechRequest, retryQuota = false) {
     const key = configuredAiKey(this.config, 'GEMINI_API_KEY');
     const model = this.config.get<string>('GEMINI_TTS_MODEL')?.trim() || 'gemini-3.8-flash-tts';
     if (
@@ -121,7 +121,7 @@ export class SpeechService {
       throw new HttpException('Speech limit reached', 429);
     // Reserve before yielding so parallel misses cannot exceed this instance's budget.
     this.usage.set(user, count);
-    const job = this.synthesize(key, model, r, style);
+    const job = this.synthesize(key, model, r, style, retryQuota);
     this.pending.set(id, job);
     try {
       const pcm = await job;
@@ -133,7 +133,13 @@ export class SpeechService {
     }
   }
 
-  private async synthesize(key: string, model: string, r: SpeechRequest, style: string) {
+  private async synthesize(
+    key: string,
+    model: string,
+    r: SpeechRequest,
+    style: string,
+    retryQuota: boolean,
+  ) {
     const client = new GoogleGenAI({
       apiKey: key,
       httpOptions: { apiVersion: 'v1beta' },
@@ -192,6 +198,10 @@ export class SpeechService {
           name?: string;
         };
         const status = error.status ?? error.statusCode;
+        if (status === 429 && retryQuota && attempt < 2 && Date.now() + 2500 < deadline) {
+          await delay(1000 * 2 ** attempt);
+          continue;
+        }
         if (status === 429) throw new HttpException('Gemini quota reached', 429);
         if (
           status === 408 ||
