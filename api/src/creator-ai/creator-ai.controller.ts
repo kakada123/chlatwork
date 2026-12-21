@@ -54,12 +54,15 @@ export class CreatorAiController {
     @Body() dto: GeneratePostDto,
     @UploadedFile() image?: CreatorImageUpload,
   ) {
+    const news = dto.platform === 'TELEGRAM';
+    if (news ? (!dto.news || Array.isArray(dto.news) || image || dto.instructions || dto.language !== 'KHMER') : dto.news !== undefined)
+      throw new BadRequestException('Invalid Telegram news request');
     return this.generations.generate(
       user.id,
       {
         feature: AiFeature.POST,
         payload: { ...dto },
-        inputSummary: 'Social post',
+        inputSummary: news ? 'Telegram news' : 'Social post',
         ...(image
           ? { image: { bytes: image.buffer, mimeType: image.mimetype } }
           : {}),

@@ -10,6 +10,8 @@ import { apiBaseUrl, getFreshAccessToken } from "../../utils/auth";
 
 const POST_PATHS = new Set([
   "posts/generate",
+  "telegram/check",
+  "telegram/publish",
   "scripts/generate",
   "hooks/generate",
   "content-ideas/generate",

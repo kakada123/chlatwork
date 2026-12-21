@@ -1,6 +1,12 @@
 import { Type } from 'class-transformer';
 import { AiFeature } from '@prisma/client';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsDefined,
+  IsObject,
+  ValidateIf,
+  ValidateNested,
   IsEnum,
   IsIn,
   IsInt,
@@ -46,14 +52,11 @@ class LanguageToneDto {
   tone!: CreatorTone;
 }
 
-export class GeneratePostDto extends LanguageToneDto {
+class PostFields extends LanguageToneDto {
   @IsString()
   @MinLength(1)
   @MaxLength(2_000)
   topic!: string;
-
-  @IsIn(CREATOR_PLATFORMS)
-  platform!: CreatorPlatform;
 
   @IsOptional()
   @IsString()
@@ -61,7 +64,38 @@ export class GeneratePostDto extends LanguageToneDto {
   instructions?: string;
 }
 
-export class GenerateScriptDto extends GeneratePostDto {
+class RelatedNewsDto {
+  @IsInt() @Min(1) id!: number;
+  @IsString() @MaxLength(300) title!: string;
+  @IsString() @MaxLength(250) content!: string;
+}
+
+class NewsContextDto {
+  @IsString() @MaxLength(70) publisher!: string;
+  @IsString() @MaxLength(5000) summary!: string;
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => RelatedNewsDto)
+  related!: RelatedNewsDto[];
+}
+
+export class GeneratePostDto extends PostFields {
+  @IsIn([...CREATOR_PLATFORMS, 'TELEGRAM'])
+  platform!: CreatorPlatform | 'TELEGRAM';
+
+  @ValidateIf((o) => o.platform === 'TELEGRAM' || o.news !== undefined)
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NewsContextDto)
+  declare news?: NewsContextDto;
+}
+
+export class GenerateScriptDto extends PostFields {
+  @IsIn(CREATOR_PLATFORMS)
+  platform!: CreatorPlatform;
+
   @Type(() => Number)
   @IsInt()
   @Min(5)

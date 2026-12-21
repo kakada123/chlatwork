@@ -1,3 +1,4 @@
+import { newsPrompt } from './news-prompt';
 import { AiFeature } from '@prisma/client';
 import type { CreatorLanguage } from './dto/creator-ai.dto';
 import { containsThaiScript } from './creator-output-language';
@@ -92,6 +93,7 @@ export function buildCreatorTextPrompt(
 
   switch (feature) {
     case AiFeature.POST:
+      if (payload.platform === 'TELEGRAM') return newsPrompt(payload);
       return {
         ...common,
         name: 'creator_post',

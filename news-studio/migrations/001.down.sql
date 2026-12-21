@@ -1,0 +1,11 @@
+BEGIN;
+DROP TABLE previews;
+DROP TABLE jobs;
+DROP TABLE stories;
+DROP TABLE channels;
+DROP TABLE sources;
+DROP TABLE usage;
+DROP TABLE vault;
+DROP TABLE config;
+PRAGMA user_version=0;
+COMMIT;

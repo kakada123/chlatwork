@@ -1,10 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  ApiError,
-  GoogleGenAI,
-  type GenerateContentResponse,
-} from '@google/genai';
+import { ApiError, type GenerateContentResponse } from '@google/genai';
 import type { AiFeature } from '@prisma/client';
 import { configuredAiKey } from '../config/ai-provider';
 import { CREATOR_AI_DEFAULTS } from './creator-ai.config';
@@ -18,8 +14,9 @@ import type { CreatorPromptSpec } from './creator-prompts';
 import { CreatorResultValidationError } from './creator-result-validation';
 import { CreatorStructuredResponseError } from './creator-structured-response';
 
+import { createGeminiClient, DEFAULT_TEXT_MODEL } from './gemini-client';
+
 const logger = new Logger('CreatorGeminiGeneration');
-const DEFAULT_TEXT_MODEL = 'gemini-3.5-flash-lite';
 
 function number(config: ConfigService, key: string, fallback: number): number {
   const value = Number(config.get(key));
@@ -121,18 +118,14 @@ export async function generateStructuredWithGemini<T>(
   const model = spec.premium
     ? config.get<string>('GEMINI_PREMIUM_TEXT_MODEL')?.trim() || standardModel
     : standardModel;
-  const client = new GoogleGenAI({
+  const client = createGeminiClient(
     apiKey,
-    httpOptions: {
-      timeout: number(
-        config,
-        'AI_PROVIDER_TIMEOUT_MS',
-        CREATOR_AI_DEFAULTS.providerTimeoutMs,
-      ),
-      // Retries can create a second charge under one Creator reservation.
-      retryOptions: { attempts: 1 },
-    },
-  });
+    number(
+      config,
+      'AI_PROVIDER_TIMEOUT_MS',
+      CREATOR_AI_DEFAULTS.providerTimeoutMs,
+    ),
+  );
   const startedAt = Date.now();
   let response: GenerateContentResponse | undefined;
   let usage: CreatorProviderUsage | undefined;

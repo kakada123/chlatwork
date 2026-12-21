@@ -3,6 +3,12 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "news": "npm --prefix news-studio start",
+    "news:test": "npm --prefix news-studio test",
+    "news:build:mac": "npm --prefix news-studio run mac",
+    "news:build:win": "npm --prefix news-studio run win",
+    "voice": "node voice-desktop/launch.mjs",
+    "voice:build:mac": "node voice-desktop/build-mac.mjs",
     "build": "nuxt build",
     "build:api": "npm --prefix api run build",
     "codex:safe:on": "./scripts/codex-mode-on.sh",

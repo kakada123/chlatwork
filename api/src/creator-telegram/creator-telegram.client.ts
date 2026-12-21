@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  HttpException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TelegramBotClient } from '../telegram-bot/telegram-bot.client';
 import type { TelegramUser } from '../telegram-bot/telegram-bot.types';
@@ -10,6 +15,76 @@ export class CreatorTelegramClient extends TelegramBotClient {
 
   constructor(config: ConfigService) {
     super(config);
+  }
+
+  async channel(chat: string) {
+    return (await this.call('getChat', { chat_id: chat })) as {
+      id: number;
+      type: string;
+    };
+  }
+
+  async publishNews(chat: number, text: string, photos: Buffer[]) {
+    const form = new FormData();
+    form.set('chat_id', String(chat));
+    const method =
+      photos.length === 0
+        ? 'sendMessage'
+        : photos.length === 1
+          ? 'sendPhoto'
+          : 'sendMediaGroup';
+    if (!photos.length) {
+      form.set('text', text);
+      form.set('link_preview_options', '{"is_disabled":true}');
+    } else {
+      const album = photos.map((photo, i) => {
+        const field = photos.length === 1 ? 'photo' : 'image' + i;
+        form.set(
+          field,
+          new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }),
+          field + '.jpg',
+        );
+        return {
+          type: 'photo',
+          media: 'attach://' + field,
+          ...(i === 0 ? { caption: text } : {}),
+        };
+      });
+      if (photos.length === 1) form.set('caption', text);
+      else form.set('media', JSON.stringify(album));
+    }
+    // Do not log fetch exceptions or retry ambiguous deliveries. The URL contains the bot token.
+    const token = this.config.getOrThrow<string>(this.tokenConfigKey);
+    try {
+      const response = await fetch(
+        'https://api.telegram.org/bot' + token + '/' + method,
+        {
+          method: 'POST',
+          body: form,
+          redirect: 'error',
+          signal: AbortSignal.timeout(45000),
+        },
+      );
+      const data = await response.json();
+      if (data.ok === false && data.error_code === 429)
+        throw new HttpException(
+          { retryAfter: Number(data.parameters?.retry_after) || 60 },
+          429,
+        );
+      if (data.ok === false && data.error_code >= 400 && data.error_code < 500)
+        throw new BadRequestException('Telegram rejected post');
+      const ids = [data.result].flat().map((m) => m?.message_id);
+      if (
+        response.ok &&
+        data.ok === true &&
+        ids.length === Math.max(1, photos.length) &&
+        ids.every((id) => Number.isSafeInteger(id) && id > 0)
+      )
+        return { receipt: ids.join(',') };
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+    }
+    throw new ServiceUnavailableException('Unknown Telegram delivery');
   }
 
   getIdentity() {

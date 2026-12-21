@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@font-face {
+  font-family: Google Sans;
+  src: url("../../app/assets/fonts/GoogleSans[GRAD,opsz,wght].ttf");
+}
+@font-face {
+  font-family: Noto Sans Khmer;
+  src: url("@fontsource/noto-sans-khmer/files/noto-sans-khmer-khmer-600-normal.woff2");
+}
+.shell {
+  --bg: #f5f7fa;
+  --paper: white;
+  --border: #e0e6ec;
+  --ink: #162539;
+  --muted: #5b697a;
+  --tint: #e4f6f2;
+  --accent: #006a60;
+  display: grid;
+  grid-template-columns: 234px 1fr;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.6 "Google Sans",
+    "Noto Sans Khmer",
+    sans-serif;
+}
+.dark {
+  --bg: #0e1723;
+  --paper: #162231;
+  --border: #304054;
+  --ink: #eff6ff;
+  --muted: #a2b3c7;
+  --tint: #113d3c;
+  --accent: #7be4cb;
+  color-scheme: dark;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  background: var(--paper);
+  padding: 26px 14px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+main {
+  padding: 32px clamp(22px, 3vw, 60px);
+}
+header {
+  margin-bottom: 26px;
+}
+h1 {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+h2 {
+  font-weight: 650;
+  font-size: 18px;
+}
+p,
+small {
+  color: var(--muted);
+}
+small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  margin: 14px 12px 6px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  border-radius: 9px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+button:hover {
+  filter: brightness(0.96);
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.primary,
+.logo {
+  background: #08766b;
+  color: white;
+  border: none;
+}
+.logo,
+.thumb {
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  width: 40px;
+  height: 40px;
+}
+.logo svg {
+  width: 22px;
+  height: 22px;
+}
+.nav,
+.line {
+  justify-content: flex-start;
+  text-align: left;
+  border: none;
+  width: 100%;
+  gap: 12px;
+  color: var(--muted);
+}
+.active,
+.nav:hover,
+.chip,
+.metric .logo,
+.thumb {
+  color: var(--accent);
+  background: var(--tint);
+}
+.panel {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 4px #11233304;
+  min-width: 0;
+}
+.metric {
+  display: block;
+  text-align: left;
+  position: relative;
+}
+.metric .logo {
+  float: right;
+}
+.metric p {
+  margin-bottom: 8px;
+}
+.line {
+  white-space: normal;
+  color: inherit;
+  overflow-wrap: anywhere;
+  padding: 16px 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+.line:last-child {
+  border: none;
+}
+.thumb {
+  width: 82px;
+  height: 64px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chip {
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 12px;
+  max-width: 140px;
+}
+.empty {
+  min-height: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 12px;
+}
+.empty svg {
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  accent-color: #08766b;
+  margin: 12px 0;
+}
+.form {
+  max-width: 800px;
+  display: grid;
+  gap: 18px;
+}
+.form > button {
+  justify-self: start;
+}
+label {
+  display: block;
+  font-weight: 500;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  color: var(--ink);
+  margin-top: 4px;
+}
+input[type="checkbox"] {
+  accent-color: #08766b;
+  margin-right: 9px;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #101d3144;
+  display: flex;
+  justify-content: end;
+}
+.drawer {
+  width: 610px;
+  height: 100vh;
+  overflow: auto;
+  border-radius: 0;
+  padding: 30px;
+  overflow-wrap: anywhere;
+}
+.warning {
+  color: #84450f;
+  background: #fff1d4;
+  border-radius: 8px;
+  padding: 12px;
+}
+.telegram {
+  overflow: hidden;
+  max-width: 430px;
+  border-radius: 19px 19px 19px 5px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+.dark .telegram {
+  background: #303030;
+  color: #fff;
+}
+.telegram img {
+  width: 100%;
+  display: block;
+}
+.post-text {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  padding: 10px 15px 14px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.toast {
+  position: fixed;
+  right: 30px;
+  bottom: 25px;
+  background: #112331;
+  color: white;
+  border-radius: 12px;
+  padding: 14px 20px;
+  max-width: 460px;
+}

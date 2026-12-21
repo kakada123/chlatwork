@@ -22,7 +22,7 @@ const TELEGRAM_FILE_PATH_PATTERN =
 @Injectable()
 export class TelegramBotClient {
   protected readonly tokenConfigKey: string = 'TELEGRAM_BOT_TOKEN';
-  constructor(private readonly config: ConfigService) {}
+  constructor(protected readonly config: ConfigService) {}
 
   getMe() {
     return this.call('getMe', {}) as Promise<TelegramUser>;
@@ -259,7 +259,7 @@ export class TelegramBotClient {
     return this.call('getChatMember', {
       chat_id: chatId,
       user_id: userId,
-    }) as Promise<{ user: TelegramUser; status: string; is_member?: boolean }>;
+    }) as Promise<{ user: TelegramUser; status: string; can_post_messages?: boolean; is_member?: boolean }>;
   }
 
   setChatMenuButton(chatId: number, text: string, webAppUrl: string) {
@@ -376,7 +376,7 @@ export class TelegramBotClient {
     }
   }
 
-  private async call(method: string, payload: Record<string, unknown>) {
+  protected async call(method: string, payload: Record<string, unknown>) {
     const token = this.config.getOrThrow<string>(this.tokenConfigKey);
     let response: Response;
 
