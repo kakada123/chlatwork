@@ -9,16 +9,24 @@ import {
   clipboard,
   dialog,
   session,
+  powerMonitor,
 } from "electron";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { command, type Command, type Reply } from "./contracts.ts";
-import { articles, fetchPublic, enrich } from "./discover.ts";
+import {
+  command,
+  type Command,
+  type CredentialKind,
+  type Reply,
+} from "./contracts.ts";
+import { discover, findFeeds } from "./adapters.ts";
+import { fetchPublic, enrich } from "./discover.ts";
 import { Desk, Notice } from "./engine.ts";
 import { creatorAccount } from "./account.ts";
 import { testBot, send } from "./providers.ts";
-import { parseBotToken } from "./import-value.ts";
+import { credentialLabels, parseCredential } from "./import-value.ts";
+import { fileLog } from "./log.ts";
 import { compose, media } from "./media.ts";
 let win: BrowserWindow,
   tray: Tray,
@@ -27,6 +35,9 @@ const show = () => {
   win.show();
   win.focus();
 };
+// The data folder and OS keychain entry follow the package name, which predates
+// the rename. Changing it would hide existing sources, posts and credentials.
+const APP_TITLE = "ChlatWork Viral Content Studio";
 // Keep development feeds, account sessions and publishing queues separate from the installed app.
 if (!app.isPackaged && process.argv.includes("--local"))
   app.setPath(
@@ -38,13 +49,23 @@ else
   app
     .whenReady()
     .then(() => {
-      const db = new DatabaseSync(join(app.getPath("userData"), "news.sqlite"));
+      const file = join(app.getPath("userData"), "news.sqlite");
+      const existing = existsSync(file);
+      const db = new DatabaseSync(file);
+      const version = Number(
+        db.prepare("pragma user_version").get()?.user_version,
+      );
+      const backup = file.replace(".sqlite", `-before-v3.sqlite`);
+      // Keep a restorable copy before the first upgrade changes the schema.
+      if (existing && version > 0 && version < 3 && !existsSync(backup))
+        db.prepare("VACUUM INTO ?").run(backup);
+      const log = fileLog(join(app.getPath("userData"), "logs", "studio.log"));
       const account = creatorAccount(db);
-      const key = (name: "bot") => {
+      const key = (name: CredentialKind) => {
         const row = db
           .prepare("SELECT ciphertext FROM vault WHERE name=?")
           .get(name);
-        if (!row) throw new Notice("Import the key first");
+        if (!row) throw new Notice("Import the " + credentialLabels[name]);
         return safeStorage.decryptString(
           Buffer.from(row.ciphertext as Uint8Array),
         );
@@ -57,8 +78,7 @@ else
             name === "ai"
               ? account.connected()
               : !!db.prepare("SELECT 1 FROM vault WHERE name=?").get(name),
-          feed: async (s) =>
-            articles((await fetchPublic(s.url, "rss")).toString(), s),
+          feed: (s) => discover(s, key),
           enrich,
           ai: account.generate,
           media,
@@ -66,15 +86,17 @@ else
             c.sender === "creator"
               ? account.publish(c.chat, text, files)
               : send(key("bot"), c, text, files),
+          log,
         },
         readFileSync(join(__dirname, "002.sql"), "utf8"),
+        readFileSync(join(__dirname, "003.sql"), "utf8"),
       );
       session.defaultSession.setPermissionRequestHandler((_w, _p, reply) =>
         reply(false),
       );
       session.defaultSession.setPermissionCheckHandler(() => false);
       win = new BrowserWindow({
-        title: "ChlatWork News Studio",
+        title: APP_TITLE,
         width: 1420,
         height: 920,
         minWidth: 1050,
@@ -98,22 +120,33 @@ else
       win.on("minimize", () => win.hide());
       app.on("second-instance", show);
       app.on("activate", show);
-      app.on("before-quit", () => (quitting = true));
+      let stopped = false;
+      app.on("before-quit", (e) => {
+        quitting = true;
+        if (stopped) return;
+        // Let a request that already reached Telegram save its receipt.
+        e.preventDefault();
+        void desk.stop().finally(() => {
+          stopped = true;
+          db.close();
+          app.quit();
+        });
+      });
       tray = new Tray(
         nativeImage
           .createFromPath(join(__dirname, "tray.png"))
           .resize({ width: 18, height: 18 }),
       );
-      tray.setToolTip("ChlatWork News Studio");
+      tray.setToolTip(APP_TITLE);
       tray.on("click", show);
       const menu = () =>
         tray.setContextMenu(
           Menu.buildFromTemplate([
-            { label: "Open News Studio", click: show },
+            { label: "Open Viral Content Studio", click: show },
             {
               label: desk.settings.running
-                ? "Pause automation"
-                : "Resume automation",
+                ? "Pause all automation"
+                : "Resume all automation",
               click: () => {
                 desk.settings = {
                   ...desk.settings,
@@ -158,8 +191,9 @@ else
                 safeStorage.getSelectedStorageBackend() === "basic_text")
             )
               throw new Notice("OS secure storage unavailable");
+            const label = credentialLabels[q.key];
             const result = await dialog.showMessageBox(win, {
-              message: "Save Telegram bot token from clipboard?",
+              message: `Save ${label} from clipboard?`,
               detail:
                 "Copy the full value first. The main process will encrypt it locally and clear your clipboard. Clipboard history may retain a copy.",
               buttons: ["Cancel", "Save securely"],
@@ -168,23 +202,32 @@ else
             });
             if (!result.response) return {};
             const raw = await clipboard.readText();
-            const resultValue = parseBotToken(raw);
-            if (resultValue.value === undefined)
-              throw new Notice(resultValue.error);
+            const parsed = parseCredential(q.key, raw);
+            if (parsed.value === undefined) throw new Notice(parsed.error);
             db.prepare("INSERT OR REPLACE INTO vault VALUES(?,?)").run(
               q.key,
-              safeStorage.encryptString(resultValue.value),
+              safeStorage.encryptString(parsed.value),
             );
             // Do not clear unrelated text copied while the OS vault was unlocking.
             if ((await clipboard.readText()) === raw) await clipboard.clear();
-            return {
-              state: desk.state(),
-              message: "Telegram token saved locally.",
-            };
+            return { state: desk.state(), message: label + " saved locally." };
           }
           case "source":
             desk.saveSource(q.data);
             break;
+          case "find": {
+            const feeds = await findFeeds(q.url);
+            return {
+              feeds,
+              message: feeds.length
+                ? undefined
+                : "No public RSS or Atom feed found. Try the Public website type.",
+            };
+          }
+          case "automation":
+            desk.settings = { ...desk.settings, quota: q.quota };
+            desk.automation = q.data;
+            return { state: desk.state(), message: "Automation saved." };
           case "channel":
             if (q.data.sender === "creator" && q.data.enabled)
               await account.checkChannel(q.data.chat, true);
@@ -195,13 +238,31 @@ else
             else await testBot(key("bot"), q.chat);
             return { message: "Bot can publish to " + q.chat };
           case "collect":
-            await desk.tick(true);
+            await desk.work("discovery", true);
             break;
+          case "generate": {
+            // A run can take minutes. Progress is visible in the worker status.
+            void desk.work("generation", true).catch(() => {});
+            return { state: desk.state(), message: "Generating drafts…" };
+          }
           case "process":
             await desk.process(q.id);
             break;
+          case "regenerate":
+            if (q.job) await desk.processJob(q.job);
+            else await desk.process(q.id, { again: true });
+            break;
+          case "delete":
+            desk.remove(q.id);
+            break;
+          case "bulk":
+            desk.scheduleMany(q.ids, q.at, q.every);
+            return {
+              state: desk.state(),
+              message: `${q.ids.length} posts scheduled.`,
+            };
           case "edit":
-            desk.edit(q.id, q.data);
+            desk.edit(q.id, q.data, q.job);
             break;
           case "review":
             desk.review(q.id, q.action, q.at);
@@ -282,8 +343,9 @@ else
             error: "Check the fields: " + parsed.error.issues[0].path.join("."),
           };
         const q = parsed.data;
+        // Workers guard their own rows, so only user actions wait for each other.
         const lock = !["state", "settings", "image"].includes(q.type);
-        if (lock && (working || desk.busy))
+        if (lock && working)
           return { error: "Background task in progress. Try again shortly." };
         if (lock) working = true;
         try {
@@ -299,11 +361,21 @@ else
           if (lock) working = false;
         }
       });
+      let asleep = false;
+      powerMonitor.on("suspend", () => (asleep = true));
+      // Networking returns after the system does. Sending too early would leave
+      // posts in an uncertain state.
+      powerMonitor.on("resume", () =>
+        setTimeout(() => (asleep = false), 20000),
+      );
       const tick = () => {
-        if (!working)
+        if (!asleep && !quitting)
           void desk.tick().catch(() => {
-            desk.settings = { ...desk.settings, running: false };
-            menu();
+            // The database may be unwritable, so the pause itself can fail too.
+            try {
+              desk.settings = { ...desk.settings, running: false };
+              menu();
+            } catch {}
             dialog.showErrorBox(
               "Automation paused",
               "Check local database and available disk space.",
@@ -316,7 +388,7 @@ else
     })
     .catch(() => {
       dialog.showErrorBox(
-        "News Studio",
+        "ChlatWork Viral Content Studio",
         "Unable to initialize the local workspace.",
       );
       app.quit();

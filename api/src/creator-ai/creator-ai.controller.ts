@@ -55,7 +55,7 @@ export class CreatorAiController {
     @UploadedFile() image?: CreatorImageUpload,
   ) {
     const news = dto.platform === 'TELEGRAM';
-    if (news ? (!dto.news || Array.isArray(dto.news) || image || dto.instructions || dto.language !== 'KHMER') : dto.news !== undefined)
+    if (news ? (!dto.news || Array.isArray(dto.news) || image || dto.instructions || (dto.language !== 'KHMER' && !dto.news.studio)) : dto.news !== undefined)
       throw new BadRequestException('Invalid Telegram news request');
     return this.generations.generate(
       user.id,

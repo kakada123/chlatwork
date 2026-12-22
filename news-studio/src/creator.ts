@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import { type Article, type Story, draft } from "./contracts.ts";
+import {
+  type AiOptions,
+  type Article,
+  type Story,
+  draft,
+} from "./contracts.ts";
 import { Notice, Rejected } from "./engine.ts";
 
 export async function generateNews(
@@ -8,11 +13,19 @@ export async function generateNews(
   a: Article,
   related: Story[],
   revision = 0,
+  options: AiOptions = legacyOptions,
 ) {
+  // Servers deployed before Viral Content Studio reject unknown fields. The
+  // original news summary keeps its original payload so it works on both.
+  const legacy =
+    options.format === "NEWS_SUMMARY" &&
+    options.language === "KHMER" &&
+    options.length === "MEDIUM" &&
+    options.tone === "PROFESSIONAL";
   const body = JSON.stringify({
     platform: "TELEGRAM",
-    tone: "PROFESSIONAL",
-    language: "KHMER",
+    tone: options.tone,
+    language: options.language,
     topic: a.title,
     news: {
       publisher: a.publisher,
@@ -22,6 +35,15 @@ export async function generateNews(
         title: s.title,
         content: s.content.slice(0, 250),
       })),
+      ...(legacy
+        ? {}
+        : {
+            studio: {
+              format: options.format,
+              length: options.length,
+              category: a.category,
+            },
+          }),
     },
   });
   // Reuse the reservation on ambiguous network failures. Only a confirmed refund permits a fresh attempt.
@@ -54,11 +76,37 @@ export async function generateNews(
   if (response.status === 429 || result?.code === "AI_REQUEST_IN_PROGRESS")
     throw new Rejected(Number(response.headers.get("retry-after")) || 900);
   if (response.status === 400 || response.status === 404)
-    throw new Notice("Check that the ChlatWork API supports Telegram news.");
+    throw new Notice(
+      legacy
+        ? "Check that the ChlatWork API supports Telegram news."
+        : "The ChlatWork API does not support this content format yet. Update the server or use News summary with default options.",
+    );
   if (!response.ok)
     throw new Notice("ChlatWork Creator unavailable. Check access and quotas.");
-  return draft.parse(result?.data?.news);
+  const credits = result?.usage?.creditsCharged;
+  // A replayed result was charged by an earlier request.
+  if (Number.isInteger(credits) && credits >= 0)
+    options.charged?.(result.idempotentReplay ? 0 : credits);
+  const generated = draft.parse(result?.data?.news);
+  // The original endpoint knows six categories. Keep a more specific source category.
+  if (legacy && !legacyCategories.includes(a.category))
+    generated.category = a.category;
+  return generated;
 }
+const legacyOptions: AiOptions = {
+  format: "NEWS_SUMMARY",
+  tone: "PROFESSIONAL",
+  length: "MEDIUM",
+  language: "KHMER",
+};
+const legacyCategories: string[] = [
+  "Cambodia",
+  "International",
+  "Technology & AI",
+  "Entertainment",
+  "Sports",
+  "Viral",
+];
 export class SessionExpired extends Notice {}
 export class Refunded extends Notice {}
 

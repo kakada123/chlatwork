@@ -285,3 +285,110 @@ input[type="checkbox"] {
   padding: 14px 20px;
   max-width: 460px;
 }
+a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+label small,
+.hint {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 4px 0 0;
+}
+fieldset {
+  min-width: 0;
+}
+fieldset:disabled {
+  opacity: 0.5;
+}
+fieldset > legend {
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+fieldset > legend ~ label {
+  display: inline-block;
+  margin: 0 18px 8px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.warning.summary {
+  color: var(--ink);
+  background: var(--tint);
+}
+.summary ul {
+  list-style: disc;
+  padding-left: 18px;
+  margin-top: 4px;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stat:last-child {
+  border: none;
+}
+.stat p {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+.calendar > * {
+  padding: 6px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.calendar > div {
+  min-height: 92px;
+}
+.calendar .outside {
+  opacity: 0.45;
+}
+.calendar .today {
+  background: var(--tint);
+}
+.calendar button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 12px;
+  padding: 3px 6px;
+  margin-top: 4px;
+}
+.savebar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  background: var(--bg);
+}

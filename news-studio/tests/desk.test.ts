@@ -12,6 +12,7 @@ import {
 import { publicUrl, policy, external, articles } from "../src/discover.ts";
 import { payload } from "../src/providers.ts";
 const edits = readFileSync("migrations/002.sql", "utf8");
+const viral = readFileSync("migrations/003.sql", "utf8");
 const migration = readFileSync("migrations/001.sql", "utf8");
 const source: Source = {
   url: "https://news.example/feed",
@@ -63,10 +64,18 @@ async function setup(auto = false, custom: Partial<Ports> = {}) {
     ...custom,
   };
   const db = new DatabaseSync(":memory:");
-  const desk = new Desk(db, migration, ports, edits);
+  const desk = new Desk(db, migration, ports, edits, viral);
   desk.saveChannel({ ...channel, auto });
   desk.saveSource(source);
   desk.settings = { ...desk.settings, running: true };
+  const a = desk.automation;
+  desk.automation = {
+    ...a,
+    // The same choices an upgraded News Studio workspace receives.
+    generation: { ...a.generation, format: "NEWS_SUMMARY" },
+    schedule: { ...a.schedule, missed: "publish" },
+    publishing: { ...a.publishing, enabled: auto, hourly: 0 },
+  };
   await desk.tick();
   return { desk, ports, db, receipts };
 }
@@ -83,14 +92,16 @@ test("mocked RSS → Khmer → approval → Telegram and recovery without duplic
   await desk.deliver(1);
   assert.equal(receipts.length, 0);
   desk.run("UPDATE jobs SET due=0");
-  const restarted = new Desk(db, migration, ports, edits);
+  const restarted = new Desk(db, migration, ports, edits, viral);
   await restarted.tick();
-  await restarted.tick(true);
+  await restarted.work("discovery", true);
+  await restarted.tick();
   assert.deepEqual(receipts, [preview.text]);
   assert.match(receipts[0], /ប្រភព៖ Fixture/);
   assert.equal(restarted.state().jobs[0].receipt, "40");
   assert.equal(restarted.state().stories.length, 1);
   assert.throws(() => restarted.review(1, "retry"));
+  db.exec(readFileSync("migrations/003.down.sql", "utf8"));
   db.exec(readFileSync("migrations/002.down.sql", "utf8"));
   db.exec(readFileSync("migrations/001.down.sql", "utf8"));
   assert.equal(db.prepare("pragma user_version").get()?.user_version, 0);
@@ -115,7 +126,7 @@ test("ambiguous responses and interrupted sends never retry automatically", asyn
   });
   assert.equal(desk.state().jobs[0].status, "Uncertain");
   desk.run("UPDATE jobs SET status='Sending'");
-  const recovered = new Desk(db, migration, ports, edits);
+  const recovered = new Desk(db, migration, ports, edits, viral);
   await recovered.tick();
   assert.equal(recovered.state().jobs[0].status, "Uncertain");
   recovered.review(1, "confirm");

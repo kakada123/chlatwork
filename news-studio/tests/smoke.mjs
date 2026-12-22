@@ -1,6 +1,6 @@
 import { _electron } from "playwright-core";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import electron from "electron";
 import assert from "node:assert/strict";
@@ -69,12 +69,16 @@ const app = await _electron.launch({
 });
 try {
   const page = await app.firstWindow({ timeout: 12000 });
+  page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => console.error(e.message));
   await page
     .getByRole("heading", { name: "Dashboard" })
     .waitFor({ timeout: 6000 });
-  assert.equal(await page.locator(".nav").count(), 12);
-  await page.screenshot({ path: resolve("../.tmp/news.png") });
+  assert.equal(await page.locator(".nav").count(), 13);
+  // The v1 fixture was upgraded in place with a restorable copy beside it.
+  assert.ok(existsSync(resolve(profile, "news-before-v3.sqlite")));
+  assert.equal(await page.title(), "ChlatWork Viral Content Studio");
+  await page.screenshot({ path: resolve("../.tmp/viral-dashboard.png") });
   for (const b of await page.locator(".nav").all()) {
     const title = (await b.innerText()).replace(/1$/, "").trim();
     await b.click();
@@ -110,7 +114,7 @@ try {
   );
   await page.locator(".drawer textarea").fill("នេះជាអត្ថបទខ្លីសម្រាប់សាកល្បង។");
   await page.getByText("Save caption", { exact: true }).click();
-  await page.getByText("Approve & publish", { exact: true }).waitFor();
+  await page.getByText("Publish now", { exact: true }).waitFor();
   await page.waitForFunction(
     () => !document.querySelector(".drawer .primary").disabled,
     undefined,
@@ -123,8 +127,50 @@ try {
   await page
     .locator(".telegram")
     .screenshot({ path: resolve("../.tmp/compact.png") });
-  await page.locator(".drawer button").first().click();
-  await page.getByText("News Sources", { exact: true }).first().click();
+  // Schedule in the configured timezone, inspect the calendar, then cancel.
+  await page
+    .locator('.drawer input[type="datetime-local"]')
+    .fill(new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 16));
+  await page.getByText("Schedule", { exact: true }).click();
+  await page.locator(".drawer").waitFor({ state: "detached", timeout: 4000 });
+  await page.locator(".nav").nth(6).click();
+  await page.getByText("Calendar", { exact: true }).click();
+  const entry = page.locator(".calendar button").first();
+  if (!(await entry.count())) await page.getByLabel("Next month").click();
+  await entry.waitFor({ timeout: 4000 });
+  await page.screenshot({ path: resolve("../.tmp/viral-calendar.png") });
+  await entry.click();
+  await page.getByText("Cancel schedule", { exact: true }).click();
+  await page.locator(".drawer").waitFor({ state: "detached", timeout: 4000 });
+
+  // Conditional fields, live summary and persistence of automation settings.
+  await page.locator(".nav").nth(12).click();
+  const summary = page.getByTestId("summary");
+  assert.match(await summary.innerText(), /Nothing is published automatically/);
+  assert.ok(await page.getByLabel("Publishing mode").isDisabled());
+  await page.getByLabel("Enable auto publish").check();
+  await page.getByLabel("Publishing interval", { exact: true }).waitFor();
+  await page
+    .getByLabel("Publishing interval", { exact: true })
+    .selectOption("custom");
+  await page.getByLabel("Publishing interval in minutes").fill("7");
+  assert.match(await summary.innerText(), /every 7 minutes/);
+  await page.screenshot({
+    path: resolve("../.tmp/viral-automation.png"),
+    fullPage: true,
+  });
+  await page.getByLabel("Publishing mode").selectOption("immediate");
+  assert.equal(
+    await page.getByLabel("Publishing interval", { exact: true }).count(),
+    0,
+  );
+  await page.getByText("Save automation", { exact: true }).click();
+  await page.getByText("Automation saved.").waitFor({ timeout: 4000 });
+  assert.match(await summary.innerText(), /What happens now/i);
+  await page.getByLabel("Enable auto publish").uncheck();
+  await page.getByText("Save automation", { exact: true }).click();
+  await page.getByText("Unsaved changes").waitFor({ state: "detached" });
+  await page.getByText("Content Sources", { exact: true }).first().click();
   await page
     .getByPlaceholder("https://publisher.example/rss")
     .fill("https://publisher.example/rss");
@@ -132,7 +178,7 @@ try {
   await page.getByText("I checked", { exact: false }).click();
   await page.getByText("Save source").click();
   await page.getByText("Source saved").waitFor({ timeout: 4000 });
-  await page.locator(".nav").nth(10).click();
+  await page.locator(".nav").nth(11).click();
   await page
     .getByText("Sign in to ChlatWork", { exact: true })
     .waitFor({ timeout: 5000 });
@@ -172,8 +218,16 @@ try {
   await page
     .getByText("Disconnect ChlatWork", { exact: true })
     .waitFor({ timeout: 9000 });
-  await page.locator(".nav").nth(8).click();
+  await page.locator(".nav").nth(9).click();
   await page.getByPlaceholder("@channel").fill("@tamtornkh");
+  assert.equal(await page.getByText("Require manual approval").count(), 0);
+  await page.getByLabel("Automation settings").selectOption({ index: 1 });
+  await page.getByText("Require manual approval").waitFor();
+  await page.screenshot({
+    path: resolve("../.tmp/viral-channel.png"),
+    fullPage: true,
+  });
+  await page.getByLabel("Automation settings").selectOption({ index: 0 });
   await page.getByText("Test connection", { exact: true }).click();
   await page
     .getByText("Bot can publish to @tamtornkh")
@@ -187,14 +241,12 @@ try {
   await page.locator(".telegram img").waitFor({ timeout: 6000 });
   await page.locator(".drawer textarea").fill("នេះជាអត្ថបទខ្លីសម្រាប់សាកល្បង។");
   await page.getByText("Save caption", { exact: true }).click();
-  await page
-    .getByText("Approve & publish", { exact: true })
-    .click({ timeout: 5000 });
+  await page.getByText("Publish now", { exact: true }).click({ timeout: 5000 });
   await page
     .getByRole("status")
     .filter({ hasText: "Published" })
     .waitFor({ timeout: 5000 });
-  await page.locator(".nav").nth(10).click();
+  await page.locator(".nav").nth(11).click();
   await page.getByText("Disconnect ChlatWork", { exact: true }).click();
   await page
     .getByText("Sign in to ChlatWork", { exact: true })

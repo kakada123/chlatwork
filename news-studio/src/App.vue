@@ -7,6 +7,7 @@ import {
   TrendingUp,
   FilePenLine,
   ClipboardCheck,
+  ListOrdered,
   CalendarClock,
   Send,
   TriangleAlert,
@@ -26,34 +27,59 @@ import {
 } from "lucide-vue-next";
 import {
   categories,
-  type Channel,
-  type Source,
+  categoryLabels,
+  factors,
+  type Automation,
   type Command,
   type Job,
   type State,
   type Story,
   type Draft,
 } from "./contracts.ts";
+import AutomationSettings from "./AutomationSettings.vue";
+import ChannelsPage from "./ChannelsPage.vue";
+import ScheduleCalendar from "./ScheduleCalendar.vue";
+import SourcesPage from "./SourcesPage.vue";
+import { statusLabels, storyStatus } from "./labels.ts";
+import { instant, zoned } from "./time.ts";
 const pages = [
   "Dashboard",
-  "News Feed",
-  "Trending News",
+  "Content Feed",
+  "Trending Content",
   "Drafts",
   "Approval Queue",
+  "Publishing Queue",
   "Scheduled Posts",
   "Published Posts",
   "Failed Jobs",
   "Telegram Channels",
-  "News Sources",
+  "Content Sources",
   "AI Settings",
   "Automation Settings",
 ];
+// Positions in the list above.
+const P = {
+  dashboard: 0,
+  feed: 1,
+  trending: 2,
+  drafts: 3,
+  approval: 4,
+  queue: 5,
+  scheduled: 6,
+  published: 7,
+  failed: 8,
+  channels: 9,
+  sources: 10,
+  ai: 11,
+  automation: 12,
+};
 const icons = [
   LayoutDashboard,
   Newspaper,
   TrendingUp,
   FilePenLine,
   ClipboardCheck,
+  ListOrdered,
   CalendarClock,
   Send,
   TriangleAlert,
@@ -76,30 +102,11 @@ const state = ref<State>(),
   edited = ref<Draft>(),
   body = ref(""),
   tags = ref(""),
-  quota = ref(25),
-  rightsConfirmed = ref(false),
+  view = ref<"list" | "calendar" | "history">("list"),
+  picked = ref<number[]>([]),
+  bulkAt = ref(""),
+  bulkEvery = ref(30),
   thumbs = ref<Record<number, string>>({});
-const blankChannel = (): Channel => ({
-  chat: "",
-  sender: "creator",
-  categories: [...categories],
-  auto: false,
-  enabled: true,
-  brand: "",
-  format: "Compact",
-  interval: 60,
-  limit: 8,
-});
-const blankSource = (): Source => ({
-  url: "",
-  publisher: "",
-  category: "Cambodia",
-  terms: true,
-  rights: false,
-  enabled: true,
-});
-const channel = ref(blankChannel()),
-  source = ref(blankSource());
 let timer: number, toast: number;
 function notify(text: string) {
   notice.value = text;
@@ -123,11 +130,13 @@ async function call(cmd: Command) {
   }
 }
 async function refresh() {
-  if (!busy.value) state.value = (await window.studio({ type: "state" })).state;
+  if (busy.value) return;
+  const reply = await window.studio({ type: "state" });
+  // An action that started meanwhile returns newer state than this poll.
+  if (reply.state && !busy.value) state.value = reply.state;
 }
 onMounted(async () => {
   await refresh();
-  quota.value = state.value!.settings.quota;
   timer = window.setInterval(refresh, 6000);
 });
 onUnmounted(() => clearInterval(timer));
@@ -136,6 +145,7 @@ function go(n: number) {
   query.value = "";
   filter.value = "";
   selected.value = undefined;
+  picked.value = [];
 }
 function configure(patch: Partial<State["settings"]>) {
   return call({
@@ -151,13 +161,24 @@ const visibleJobs = computed(() =>
   jobs.value.filter((j) =>
     (
       ({
-        4: ["Review"],
-        5: ["Auto", "Scheduled"],
-        6: ["Published"],
-        7: ["Failed", "Uncertain", "Retry"],
+        [P.approval]: ["Review", "Preparing", "Generating", "Blocked"],
+        [P.queue]: ["Approved", "Auto", "Queued", "Sending"],
+        [P.scheduled]: ["Scheduled"],
+        [P.published]: ["Published"],
+        [P.failed]: ["Failed", "Uncertain", "Retry"],
       })[page.value] || []
     ).includes(j.status),
   ),
+);
+const history = computed(() =>
+  jobs.value.filter((j) => j.origin === "schedule" && j.sent),
+);
+const listed = computed(() =>
+  page.value === P.scheduled && view.value === "history"
+    ? history.value
+    : page.value === P.scheduled
+      ? [...visibleJobs.value].sort((a, b) => a.due - b.due)
+      : visibleJobs.value,
 );
 const rows = computed(() => {
   const list = stories.value.filter(
@@ -168,25 +189,25 @@ const rows = computed(() => {
         .toLowerCase()
         .includes(query.value.toLowerCase()),
   );
-  if (page.value === 2)
+  if (page.value === P.trending)
     return list.filter((a) => !a.duplicate).sort((a, b) => b.score - a.score);
-  if (page.value === 3)
+  if (page.value === P.drafts)
     return list.filter(
       (a) =>
         a.draft &&
         !a.duplicate &&
         !jobs.value.some((j) => j.story === a.id && j.status === "Published"),
     );
-  if (page.value === 7) return list.filter((a) => a.error);
-  return page.value === 0 ? list.slice(0, 6) : list;
+  if (page.value === P.failed) return list.filter((a) => a.error);
+  return page.value === P.dashboard ? list.slice(0, 6) : list;
 });
 const tasks = computed(() => [
   {
-    title: "Connect a news source",
+    title: "Connect a content source",
     done: state.value?.sources.some((s) => s.enabled),
-    page: 9,
+    page: P.sources,
   },
-  { title: "Connect ChlatWork", done: state.value?.ai, page: 10 },
+  { title: "Connect ChlatWork", done: state.value?.ai, page: P.ai },
   {
     title: "Set up Telegram",
     done: state.value?.channels.some(
@@ -194,15 +215,28 @@ const tasks = computed(() => [
         c.enabled &&
         (c.sender === "creator" ? state.value?.ai : state.value?.bot),
     ),
-    page: 8,
+    page: P.channels,
   },
 ]);
-const metrics = computed(() => [
-  stories.value.length,
-  jobs.value.filter((j) => j.status === "Review").length,
-  jobs.value.filter((j) => ["Scheduled", "Auto"].includes(j.status)).length,
-  jobs.value.filter((j) => j.status === "Published").length,
-]);
+const metrics = computed(() => {
+  const a = state.value!.analytics;
+  return [
+    { label: "Discovered", value: a.discovered, page: P.feed },
+    { label: "Viral candidates", value: a.candidates, page: P.trending },
+    { label: "Generated", value: a.generated, page: P.drafts },
+    { label: "Pending approval", value: a.pending, page: P.approval },
+    { label: "Ready to publish", value: a.ready, page: P.queue },
+    { label: "Scheduled", value: a.scheduled, page: P.scheduled },
+    { label: "Published", value: a.published, page: P.published },
+    { label: "Failed", value: a.failed, page: P.failed },
+  ];
+});
+const badges = computed<Record<number, number>>(() => ({
+  [P.approval]: state.value!.analytics.pending,
+  [P.queue]: state.value!.analytics.ready,
+  [P.scheduled]: state.value!.analytics.scheduled,
+}));
+const zone = computed(() => state.value!.automation.timezone);
 const date = (v: number) =>
   v
     ? new Date(v).toLocaleString(undefined, {
@@ -210,25 +244,32 @@ const date = (v: number) =>
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: zone.value,
       })
     : "Undated";
-function status(a: Story) {
-  return a.duplicate
-    ? "Duplicate"
-    : a.error
-      ? "Failed"
-      : jobs.value
-          .filter((j) => j.story === a.id)
-          .map((j) => j.status)
-          .join(" · ") || (a.draft ? "Draft" : "New");
-}
-const formats = {
-  Compact: "Photo + short caption",
-  Photo: "Photo + full news",
-  Album: "Album + full news",
-  Text: "Text only",
+const status = (a: Story) => storyStatus(a, jobs.value);
+const workerLabels = {
+  discovery: "Discovery",
+  generation: "AI generation",
+  publishing: "Auto publishing",
+  schedule: "Scheduled publishing",
 };
+const factorLabel = (name: string) =>
+  name === "cambodia"
+    ? "Cambodian relevance"
+    : name[0].toUpperCase() + name.slice(1);
+const basis = {
+  measured: "measured",
+  rule: "rule estimate",
+  ai: "AI estimate",
+};
+const metricText = (a: Story) =>
+  Object.entries(a.metrics || {})
+    .filter(([name]) => name !== "at")
+    .map(([name, n]) => `${n.toLocaleString()} ${name}`)
+    .join(" · ");
 const shortCaption = ref("");
+const editing = ref(false);
 const compact = computed(
   () =>
     state.value?.channels.find((c) => c.chat === post.value?.chat)?.format ===
@@ -257,10 +298,15 @@ async function open(a: Story, j?: Job) {
   shortCaption.value = "";
   photos.value = [];
   at.value = "";
-  edited.value = a.draft ? JSON.parse(JSON.stringify(a.draft)) : undefined;
-  body.value = a.draft?.paragraphs.join("\n\n") || "";
-  tags.value = a.draft?.tags.join(" ") || "";
-  if (j && j.status !== "Dismissed") {
+  const written = j?.draft || a.draft;
+  editing.value = !j;
+  edited.value = written ? JSON.parse(JSON.stringify(written)) : undefined;
+  body.value = written?.paragraphs.join("\n\n") || "";
+  tags.value = written?.tags.join(" ") || "";
+  if (
+    j &&
+    !["Dismissed", "Blocked", "Preparing", "Generating"].includes(j.status)
+  ) {
     const r = await call({ type: "preview", id: j.id });
     if (post.value?.id === j.id) {
       preview.value = r?.text || "";
@@ -275,14 +321,20 @@ async function save() {
     paragraphs: body.value.split(/\n+/).filter(Boolean),
     tags: tags.value.split(/\s+/).filter(Boolean),
   };
-  if (await call({ type: "edit", id: selected.value!, data })) {
+  // Empty optional lines are omitted from the post instead of stored as blanks.
+  if (!data.hook) delete data.hook;
+  if (!data.cta) delete data.cta;
+  const job = post.value?.draft ? post.value.id : undefined;
+  if (await call({ type: "edit", id: selected.value!, job, data })) {
     notify("Draft saved for review");
-    await open(current.value);
+    await open(
+      current.value,
+      jobs.value.find((j) => j.id === post.value?.id),
+    );
   }
 }
-async function review(
-  action: "send" | "schedule" | "dismiss" | "retry" | "confirm",
-) {
+type Action = Extract<Command, { type: "review" }>["action"];
+async function review(action: Action) {
   if (
     action === "retry" &&
     post.value?.status === "Uncertain" &&
@@ -296,27 +348,55 @@ async function review(
       type: "review",
       id: post.value!.id,
       action,
-      at: action === "schedule" ? new Date(at.value).getTime() : undefined,
+      at: action === "schedule" ? instant(at.value, zone.value) : undefined,
     })
   ) {
     const job = jobs.value.find((j) => j.id === post.value!.id);
-    notify(job?.status + " " + (job?.error || ""));
+    if (job) notify(statusLabels[job.status] + " " + (job.error || ""));
     selected.value = undefined;
   }
 }
-async function saveSource() {
-  if (!rightsConfirmed.value) return notify("Confirm source permissions first");
-  if (await call({ type: "source", data: source.value })) {
-    source.value = blankSource();
-    rightsConfirmed.value = false;
-    notify("Source saved");
+async function regenerate() {
+  const id = selected.value!,
+    job = post.value;
+  if (
+    !confirm(
+      "Generate a new version? This uses one AI request and replaces the current text.",
+    )
+  )
+    return;
+  // Only channels with their own version regenerate separately.
+  if (
+    await call({ type: "regenerate", id, job: job?.draft ? job.id : undefined })
+  )
+    await open(
+      article(id),
+      jobs.value.find((j) => j.id === job?.id),
+    );
+}
+async function remove() {
+  if (
+    !confirm(
+      "Delete this item? It leaves every queue and will not be discovered again.",
+    )
+  )
+    return;
+  if (await call({ type: "delete", id: selected.value! })) {
+    selected.value = undefined;
+    notify("Item deleted");
   }
 }
-async function saveChannel() {
-  if (await call({ type: "channel", data: channel.value })) {
-    channel.value = blankChannel();
-    notify("Channel saved. Existing drafts require review.");
-  }
+async function scheduleMany() {
+  const reply = await call({
+    type: "bulk",
+    ids: [...picked.value],
+    at: instant(bulkAt.value, zone.value),
+    every: bulkEvery.value,
+  });
+  if (reply) picked.value = [];
+}
+async function saveAutomation(data: Automation, quota: number) {
+  await call({ type: "automation", data, quota });
 }
 async function thumbnail(id: number) {
   if (thumbs.value[id] !== undefined) return;
@@ -341,19 +421,23 @@ const vThumb = {
   <div v-if="state" :class="{ dark: state.settings.dark }" class="shell">
     <aside class="sidebar">
       <div class="flex gap-3 items-center pb-7 px-2">
-        <span class="logo"><Newspaper /></span>
+        <span class="logo"><TrendingUp /></span>
         <div>
           <b class="text-lg">ChlatWork</b>
-          <p class="text-xs tracking-widest uppercase">News Studio</p>
+          <p class="text-xs">Viral Content Studio</p>
         </div>
       </div>
       <template v-for="(name, i) in pages" :key="name">
-        <small v-if="[0, 3, 8].includes(i)">{{
-          i === 0 ? "Overview" : i === 3 ? "Publishing" : "Workspace"
+        <small v-if="[P.dashboard, P.drafts, P.channels].includes(i)">{{
+          i === P.dashboard
+            ? "Overview"
+            : i === P.drafts
+              ? "Publishing"
+              : "Workspace"
         }}</small>
         <button class="nav" :class="{ active: page === i }" @click="go(i)">
           <component :is="icons[i]" />{{ name
-          }}<b v-if="i === 4 && metrics[1]" class="ml-auto">{{ metrics[1] }}</b>
+          }}<b v-if="badges[i]" class="ml-auto">{{ badges[i] }}</b>
         </button>
       </template>
       <div class="mt-auto pt-6 px-2 text-xs">
@@ -368,7 +452,13 @@ const vThumb = {
         <div class="mr-auto">
           <p class="text-xs mb-1">
             ChlatWork /
-            {{ page < 3 ? "Overview" : page < 8 ? "Publishing" : "Workspace" }}
+            {{
+              page < P.drafts
+                ? "Overview"
+                : page < P.channels
+                  ? "Publishing"
+                  : "Workspace"
+            }}
           </p>
           <h1>{{ pages[page] }}</h1>
         </div>
@@ -378,62 +468,63 @@ const vThumb = {
           ><Sun v-if="state.settings.dark" /><Moon v-else
         /></Button>
         <Button
-          :disabled="busy || state.busy"
+          :disabled="busy || state.workers.discovery.status === 'Running'"
           @click="call({ type: 'collect' })"
-          ><RefreshCw :class="{ 'animate-spin': state.busy || busy }" />Collect
+          ><RefreshCw :class="{ 'animate-spin': state.busy || busy }" />Discover
           now</Button
         >
         <Button
           class="primary"
           @click="configure({ running: !state.settings.running })"
           ><Pause v-if="state.settings.running" /><Play v-else />{{
-            state.settings.running ? "Pause" : "Start"
+            state.settings.running ? "Pause all" : "Resume all"
           }}
           automation</Button
         >
       </header>
-      <div v-if="page === 0" class="grid grid-cols-4 gap-4 mb-6">
+      <div v-if="page === P.dashboard" class="grid grid-cols-4 gap-4 mb-6">
         <button
-          v-for="(n, i) in metrics"
-          :key="i"
+          v-for="m in metrics"
+          :key="m.label"
           class="panel metric"
-          @click="go([1, 4, 5, 6][i])"
+          @click="go(m.page)"
         >
-          <span class="logo"><component :is="icons[[1, 4, 5, 6][i]]" /></span>
-          <p>
-            {{
-              ["Recent stories", "Needs review", "Scheduled", "Recent posts"][i]
-            }}
-          </p>
-          <strong class="text-3xl">{{ n }}</strong>
+          <span class="logo"><component :is="icons[m.page]" /></span>
+          <p>{{ m.label }}</p>
+          <strong class="text-3xl">{{ m.value }}</strong>
         </button>
       </div>
       <div
-        class="grid gap-5"
-        :class="{ 'xl:grid-cols-[minmax(0,1fr)_285px]': page === 0 }"
+        class="grid gap-5 items-start"
+        :class="{ 'xl:grid-cols-[minmax(0,1fr)_300px]': page === P.dashboard }"
       >
-        <section v-if="page < 4 || page === 7" class="panel">
+        <section v-if="page < P.approval || page === P.failed" class="panel">
           <div class="flex items-center gap-3 mb-4">
             <h2>
               {{
-                page === 0
-                  ? "Latest stories"
-                  : page === 7
+                page === P.dashboard
+                  ? "Latest content"
+                  : page === P.failed
                     ? "Processing errors"
                     : pages[page]
               }}
             </h2>
-            <Button v-if="page === 0" class="ml-auto" @click="go(1)"
+            <Button
+              v-if="page === P.dashboard"
+              class="ml-auto"
+              @click="go(P.feed)"
               >View feed <ChevronRight
             /></Button>
             <template v-else
               ><Search class="ml-auto" /><input
                 v-model="query"
-                placeholder="Search news"
+                placeholder="Search content"
                 class="max-w-52"
               /><select v-model="filter" class="max-w-48">
                 <option value="">All categories</option>
-                <option v-for="c in categories" :key="c">{{ c }}</option>
+                <option v-for="c in categories" :key="c" :value="c">
+                  {{ categoryLabels[c] }}
+                </option>
               </select></template
             >
           </div>
@@ -445,31 +536,38 @@ const vThumb = {
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-xs">
-                {{ a.publisher }} · {{ a.draft?.category || a.category }} ·
-                {{ date(a.date) }}
+                {{ a.publisher }} ·
+                {{ categoryLabels[a.draft?.category || a.category] }} ·
+                {{ date(a.date) }}{{ metricText(a) && " · " + metricText(a) }}
               </p>
               <b class="line-clamp-2 mt-1">{{
                 a.draft?.headline || a.title
               }}</b>
               <p v-if="a.error">{{ a.error }}</p>
             </div>
-            <span v-if="page === 2" class="chip">{{ a.score }} pts</span
+            <span class="chip" title="Viral score, 0 to 100"
+              >{{ a.score }} viral</span
             ><span class="chip">{{ status(a) }}</span>
           </button>
           <div v-if="!rows.length" class="empty">
             <Rss />
             <h2>
-              {{ page === 7 ? "No processing errors" : "No stories here yet" }}
+              {{
+                page === P.failed ? "No processing errors" : "Nothing here yet"
+              }}
             </h2>
             <p v-if="!state.sources.length">
-              Connect a permitted RSS or Atom feed to start collecting news.
+              Connect a permitted source to start discovering content.
             </p>
-            <Button v-if="!state.sources.length" class="primary" @click="go(9)"
-              >Add news source</Button
+            <Button
+              v-if="!state.sources.length"
+              class="primary"
+              @click="go(P.sources)"
+              >Add content source</Button
             >
           </div>
         </section>
-        <div v-if="page === 0" class="space-y-5">
+        <div v-if="page === P.dashboard" class="space-y-5">
           <section class="panel">
             <h2>Workspace setup</h2>
             <button
@@ -484,196 +582,213 @@ const vThumb = {
             </button>
           </section>
           <section class="panel">
+            <h2>Workers</h2>
+            <div v-for="(label, name) in workerLabels" :key="name" class="stat">
+              <span>{{ label }}</span
+              ><b>{{ state.workers[name].status }}</b>
+              <p v-if="state.workers[name].error">
+                {{ state.workers[name].error }}
+              </p>
+              <p v-else>
+                Last
+                {{
+                  state.workers[name].last
+                    ? date(state.workers[name].last)
+                    : "—"
+                }}
+                <template v-if="state.workers[name].next"
+                  >· next {{ date(state.workers[name].next) }}</template
+                >
+              </p>
+            </div>
+          </section>
+          <section class="panel">
             <h2>AI requests</h2>
             <strong class="text-2xl"
               >{{ state.used }} / {{ state.settings.quota }}</strong
             ><progress :value="state.used" :max="state.settings.quota" />
-            <p>Requests in the last 24 hours</p>
+            <p>
+              Last 24 hours · {{ state.credits }} credits<br />Last 30 days:
+              {{ state.analytics.requests30d }} requests,
+              {{ state.analytics.credits30d }} credits
+            </p>
+          </section>
+          <section class="panel">
+            <h2>Publishing success</h2>
+            <strong class="text-2xl">{{
+              state.analytics.successRate === null
+                ? "No deliveries yet"
+                : state.analytics.successRate + "%"
+            }}</strong>
+            <p>Share of finished deliveries that Telegram confirmed.</p>
           </section>
         </div>
-        <section v-if="page >= 4 && page <= 7" class="panel">
-          <h2>{{ pages[page] }}</h2>
-          <button
-            class="line"
-            v-for="j in visibleJobs"
-            :key="j.id"
-            @click="open(article(j.story), j)"
-          >
-            <div class="flex-1">
-              <b>{{ article(j.story).draft?.headline }}</b>
-              <p>
-                {{ j.chat }} · {{ date(j.sent || j.due) }} ·
-                {{ j.error || j.receipt }}
-              </p>
-            </div>
-            <span class="chip">{{ j.status }}</span
-            ><ChevronRight />
-          </button>
-          <p class="empty" v-if="!visibleJobs.length">No matching jobs</p>
-        </section>
-        <section v-if="page === 8" class="panel form">
-          <h2>Telegram publishing</h2>
-          <label
-            >Send with<select v-model="channel.sender">
-              <option value="creator">ChlatWork Creator Bot</option>
-              <option value="custom">My own bot</option>
-            </select></label
-          >
-          <template v-if="channel.sender === 'creator'">
-            <p>
-              Give the Creator bot and your linked Telegram account permission
-              to post in this channel. Test connection checks both without
-              posting.
-            </p>
-            <Button v-if="!state.ai" @click="go(10)">Connect ChlatWork</Button>
-          </template>
-          <Button v-else @click="call({ type: 'import', key: 'bot' })"
-            >{{ state.bot ? "Replace" : "Import" }} my bot token from
-            clipboard</Button
-          >
-          <button
-            v-for="c in state.channels"
-            :key="c.chat"
-            class="line"
-            @click="
-              channel = {
-                ...JSON.parse(JSON.stringify(c)),
-                sender: c.sender || 'custom',
-              }
-            "
-          >
-            {{ c.chat }} · {{ c.sender === "creator" ? "Creator" : "Custom" }} ·
-            {{ c.enabled ? (c.auto ? "Automatic" : "Manual") : "Paused" }} ·
-            {{ formats[c.format] }}<FilePenLine class="ml-auto" />
-          </button>
-          <h2>Add or update channel</h2>
-          <p v-if="channel.format === 'Compact'">
-            One photo with a plain Khmer caption underneath. No automatic
-            headline, links or hashtags. Add any required attribution before
-            approving.
+        <section
+          v-if="page === P.dashboard && state.analytics.channels.length"
+          class="panel xl:col-span-2"
+        >
+          <h2 class="mb-3">Channel performance</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Published</th>
+                <th>Failed</th>
+                <th>Last post</th>
+                <th>Next auto post</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in state.analytics.channels" :key="c.chat">
+                <td>{{ c.chat }}</td>
+                <td>{{ c.published }}</td>
+                <td>{{ c.failed }}</td>
+                <td>{{ c.last ? date(c.last) : "—" }}</td>
+                <td>{{ c.next ? date(c.next) : "—" }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="mt-3">
+            Telegram bots cannot read view counts, so views and reactions are
+            not shown.
           </p>
-          <label
-            >Channel username or ID<input
-              v-model.trim="channel.chat"
-              placeholder="@channel"
-          /></label>
-          <div class="grid grid-cols-3 gap-3">
-            <label
-              >Format<select v-model="channel.format">
-                <option v-for="(label, key) in formats" :key="key" :value="key">
-                  {{ label }}
-                </option>
-              </select></label
-            ><label
-              >Minutes between posts<input
-                type="number"
-                min="1"
-                v-model.number="channel.interval" /></label
-            ><label
-              >Posts per 24 hours<input
-                type="number"
-                v-model.number="channel.limit"
-            /></label>
+        </section>
+        <section
+          v-if="page === P.dashboard && state.analytics.sources.length"
+          class="panel xl:col-span-2"
+        >
+          <h2 class="mb-3">Source performance</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Discovered</th>
+                <th>Generated</th>
+                <th>Published</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in state.analytics.sources" :key="s.url">
+                <td>
+                  {{
+                    state.sources.find((x) => x.url === s.url)?.publisher ||
+                    s.url
+                  }}
+                </td>
+                <td>{{ s.found }}</td>
+                <td>{{ s.drafted }}</td>
+                <td>{{ s.published }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section v-if="page >= P.approval && page <= P.failed" class="panel">
+          <div class="flex items-center gap-3 mb-3">
+            <h2 class="mr-auto">{{ pages[page] }}</h2>
+            <template v-if="page === P.scheduled">
+              <Button
+                v-for="v in ['list', 'calendar', 'history'] as const"
+                :key="v"
+                :class="{ active: view === v }"
+                @click="view = v"
+                >{{
+                  { list: "Queue", calendar: "Calendar", history: "History" }[v]
+                }}</Button
+              >
+            </template>
           </div>
-          <label
-            >Watermark<input
-              v-model="channel.brand"
-              placeholder="Optional channel name"
-          /></label>
-          <div class="flex gap-4 flex-wrap">
-            <label v-for="c in categories" :key="c"
-              ><input
-                type="checkbox"
-                :value="c"
-                v-model="channel.categories"
-              />{{ c }}</label
+          <p v-if="page === P.queue && !state.automation.publishing.enabled">
+            Auto publishing is off. These posts wait until you publish or
+            schedule them, or turn auto publishing on.
+          </p>
+          <p v-if="page === P.scheduled && !state.automation.schedule.enabled">
+            Scheduled publishing is off. Posts are kept but not sent.
+          </p>
+          <ScheduleCalendar
+            v-if="page === P.scheduled && view === 'calendar'"
+            :jobs="[...visibleJobs, ...history]"
+            :zone="zone"
+            :title="(j) => (j.draft || article(j.story).draft)?.headline || ''"
+            @open="(j) => open(article(j.story), j)"
+          />
+          <template v-else>
+            <div
+              v-if="[P.approval, P.queue].includes(page) && picked.length"
+              class="flex gap-3 items-end my-3"
             >
-          </div>
-          <label
-            ><input type="checkbox" v-model="channel.enabled" />Enable
-            channel</label
-          >
-          <label
-            ><input type="checkbox" v-model="channel.auto" />Auto-publish new
-            low-risk stories in selected categories</label
-          >
-          <div class="flex gap-3">
-            <Button class="primary" @click="saveChannel">Save channel</Button
-            ><Button
-              @click="
-                call({
-                  type: 'test',
-                  chat: channel.chat,
-                  sender: channel.sender,
-                })
-              "
-              >Test connection</Button
-            ><Button @click="channel = blankChannel()">Clear</Button>
-          </div>
-        </section>
-        <section v-if="page === 9" class="panel form">
-          <h2>Public feeds · every 15 minutes</h2>
-          <button
-            class="line"
-            v-for="s in state.sources"
-            :key="s.url"
-            @click="
-              source = {
-                url: s.url,
-                publisher: s.publisher,
-                terms: true,
-                enabled: s.enabled,
-                rights: s.rights,
-                category: s.category,
-              };
-              rightsConfirmed = false;
-            "
-          >
-            <div>
-              {{ s.publisher }} · {{ s.enabled ? "Enabled" : "Paused" }}
-              <p>{{ s.url }} · {{ s.error || date(s.due) }}</p>
+              <label
+                >First post<input v-model="bulkAt" type="datetime-local"
+              /></label>
+              <label
+                >Minutes apart<input
+                  v-model.number="bulkEvery"
+                  type="number"
+                  min="0"
+                  max="10080"
+              /></label>
+              <Button
+                class="primary"
+                :disabled="busy || !bulkAt"
+                @click="scheduleMany"
+                >Schedule {{ picked.length }} posts</Button
+              >
             </div>
-            <FilePenLine class="ml-auto" />
-          </button>
-          <label
-            >RSS or Atom URL<input
-              v-model.trim="source.url"
-              placeholder="https://publisher.example/rss"
-          /></label>
-          <label>Publisher<input v-model="source.publisher" /></label>
-          <label
-            >Category<select v-model="source.category">
-              <option v-for="c in categories" :key="c">{{ c }}</option>
-            </select></label
-          >
-          <label
-            ><input type="checkbox" v-model="source.enabled" />Enable
-            feed</label
-          >
-          <label
-            ><input type="checkbox" v-model="rightsConfirmed" />I checked the
-            publisher's terms for collection, AI processing and summary
-            publication.</label
-          >
-          <label
-            ><input type="checkbox" v-model="source.rights" />I have
-            republication rights for all included images. Otherwise use branded
-            cards.</label
-          >
-          <Button class="primary" @click="saveSource">Save source</Button>
+            <div v-for="j in listed" :key="j.id" class="flex items-center">
+              <input
+                v-if="
+                  ['Review', 'Approved', 'Auto'].includes(j.status) &&
+                  [P.approval, P.queue].includes(page)
+                "
+                v-model="picked"
+                type="checkbox"
+                :value="j.id"
+                :aria-label="'Select post ' + j.id"
+              />
+              <button class="line" @click="open(article(j.story), j)">
+                <div class="flex-1">
+                  <b>{{ (j.draft || article(j.story).draft)?.headline }}</b>
+                  <p>
+                    {{ j.chat }} · {{ date(j.sent || j.due) }} ·
+                    {{ article(j.story).score }} viral
+                    {{ j.error && " · " + j.error
+                    }}{{ j.receipt && " · message " + j.receipt }}
+                  </p>
+                </div>
+                <span class="chip">{{ statusLabels[j.status] }}</span
+                ><ChevronRight />
+              </button>
+            </div>
+            <p v-if="!listed.length" class="empty">No matching posts</p>
+          </template>
         </section>
-        <section v-if="page === 10" class="panel form">
+        <ChannelsPage
+          v-if="page === P.channels"
+          :state="state"
+          :call="call"
+          :notify="notify"
+          @ai="go(P.ai)"
+          @automation="go(P.automation)"
+        />
+        <SourcesPage
+          v-if="page === P.sources"
+          :state="state"
+          :busy="busy"
+          :date="date"
+          :call="call"
+          :notify="notify"
+        />
+        <section v-if="page === P.ai" class="panel form">
           <h2>
             ChlatWork Creator ·
             {{ state.ai ? "Connected" : "Sign in required" }}
           </h2>
           <p>
-            Use your ChlatWork account for Khmer news. Each generation uses
-            Creator post credits and is saved in Creator history. The backend
-            manages Gemini access and quotas.
+            Use your ChlatWork account to write Khmer content. Each generation
+            uses Creator post credits and is saved in Creator history. The
+            backend manages Gemini access and quotas.
           </p>
           <p>
-            Signing in pauses automation. Review the pending stories and daily
+            Signing in pauses automation. Review the pending items and daily
             limit before resuming.
           </p>
           <Button
@@ -683,58 +798,63 @@ const vThumb = {
               state.ai ? "Disconnect ChlatWork" : "Sign in to ChlatWork"
             }}</Button
           >
-          <label
-            >Maximum requests per rolling 24 hours<input
-              type="number"
-              v-model.number="quota"
-          /></label>
-          <Button class="primary" @click="configure({ quota })"
-            >Save AI limit</Button
-          >
-        </section>
-        <section v-if="page === 11" class="panel form">
-          <h2>Background operation</h2>
-          <label
-            ><input
-              type="checkbox"
-              :checked="state.settings.running"
-              @change="configure({ running: !state.settings.running })"
-            />Run discovery, processing and scheduled delivery</label
-          >
-          <label
-            ><input
-              type="checkbox"
-              :checked="state.settings.startup"
-              @change="configure({ startup: !state.settings.startup })"
-            />Launch installed app at login</label
-          >
           <p>
-            Closing or minimizing keeps News Studio in the tray. Quit, sleep and
-            shutdown stop local jobs. Overdue jobs resume on the next active
-            run. Pause prevents new cycles. In-flight requests may finish.
+            {{ state.used }} of {{ state.settings.quota }} requests used in the
+            last 24 hours, {{ state.credits }} credits charged.
           </p>
-          <Button @click="go(8)">Manage channel automation</Button>
+          <Button @click="go(P.automation)"
+            >Content format, tone and limits</Button
+          >
         </section>
+        <AutomationSettings
+          v-if="page === P.automation"
+          :state="state"
+          :busy="busy"
+          @save="saveAutomation"
+          @toggle="(name) => configure({ [name]: !state!.settings[name] })"
+          @run="(type) => call({ type })"
+          @go="(name) => go(P[name])"
+        />
       </div>
     </main>
     <div v-if="current" class="overlay" @click.self="selected = undefined">
       <section class="panel drawer space-y-4">
         <div class="flex items-center gap-4">
-          <h2>{{ post ? post.chat : "Story details" }}</h2>
+          <h2>{{ post ? post.chat : "Content details" }}</h2>
           <Button class="ml-auto" @click="selected = undefined"><X /></Button>
         </div>
         <h2>{{ current.title }}</h2>
         <p>{{ current.content }}</p>
         <p class="break-all">{{ current.url }}</p>
+        <p>
+          {{ current.verification }} · {{ current.permission
+          }}{{ current.found ? " · Found " + date(current.found) : ""
+          }}{{ metricText(current) && " · " + metricText(current) }}
+        </p>
+        <details>
+          <summary>Viral score {{ current.score }} of 100</summary>
+          <div v-if="current.viral" class="mt-2">
+            <div v-for="f in factors" :key="f" class="stat">
+              <span>{{ factorLabel(f) }}</span
+              ><b>{{ current.viral.parts[f]?.value ?? "No data" }}</b>
+              <p v-if="current.viral.parts[f]">
+                {{ basis[current.viral.parts[f]!.basis] }}
+              </p>
+            </div>
+          </div>
+          <p v-else>Ranked before score details were recorded.</p>
+        </details>
         <p v-if="current.duplicate">
           Duplicate of story #{{ current.duplicate }}
         </p>
         <template v-else-if="current.draft">
-          <div class="warning" v-if="current.draft.risks.length">
-            {{ current.draft.risks.join(" · ") }}
+          <div class="warning" v-if="edited?.risks.length">
+            {{ edited.risks.join(" · ") }}
           </div>
-          <template v-if="post"
-            ><h2>Telegram · {{ post.status }}</h2>
+          <p v-if="edited?.concept">Visual idea: {{ edited.concept }}</p>
+          <template v-if="post && !editing"
+            ><h2>Telegram · {{ statusLabels[post.status] }}</h2>
+            <p v-if="post.error">{{ post.error }}</p>
             <div class="telegram" v-if="preview">
               <img
                 v-for="(src, i) in photos"
@@ -750,13 +870,16 @@ const vThumb = {
               {{
                 busy
                   ? "Preparing Telegram preview…"
-                  : "Preview unavailable. Check channel and caption settings."
+                  : ["Preparing", "Generating"].includes(post.status)
+                    ? "This channel's version is being generated."
+                    : "Preview unavailable. Check channel and caption settings."
               }}
             </p>
             <div
               class="space-y-2"
               v-if="
                 compact &&
+                preview &&
                 !['Uncertain', 'Published', 'Dismissed', 'Sending'].includes(
                   post.status,
                 )
@@ -786,7 +909,9 @@ const vThumb = {
             </div>
             <div
               v-if="
-                !['Published', 'Dismissed', 'Sending'].includes(post.status)
+                !['Published', 'Dismissed', 'Sending', 'Generating'].includes(
+                  post.status,
+                )
               "
               class="space-y-3"
             >
@@ -799,10 +924,19 @@ const vThumb = {
                   >Mark as delivered</Button
                 ></template
               >
-              <div class="flex gap-3">
+              <div class="flex gap-3 flex-wrap">
                 <Button
-                  class="primary"
+                  v-if="post.status === 'Review'"
                   :disabled="!preview || busy || dirty"
+                  @click="review('approve')"
+                  >Approve</Button
+                >
+                <Button
+                  v-if="!['Blocked', 'Preparing'].includes(post.status)"
+                  class="primary"
+                  :disabled="
+                    busy || dirty || (!preview && post.status !== 'Failed')
+                  "
                   @click="
                     review(
                       ['Uncertain', 'Failed', 'Retry'].includes(post.status)
@@ -813,56 +947,121 @@ const vThumb = {
                   >{{
                     ["Uncertain", "Failed", "Retry"].includes(post.status)
                       ? "Retry"
-                      : "Approve & publish"
+                      : "Publish now"
                   }}</Button
-                ><Button @click="review('dismiss')">Dismiss</Button
-                ><Button @click="open(current)">Edit draft</Button>
+                ><Button
+                  v-if="
+                    [
+                      'Scheduled',
+                      'Approved',
+                      'Auto',
+                      'Queued',
+                      'Retry',
+                    ].includes(post.status)
+                  "
+                  :disabled="busy"
+                  @click="review('cancel')"
+                  >{{
+                    post.status === "Scheduled"
+                      ? "Cancel schedule"
+                      : "Return to review"
+                  }}</Button
+                ><Button :disabled="busy" @click="review('dismiss')"
+                  >Reject</Button
+                ><Button
+                  v-if="!['Uncertain', 'Preparing'].includes(post.status)"
+                  :disabled="busy"
+                  @click="editing = true"
+                  >Edit draft</Button
+                >
+                <Button
+                  v-if="
+                    !['Uncertain', 'Preparing', 'Blocked'].includes(post.status)
+                  "
+                  :disabled="busy || !state.ai"
+                  @click="regenerate"
+                  >Regenerate</Button
+                >
               </div>
-              <div class="flex gap-3" v-if="post.status !== 'Uncertain'">
-                <input type="datetime-local" v-model="at" /><Button
+              <div
+                v-if="
+                  !['Uncertain', 'Blocked', 'Preparing'].includes(post.status)
+                "
+                class="flex gap-3"
+              >
+                <input v-model="at" type="datetime-local" /><Button
                   :disabled="!at || !preview || busy || dirty"
                   @click="review('schedule')"
-                  >Approve & schedule</Button
+                  >{{
+                    post.status === "Scheduled" ? "Reschedule" : "Schedule"
+                  }}</Button
                 >
               </div>
               <p>
-                Frequency limits may defer delivery. Scheduled posts require
-                running automation.
+                Times use {{ zone }}, now {{ zoned(Date.now(), zone).time }}.
+                Channel limits may delay Publish now. Schedules need running
+                automation and an awake computer.
               </p>
             </div></template
           >
           <template v-else-if="edited"
-            ><label>Khmer headline<input v-model="edited.headline" /></label
             ><label
-              >Summary, one paragraph per line<textarea
+              >Hook<input
+                v-model="edited.hook"
+                maxlength="200"
+                placeholder="Optional opening line" /></label
+            ><label>Headline<input v-model="edited.headline" /></label
+            ><label
+              >Content, one paragraph per line<textarea
                 v-model="body"
                 rows="7"
               /></label
+            ><label
+              >Call to action<input
+                v-model="edited.cta"
+                maxlength="200"
+                placeholder="Optional" /></label
             ><label>Hashtags<input v-model="tags" /></label>
-            <Button class="primary" @click="save">Save draft</Button>
+            <label
+              ><input v-model="edited.fictional" type="checkbox" />This is a
+              fictional story and must be labelled</label
+            >
+            <div class="flex gap-3">
+              <Button class="primary" :disabled="busy" @click="save"
+                >Save draft</Button
+              >
+              <Button v-if="post" @click="editing = false">Back</Button>
+              <Button v-else :disabled="busy || !state.ai" @click="regenerate"
+                >Regenerate</Button
+              >
+            </div>
             <button
               class="line"
               v-for="j in jobs.filter((x) => x.story === current.id)"
               :key="j.id"
               @click="open(current, j)"
             >
-              {{ j.chat }} · {{ j.status }}<ChevronRight />
+              {{ j.chat }} · {{ statusLabels[j.status] }}<ChevronRight />
             </button>
             <p v-if="!jobs.some((x) => x.story === current.id)">
-              Add a channel that includes {{ current.draft.category }}.
+              Add a channel that includes
+              {{ categoryLabels[current.draft.category] }}.
             </p>
           </template></template
         >
         <Button
           v-else
-          :disabled="busy"
+          :disabled="
+            busy || !state.ai || current.permission === 'Discovery only'
+          "
           @click="
             call({ type: 'process', id: current.id }).then(
               (r) => r && open(current),
             )
           "
-          >Generate Khmer draft</Button
+          >Generate draft</Button
         >
+        <Button :disabled="busy" @click="remove">Delete item</Button>
       </section>
     </div>
     <div v-if="notice" class="toast" role="status">{{ notice }}</div>

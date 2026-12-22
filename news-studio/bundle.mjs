@@ -13,6 +13,7 @@ import { copyFileSync } from "node:fs";
 for (const [from, to] of [
   ["migrations/001.sql", "001.sql"],
   ["migrations/002.sql", "002.sql"],
+  ["migrations/003.sql", "003.sql"],
   ["../app/assets/fonts/GoogleSans[GRAD,opsz,wght].ttf", "google.ttf"],
   ["../app/assets/fonts/GoogleSans-OFL.txt", "GoogleSans-OFL.txt"],
   ["node_modules/@fontsource/noto-sans-khmer/LICENSE", "Noto-OFL.txt"],

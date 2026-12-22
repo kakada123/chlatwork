@@ -1,6 +1,6 @@
 import { BrowserWindow } from "electron";
 import { fetchPublic } from "./discover.ts";
-import type { Story, Channel } from "./contracts.ts";
+import { categoryLabels, type Story, type Channel } from "./contracts.ts";
 import { join } from "node:path";
 
 const escape = (s: string) =>
@@ -37,14 +37,19 @@ export async function compose(
       (photo
         ? ""
         : "<header>●　" +
-          escape(s.draft!.category.toUpperCase()) +
+          escape(
+            (s.draft!.fictional ? "Fiction · " : "") +
+              categoryLabels[s.draft!.category],
+          ).toUpperCase() +
           "</header><strong>" +
           escape(s.draft!.headline) +
           "</strong><footer>" +
           escape(s.publisher) +
           "</footer>") +
       (brand || !photo
-        ? "<aside>" + escape(brand || "ChlatWork News Studio") + "</aside>"
+        ? "<aside>" +
+          escape(brand || "ChlatWork Viral Content Studio") +
+          "</aside>"
         : "");
     await win.webContents.executeJavaScript(
       `(async()=>{document.body.style.background=${JSON.stringify(square && photo ? "#969696" : "#122c39")};document.body.innerHTML=${JSON.stringify(body)};for(const i of document.images)await i.decode();const h=document.querySelector('strong');document.body.offsetHeight;await document.fonts.ready;if(h)while(h.offsetHeight>450&&parseFloat(getComputedStyle(h).fontSize)>24)h.style.fontSize=parseFloat(getComputedStyle(h).fontSize)-2+'px';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`,

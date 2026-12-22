@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { get } from "node:https";
+import { request } from "node:https";
 import { setTimeout as sleep } from "node:timers/promises";
 import ip from "ipaddr.js";
 import { XMLParser } from "fast-xml-parser";
@@ -30,8 +30,26 @@ export function external(ipAddress: string) {
     (parsed.kind() === "ipv4" || /^[23]/i.test(ipAddress))
   );
 }
+/** A redirect the caller may validate and follow explicitly. */
+export class Moved extends Error {
+  location: string;
+  constructor(location: string) {
+    super("Source moved");
+    this.location = location;
+  }
+}
+type Request = {
+  headers?: Record<string, string>;
+  /** Sends a POST request. */
+  body?: string;
+};
 const next = new Map<string, number>();
-async function download(u: URL, max: number, delay = 1500) {
+export async function download(
+  u: URL,
+  max: number,
+  delay = 1500,
+  { headers, body }: Request = {},
+) {
   const start = Math.max(Date.now(), next.get(u.host) || 0);
   if (start - Date.now() > 60000) throw Error("Host throttled");
   next.set(u.host, start + delay);
@@ -42,15 +60,17 @@ async function download(u: URL, max: number, delay = 1500) {
   const { address, family } = records[0];
   return new Promise<{ bytes: Buffer; type: string }>((resolve, reject) => {
     // Pin the validated address while retaining the original TLS hostname.
-    const req = get(
+    const req = request(
       u,
       {
+        method: body === undefined ? "GET" : "POST",
         agent: false,
         family,
         lookup: (_h, _o, cb) => cb(null, address, family),
         headers: {
           "user-agent": "ChlatWorkNews/1.0",
           "accept-encoding": "identity",
+          ...headers,
         },
         signal: AbortSignal.timeout(12000),
       },
@@ -73,7 +93,11 @@ async function download(u: URL, max: number, delay = 1500) {
           !(u.pathname === "/robots.txt" && status === 404)
         ) {
           res.destroy();
-          reject(Error("Source unavailable"));
+          reject(
+            status && status > 300 && status < 309 && res.headers.location
+              ? new Moved(res.headers.location)
+              : Error("Source unavailable"),
+          );
           return;
         }
         const chunks: Buffer[] = [];
@@ -93,6 +117,7 @@ async function download(u: URL, max: number, delay = 1500) {
       },
     );
     req.on("error", reject);
+    req.end(body);
   });
 }
 export function policy(raw: string, u: URL) {
@@ -159,7 +184,11 @@ export async function fetchPublic(url: string, kind: "rss" | "html" | "image") {
   const { allowed, delay } = policy(entry.text, u);
   if (!allowed || delay > 60000) throw Error("Robots restriction");
 
-  const data = await download(u, kind === "image" ? 5000000 : 1500000, delay);
+  const data = await download(
+    u,
+    { image: 5000000, html: 3000000, rss: 1500000 }[kind],
+    delay,
+  );
   if (kind === "image") {
     const b = data.bytes;
     if (!(
@@ -176,10 +205,19 @@ export async function fetchPublic(url: string, kind: "rss" | "html" | "image") {
     throw Error("Unexpected format");
   return data.bytes;
 }
-function html(value: string, metadataOnly = false) {
+function textOf(node: DefaultTreeAdapterTypes.Node): string {
+  if (node.nodeName === "#text" && "value" in node) return node.value;
+  return "childNodes" in node && !["script", "style"].includes(node.nodeName)
+    ? node.childNodes.map(textOf).join(" ").replace(/\s+/g, " ").trim()
+    : "";
+}
+export function html(value: string, metadataOnly = false) {
   let text = "",
     images: string[] = [],
-    summary = "";
+    summary = "",
+    date = 0;
+  const feeds: { url: string; title: string }[] = [],
+    links: { url: string; title: string }[] = [];
   const stack: DefaultTreeAdapterTypes.Node[] = [parseFragment(value)];
   while (stack.length) {
     const n = stack.pop()!;
@@ -191,7 +229,18 @@ function html(value: string, metadataOnly = false) {
         if (a.property === "og:image") images.push(a.content);
         if (a.property === "og:description" || a.name === "description")
           summary = a.content;
+        if (a.property === "article:published_time")
+          date = Date.parse(a.content) || 0;
       }
+      if (
+        n.tagName === "link" &&
+        a.href &&
+        /(^|\s)alternate(\s|$)/i.test(a.rel || "") &&
+        /^application\/(rss|atom)\+xml/i.test(a.type || "")
+      )
+        feeds.push({ url: a.href, title: (a.title || "").slice(0, 100) });
+      if (n.tagName === "a" && a.href)
+        links.push({ url: a.href, title: textOf(n) });
       if (!metadataOnly && n.tagName === "img" && a.src) images.push(a.src);
     }
     if (n.nodeName === "#text" && "value" in n) text += " " + n.value;
@@ -199,9 +248,16 @@ function html(value: string, metadataOnly = false) {
       for (let i = n.childNodes.length - 1; i >= 0; i--)
         stack.push(n.childNodes[i]);
   }
-  return { text: text.replace(/\s+/g, " ").trim(), images, summary };
+  return {
+    text: text.replace(/\s+/g, " ").trim(),
+    images,
+    summary,
+    date,
+    feeds,
+    links,
+  };
 }
-function cleanImages(list: unknown[], base: string) {
+export function cleanImages(list: unknown[], base: string) {
   const urls = new Set<string>();
   for (const v of list)
     if (typeof v === "string" && v)
@@ -260,7 +316,6 @@ export function articles(xml: string, source: Source, now = Date.now()) {
         .flat()
         .map((x) => x?.["@url"]);
       const images = cleanImages([...enclosure, ...info.images], u.href);
-      const age = Math.max(0, (now - date) / 3600000);
       result.push({
         feed: source.url,
         url: u.href,
@@ -270,13 +325,17 @@ export function articles(xml: string, source: Source, now = Date.now()) {
         category: source.category,
         content: info.text.slice(0, 5000),
         images,
-        score: Math.round(
-          80 * Math.exp(-age / 24) +
-            Math.min(
-              20,
-              Math.log2(1 + Math.max(0, Number(item.comments) || 0)) * 3,
-            ),
-        ),
+        // The engine scores items after it knows the configured weights.
+        score: 0,
+        kind: source.kind,
+        ...(Number(item.comments ?? item["slash:comments"]) > 0
+          ? {
+              metrics: {
+                comments: Number(item.comments ?? item["slash:comments"]),
+                at: now,
+              },
+            }
+          : {}),
       });
     } catch {
       continue;
@@ -293,6 +352,7 @@ export async function enrich(a: Article) {
       a.url,
     );
     if (!a.content) a.content = metadata.summary?.slice(0, 5000) || "";
+    if (!a.date) a.date = metadata.date;
   } catch {
     /* RSS remains usable when the publisher forbids page retrieval. */
   }

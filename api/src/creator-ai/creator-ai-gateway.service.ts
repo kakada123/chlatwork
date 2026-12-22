@@ -151,8 +151,8 @@ export class CreatorAiGatewayService {
         image,
       );
     }
-    // News Studio never opts in to an alternate paid provider.
-    if (spec.name === 'telegram_news') throw creatorAiUnavailable();
+    // The desktop studio never opts in to an alternate paid provider.
+    if (['telegram_news', 'telegram_studio'].includes(spec.name)) throw creatorAiUnavailable();
     const startedAt = Date.now();
     const model = this.model(spec.premium);
     let response: (Response & { _request_id?: string | null }) | undefined;

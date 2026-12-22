@@ -19,6 +19,12 @@ import {
   MinLength,
 } from 'class-validator';
 
+import {
+  STUDIO_CATEGORIES,
+  STUDIO_FORMATS,
+  type StudioFormat,
+} from '../studio-prompt';
+
 export const CREATOR_PLATFORMS = [
   'FACEBOOK',
   'TIKTOK',
@@ -70,6 +76,12 @@ class RelatedNewsDto {
   @IsString() @MaxLength(250) content!: string;
 }
 
+class StudioOptionsDto {
+  @IsIn(STUDIO_FORMATS) format!: StudioFormat;
+  @IsIn(['SHORT', 'MEDIUM', 'LONG']) length!: 'SHORT' | 'MEDIUM' | 'LONG';
+  @IsIn(STUDIO_CATEGORIES) category!: string;
+}
+
 class NewsContextDto {
   @IsString() @MaxLength(70) publisher!: string;
   @IsString() @MaxLength(5000) summary!: string;
@@ -78,6 +90,13 @@ class NewsContextDto {
   @ValidateNested({ each: true })
   @Type(() => RelatedNewsDto)
   related!: RelatedNewsDto[];
+
+  // Absent on desktop versions that only request the original news summary.
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => StudioOptionsDto)
+  studio?: StudioOptionsDto;
 }
 
 export class GeneratePostDto extends PostFields {

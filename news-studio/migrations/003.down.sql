@@ -1,0 +1,20 @@
+BEGIN;
+UPDATE jobs SET status = 'Review'
+WHERE status IN ('Approved', 'Queued', 'Preparing', 'Generating', 'Blocked');
+DROP INDEX job_sent;
+DROP INDEX story_fingerprint;
+DROP INDEX story_score;
+DROP INDEX story_feed;
+ALTER TABLE usage DROP COLUMN credits;
+ALTER TABLE stories DROP COLUMN score;
+ALTER TABLE stories DROP COLUMN feed;
+ALTER TABLE stories DROP COLUMN deleted;
+ALTER TABLE stories DROP COLUMN fingerprint;
+ALTER TABLE stories DROP COLUMN found;
+ALTER TABLE jobs DROP COLUMN draft;
+ALTER TABLE jobs DROP COLUMN version;
+ALTER TABLE jobs DROP COLUMN approved;
+ALTER TABLE jobs DROP COLUMN origin;
+DELETE FROM config WHERE name IN ('automation', 'upgraded') OR name LIKE 'worker:%' OR name LIKE 'slot:%';
+PRAGMA user_version = 2;
+COMMIT;

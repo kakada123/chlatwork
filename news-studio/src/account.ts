@@ -7,7 +7,7 @@ import {
   Refunded,
 } from "./creator.ts";
 import { Notice } from "./engine.ts";
-import type { Article, Story } from "./contracts.ts";
+import type { AiOptions, Article, Story } from "./contracts.ts";
 
 export function creatorAccount(db: DatabaseSync) {
   const local = !app.isPackaged && process.argv.includes("--local");
@@ -128,12 +128,21 @@ export function creatorAccount(db: DatabaseSync) {
         );
       return creatorTelegram(request, origin, bound.channelId, { text, media });
     },
-    async generate(a: Article, related: Story[]) {
+    async generate(a: Article, related: Story[], options: AiOptions) {
       const user = await verifiedAccount();
       const retry = "news-revision:" + user + ":" + a.url;
+      // Regenerating and a confirmed refund both require a fresh request key.
       const n = Number(read(retry) || 0);
+      const revision = n + 1000 * (a.revision || 0);
       try {
-        return await generateNews(request, origin, a, related, n);
+        return await generateNews(
+          request,
+          origin,
+          a,
+          related,
+          revision,
+          options,
+        );
       } catch (e) {
         if (e instanceof SessionExpired) write(configKey, "");
         if (e instanceof Refunded) write(retry, String(n + 1));
