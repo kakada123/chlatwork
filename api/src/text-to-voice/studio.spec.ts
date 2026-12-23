@@ -1,6 +1,9 @@
 import { ExecutionContext, ValidationPipe, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { GeminiQuotaError, ModelQuota } from './studio-quota';
@@ -49,6 +52,21 @@ it('maps reviewed Khmer turns to stable voices and rejects incompatible preferen
   ]);
   r.actors[0].voiceId = 'Kore';
   expect(() => validatePlan(r)).toThrow();
+});
+it('lets one character speak several lines with separate performances', () => {
+  const r: StudioRequest = plan();
+  r.mode = 'single';
+  r.actors = [r.actors[0]];
+  r.segments = r.segments.map((v, i) => ({
+    ...v,
+    actorId: r.actors[0].id,
+    emotion: i ? 'sad' : 'happy',
+    confirmed: false,
+  }));
+  expect(validatePlan(r).map((p) => [p.actor.id, p.s.emotion])).toEqual([
+    [r.actors[0].id, 'happy'],
+    [r.actors[0].id, 'sad'],
+  ]);
 });
 it('keeps quotes with one narrator', () => {
   const r = extract({ mode: 'single', original: horror }, [
@@ -113,6 +131,20 @@ it('processes real PCM with FFmpeg and encodes MP3', async () => {
   expect(await new SpeechService(new ConfigService()).mp3(out)).toHaveLength(
     Math.ceil(out.length / 1152) * 288 + 576,
   );
+});
+it('declares mono straight after loudness processing for FFmpeg 5.1', async () => {
+  // A stand-in executable records the filter chain, since the local FFmpeg may be newer.
+  const dir = mkdtempSync(join(tmpdir(), 'voice-ffmpeg-'));
+  const fake = join(dir, 'ffmpeg');
+  writeFileSync(fake, '#!/bin/sh\ncat >/dev/null\nprintf "%s" "$*"\n', { mode: 0o755 });
+  try {
+    const r = plan();
+    r.trim = r.compress = true;
+    const args = (await master(fake, tone(), r.actors[0], r.segments[0], r)).toString();
+    expect(args).toMatch(/loudnorm=[^,]+,aformat=channel_layouts=mono,/);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 it('runs the HTTP job lifecycle, isolates owners, retains good takes and repairs extra speech once', async () => {
   let failed = false;

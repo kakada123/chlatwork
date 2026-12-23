@@ -1,5 +1,5 @@
 import { execFile, type ExecFileException } from 'node:child_process';
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Actor, capabilities, StudioRequest, DialogueSegment } from './studio.dto';
 
 export function chunks(text: string) {
@@ -64,6 +64,8 @@ function failureReason(error: ExecFileException, stderr: Buffer) {
   return 'FFmpeg could not process the clip.';
 }
 
+const logger = new Logger('VoiceStudioAudio');
+
 class EmptyTrim extends ServiceUnavailableException {}
 class MasteringFailure extends ServiceUnavailableException {}
 
@@ -119,6 +121,8 @@ export async function master(
     ...(a.speed !== ratio ? ['atempo=' + a.speed / ratio] : []),
     ...(r.compress ? ['acompressor=threshold=0.2:ratio=1.5:attack=15:release=160'] : []),
     'loudnorm=I=-18:TP=-2:LRA=11',
+    // FFmpeg 5.1 (Debian 12) cannot infer the layout after loudnorm and rejects every clip.
+    'aformat=channel_layouts=mono',
     'aresample=24000',
     'alimiter=limit=0.9:level=false:latency=true',
     'afade=t=in:d=0.005',
@@ -151,6 +155,8 @@ export async function master(
       { encoding: 'buffer', maxBuffer: 24000000, timeout: 30000 },
       (err, out, stderr) => {
         if (err) {
+          // Clients get a generic reason, so keep the actual diagnostic for operators.
+          logger.warn(`FFmpeg failed (${err.code ?? err.signal}): ${stderr.toString().slice(0, 500)}`);
           return reject(new MasteringFailure(failureReason(err, stderr)));
         }
         if (!out.length) {

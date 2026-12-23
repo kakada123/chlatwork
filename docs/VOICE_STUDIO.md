@@ -8,7 +8,7 @@ Reference checked against https://ai.google.dev/gemini-api/docs/speech-generatio
 
 ## Workflow
 
-Single Voice starts with one narrator and one editable passage. Paste plain narration and generate directly without analysis or confirmation. For a screenplay, choose Analyze script to remove labels and directions. The spoken passage replaces the editor contents while the project retains the original. Review excluded text before generating. Quotes keep the same speaker. Multiple analyzed passages use the narrator’s global delivery settings. Importing a previous multi-line single-voice JSON combines the lines into one take. Segments with separate timing or performance controls belong in Multi-Actor mode.
+Single Voice starts with one narrator and one editable passage. Paste plain narration and generate directly without analysis or confirmation. For a screenplay, choose Analyze script to remove labels and directions. The spoken passage replaces the editor contents while the project retains the original. Review excluded text before generating. Quotes keep the same speaker. The character has the same name, gender, voice, age, emotion and style choices as a Multi-Actor cast member. Split into lines divides the passage at line breaks, or at sentences when there are none. Each line then has its own emotion, delivery, scene, pauses, cuts, order and take, without confirmation. Back to original script returns to one passage. Importing a single-voice JSON keeps its lines and timing.
 
 Multi-Actor keeps the editable timeline. Analyze the script or enter lines manually. Analysis replaces the timeline and reuses actors by name. Confirm each speaker and line before generating. Changing the assignment or editing speech requires confirmation again.
 
@@ -39,7 +39,7 @@ The browser joins PCM with exact silence and derives JSON/SRT boundaries from sa
 
 The API applies manual cuts to the original PCM before mastering. Cuts that remove the entire take remain invalid. If automatic silence trimming empties the take, the server retries processing without silence removal using the same recording. If FFmpeg cannot run or process audio, the segment returns a warning and the manually cut source. Listen before exporting because speed, pitch, compression, fades and loudness adjustments are skipped. MP3 requires a working encoder. ZIP still includes WAV when MP3 fails.
 
-Check the executable from the API runtime with `ffmpeg -version`, `ffmpeg -filters` and `ffmpeg -encoders`. Set FFMPEG_PATH to the executable alone if it is outside PATH. The optional api/Dockerfile.youtube-downloader installs FFmpeg. Other images must provide it separately.
+Check the executable from the API runtime with `ffmpeg -version`, `ffmpeg -filters` and `ffmpeg -encoders`. Set FFMPEG_PATH to the executable alone if it is outside PATH. The optional api/Dockerfile.youtube-downloader installs FFmpeg. Other images must provide it separately. Debian 12 ships FFmpeg 5.1, which cannot infer the channel layout after loudnorm. The filter chain declares mono there, so keep that step and test filter changes against 5.1 as well as newer versions. The API logs the FFmpeg diagnostic under VoiceStudioAudio.
 
 ## Operations
 
