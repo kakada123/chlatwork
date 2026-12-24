@@ -17,7 +17,7 @@ const visible = computed(() =>
   <section class="min-w-0 space-y-3" :aria-label="t(&quot;products.common.quick_food_filters&quot;)">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h3 class="text-sm font-bold text-stone-900 dark:text-stone-100">
+        <h3 class="text-sm font-semibold text-stone-900 dark:text-stone-100">
           {{ t("products.food.quick.heading") }}
         </h3>
         <p class="mt-1 text-xs text-stone-500">
@@ -26,7 +26,7 @@ const visible = computed(() =>
       </div>
       <button
         type="button"
-        class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-orange-600 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-950/40"
+        class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-950/40"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
@@ -55,7 +55,7 @@ const visible = computed(() =>
         >
         <span class="min-w-0"
           ><span
-            class="block break-words text-xs font-bold leading-relaxed text-stone-800 dark:text-stone-100 sm:text-sm"
+            class="block break-words text-xs font-semibold leading-relaxed text-stone-800 dark:text-stone-100 sm:text-sm"
             >{{ t(preset.labelKey) }}</span
           ></span
         >

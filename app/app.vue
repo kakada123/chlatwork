@@ -29,10 +29,15 @@
     </aside>
     <AdsDesktopAd v-if="canShowAds" :key="route.path" class="lg:order-3" />
   </div>
+  <NuxtLoadingIndicator color="var(--app-color-accent)" :height="2" />
+  <ShellOverlays />
+  <LazyShellCursorLayer v-if="cursorEffects" />
+  <LazyShellSnowLayer v-if="snowing" />
   <CookieConsent v-if="route.meta.blankCanvas !== true" />
 </template>
 
 <script setup lang="ts">
+import latinFont from "~/assets/fonts/PlusJakartaSans-latin.woff2?url";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { filterPrepShareTelemetry } from "~/lib/prephub-sharing";
 import { Analytics } from "@vercel/analytics/nuxt";
@@ -112,6 +117,10 @@ useSeoMeta({
   robots: robotsContent,
 });
 
+const cursorEffects = useCursorEffects();
+// Snow belongs to December and January, and stays off the pages people write or pay on.
+const snowing = computed(() => [0, 11].includes(new Date().getMonth()) && !secureDocument.value && route.meta.momentEditor !== true);
+
 const { data: appearance } = await useFetch<SiteAppearance>("/api/appearance", { key: "site-appearance", retry: 0 });
 
 useHead(() => ({
@@ -121,6 +130,8 @@ useHead(() => ({
     "data-locale": htmlLocale.value,
   },
   link: [
+    // Every page uses it in its first line of text, so it must not wait for the stylesheet.
+    { rel: "preload", href: latinFont, as: "font", type: "font/woff2", crossorigin: "" },
     {
       rel: "canonical",
       href: canonicalUrl.value,
@@ -157,7 +168,7 @@ useHead(() => ({
 </script>
 
 <style scoped>
-.app-shell[data-product-host] { --product-header-height: 4rem; }
+.app-shell[data-product-host] { --product-header-height: var(--app-header-height); }
 .app-shell[data-product-host][data-moment-editor] :deep(.moment-editor-layout) { height: auto; }
 .app-shell[data-product-host] :deep(.khmer-calendar) { min-height: calc(100dvh - var(--product-header-height)); }
 .app-shell[data-moment-editor] {

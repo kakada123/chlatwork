@@ -178,7 +178,4 @@ export default {
     "ការងារបានបញ្ចប់ក្នុងបណ្ណសារ នៅតែមានក្នុងសមិទ្ធផល និងរបាយការណ៍។",
   "tasks.general": "ទូទៅ",
   "tasks.exporting": "កំពុងរៀបចំនាំចេញ…",
-  "catalog.products.tasks.name": "ChlatWork កិច្ចការ",
-  "catalog.products.prep.name": "PrepHub",
-  "catalog.product_navigation.prep.home": "PrepHub",
 } as const;

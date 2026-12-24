@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
 }
 
 .sound-toggle:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--app-color-focus-border);
   outline-offset: 3px;
 }
 :global(html.dark .sound-toggle) {

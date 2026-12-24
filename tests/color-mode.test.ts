@@ -45,7 +45,7 @@ test("first paint follows the system, including blocked storage, while valid sav
     assert.equal(client.root.dataset.theme, expected, JSON.stringify([saved, systemDark, blocked]));
     assert.equal(client.classes.has("dark"), expected === "dark");
     assert.equal(client.root.style.colorScheme, expected);
-    assert.equal(client.themeColor(), expected === "dark" ? "#1c1c1e" : "#f9fafb");
+    assert.equal(client.themeColor(), expected === "dark" ? "#151618" : "#ffffff");
     assert.equal(client.stored(), saved, "Automatic defaults must never become saved manual preferences");
   }
 });

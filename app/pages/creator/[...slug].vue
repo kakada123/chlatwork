@@ -44,6 +44,7 @@ const {
   generate,
   replaceOriginal,
 } = useCreatorTool(tool, initialTopic);
+useReportToolActivity({ busy: () => state.value === "generating", failed: () => state.value === "error" || state.value === "insufficient-credits" });
 
 const hasResultArea = computed(
   () =>

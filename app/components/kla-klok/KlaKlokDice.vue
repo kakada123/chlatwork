@@ -102,7 +102,7 @@ const spinClass = computed(
 
 .kla-die-label {
   font-size: calc(var(--kla-die-size) * 0.12);
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   line-height: 1;
 }
 

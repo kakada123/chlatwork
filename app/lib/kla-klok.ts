@@ -1,13 +1,14 @@
 import { translateMessage } from "./i18n.ts";
 import { secureRandomInt } from "./secure-random.ts";
 
+// Labels are getters because the browser downloads languages after this module runs.
 export const KLA_KLOK_SYMBOLS = [
-  { id: "tiger", labelKey: "products.games.symbols.tiger", labelKm: translateMessage("km", "products.games.symbols.tiger"), labelEn: translateMessage("en", "products.games.symbols.tiger"), glyph: "🐯" },
-  { id: "gourd", labelKey: "products.games.symbols.gourd", labelKm: translateMessage("km", "products.games.symbols.gourd"), labelEn: translateMessage("en", "products.games.symbols.gourd"), glyph: "🎃" },
-  { id: "rooster", labelKey: "products.games.symbols.rooster", labelKm: translateMessage("km", "products.games.symbols.rooster"), labelEn: translateMessage("en", "products.games.symbols.rooster"), glyph: "🐓" },
-  { id: "shrimp", labelKey: "products.games.symbols.shrimp", labelKm: translateMessage("km", "products.games.symbols.shrimp"), labelEn: translateMessage("en", "products.games.symbols.shrimp"), glyph: "🦐" },
-  { id: "crab", labelKey: "products.games.symbols.crab", labelKm: translateMessage("km", "products.games.symbols.crab"), labelEn: translateMessage("en", "products.games.symbols.crab"), glyph: "🦀" },
-  { id: "fish", labelKey: "products.games.symbols.fish", labelKm: translateMessage("km", "products.games.symbols.fish"), labelEn: translateMessage("en", "products.games.symbols.fish"), glyph: "🐟" },
+  { id: "tiger", labelKey: "products.games.symbols.tiger", get labelKm() { return translateMessage("km", "products.games.symbols.tiger"); }, get labelEn() { return translateMessage("en", "products.games.symbols.tiger"); }, glyph: "🐯" },
+  { id: "gourd", labelKey: "products.games.symbols.gourd", get labelKm() { return translateMessage("km", "products.games.symbols.gourd"); }, get labelEn() { return translateMessage("en", "products.games.symbols.gourd"); }, glyph: "🎃" },
+  { id: "rooster", labelKey: "products.games.symbols.rooster", get labelKm() { return translateMessage("km", "products.games.symbols.rooster"); }, get labelEn() { return translateMessage("en", "products.games.symbols.rooster"); }, glyph: "🐓" },
+  { id: "shrimp", labelKey: "products.games.symbols.shrimp", get labelKm() { return translateMessage("km", "products.games.symbols.shrimp"); }, get labelEn() { return translateMessage("en", "products.games.symbols.shrimp"); }, glyph: "🦐" },
+  { id: "crab", labelKey: "products.games.symbols.crab", get labelKm() { return translateMessage("km", "products.games.symbols.crab"); }, get labelEn() { return translateMessage("en", "products.games.symbols.crab"); }, glyph: "🦀" },
+  { id: "fish", labelKey: "products.games.symbols.fish", get labelKm() { return translateMessage("km", "products.games.symbols.fish"); }, get labelEn() { return translateMessage("en", "products.games.symbols.fish"); }, glyph: "🐟" },
 ] as const;
 
 export type KlaKlokSymbolId = (typeof KLA_KLOK_SYMBOLS)[number]["id"];

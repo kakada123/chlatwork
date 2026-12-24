@@ -20,7 +20,7 @@ const emit = defineEmits<{ cancel: [] }>();
     role="alert"
   >
     <span
-      class="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-200/15 dark:text-amber-200"
+      class="tool-icon-tone tool-icon-tone-amber grid size-11 place-items-center rounded-xl"
       aria-hidden="true"
     >
       <Coins class="size-5" />

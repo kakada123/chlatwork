@@ -29,7 +29,7 @@ useHead({
 <template>
   <main class="mx-auto w-full max-w-[1440px] space-y-8">
     <header class="space-y-2">
-      <h1 class="text-2xl font-bold">{{ t("shared.pages_privacy_policy.cookie_policy") }}</h1>
+      <h1 class="text-2xl font-semibold">{{ t("shared.pages_privacy_policy.cookie_policy") }}</h1>
       <p class="text-gray-600 dark:text-white/70">
         {{
           t("shared.pages_cookies.this_page_explains_how_chlat_work_may_use_cookies")

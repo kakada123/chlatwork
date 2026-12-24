@@ -64,6 +64,8 @@ function compileComponent(
     "~/lib/creator-output-language": guard,
     "~/composables/useProductCopy": { useProductCopy: () => ({ productText: (text: string) => text }) },
     "~/composables/useLanguage": { useLanguage: () => ({ isKhmer: vue.ref(false) }) },
+    "~/components/animated-icons/AnimatedToolIcon.vue": { __esModule: true, default: stub },
+    "~/components/animated-icons/RevealToolIcon.vue": { __esModule: true, default: stub },
     "~/components/developer-tools/CopyButton.vue": {
       __esModule: true,
       default: {
@@ -80,6 +82,7 @@ function compileComponent(
     ref: vue.ref,
     computed: vue.computed,
     watch: vue.watch,
+    useReportToolActivity() {},
     ...globals,
   };
   const module = { exports: {} as any };

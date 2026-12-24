@@ -54,7 +54,7 @@ const externalUrl = computed(() =>
         :href="externalUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        class="rounded-xl bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-800"
       >
         {{ t("products.food.map.open") }}
       </a>

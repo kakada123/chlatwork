@@ -9,7 +9,7 @@ const props = withDefaults(
   { showLabel: false },
 );
 const { isKhmer } = useLanguage();
-const { user, isReady: authReady } = useAuth();
+const { isReady: authReady } = useAuth();
 const { favoritesReady, favoriteError, isFavorite, toggleFavorite, isFavoriteSaving } = useToolFavorites();
 const localizedFavoriteError = computed(() => favoriteError.value);
 const favorite = computed(() => isFavorite(props.toolKey));
@@ -19,8 +19,6 @@ const actionTitle = computed(() => {
   if (saveFailed.value && favoriteError.value) return localizedFavoriteError.value;
   if (!authReady.value || !favoritesReady.value)
     return t("shared.components_tools_tool_favorite_button.loading_account_favorites");
-  if (!user.value)
-    return t("shared.components_tools_tool_favorite_button.sign_in_to_save_favorites");
   return favorite.value
     ? (t("shared.components_tools_tool_favorite_button.remove_from_favorites"))
     : (t("shared.components_tools_tool_favorite_button.save_to_favorites"));
@@ -28,8 +26,6 @@ const actionTitle = computed(() => {
 const actionAriaLabel = computed(() => {
   if (!authReady.value || !favoritesReady.value)
     return t("shared.components_tools_tool_favorite_button.loading_favorites_for", { toolName: props.toolName });
-  if (!user.value)
-    return t("shared.components_tools_tool_favorite_button.sign_in_to_save_to_favorites", { toolName: props.toolName });
   return favorite.value
     ? (t("shared.components_tools_tool_favorite_button.remove_from_favorites_2", { toolName: props.toolName }))
     : (t("shared.components_tools_tool_favorite_button.save_to_favorites_2", { toolName: props.toolName }));
@@ -37,19 +33,17 @@ const actionAriaLabel = computed(() => {
 
 async function handleToggle() {
   saveFailed.value = false;
-  const wasSignedIn = Boolean(user.value);
-  const saved = await toggleFavorite(props.toolKey);
-  saveFailed.value = wasSignedIn && !saved;
+  saveFailed.value = !(await toggleFavorite(props.toolKey));
 }
 </script>
 
 <template>
   <button
     type="button"
-    class="flex items-center justify-center gap-1.5 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-rose-300"
+    class="flex items-center justify-center gap-1.5 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
     :class="[
-      showLabel ? 'h-9 border border-rose-200 px-3 shadow-sm dark:border-rose-300/20' : 'h-7 w-7',
-      favorite ? 'bg-rose-50 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300' : 'bg-white/70 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:bg-white/[0.06] dark:text-slate-500 dark:hover:bg-rose-400/10 dark:hover:text-rose-300',
+      showLabel ? 'relative h-9 border border-slate-200 px-3 shadow-sm dark:border-white/10' : 'size-7 before:absolute before:-inset-2 before:content-[\'\']',
+      favorite ? 'bg-rose-50 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300' : 'bg-transparent text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-white/55 dark:hover:bg-rose-400/10 dark:hover:text-rose-300',
     ]"
     :aria-label="actionAriaLabel"
     :aria-pressed="favorite"

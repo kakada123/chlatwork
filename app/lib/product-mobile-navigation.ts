@@ -34,7 +34,7 @@ const navigation: Record<Product, ProductMobileItem[]> = {
   // Calendar has a dedicated fullscreen tool shell.
   calendar: [],
   tasks: [],
-  prep: [{ key: "home", label: "PrepHub", labelKm: "PrepHub", icon: "home", to: "/" }, account],
+  prep: [{ key: "home", label: "PrepHub", labelKm: "ត្រៀមការងារ", icon: "home", to: "/" }, account],
   creator: [
     { key: "home", label: "Create", labelKm: "បង្កើត", icon: "home", to: "/" },
     {

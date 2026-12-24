@@ -21,7 +21,7 @@ defineEmits<{
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-sm font-bold text-slate-950 dark:text-white">{{ t("tools.pdf.selectedFiles") }}</h2>
+      <h2 class="text-sm font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.selectedFiles") }}</h2>
       <span class="text-xs text-slate-500 dark:text-white/50">
         {{ t("tools.pdf.file", { filesLength: files.length, filesLengthS: files.length === 1 ? "" : "s" }) }}
       </span>
@@ -41,7 +41,7 @@ defineEmits<{
         class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/[0.06]"
       >
         <span
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-black text-slate-600 dark:bg-white/10 dark:text-white"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-white"
         >
           {{ index + 1 }}
         </span>

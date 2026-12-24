@@ -103,11 +103,11 @@ onBeforeUnmount(() => {
           <div class="mb-5 flex items-start justify-between gap-4">
             <div>
               <p
-                class="text-xs font-black uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200"
+                class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200"
               >
                 {{ row.date }}
               </p>
-              <h2 :id="titleId" class="mt-1 text-2xl font-black">
+              <h2 :id="titleId" class="mt-1 text-2xl font-semibold">
                 {{ row.type === "income" ? t("products.expenses.edit_income") : t("products.expenses.edit_expense") }}
               </h2>
               <p class="mt-1 text-sm text-slate-500 dark:text-white/50">
@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :disabled="busy"
-            class="mt-4 min-h-11 w-full rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 disabled:opacity-50 dark:border-white/15 dark:text-white/65"
+            class="mt-4 min-h-11 w-full rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 disabled:opacity-50 dark:border-white/15 dark:text-white/65"
             @click="close"
           >
             {{ t("products.common.cancel") }}

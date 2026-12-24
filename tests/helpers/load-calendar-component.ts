@@ -9,6 +9,7 @@ import { compileScript, parse } from "@vue/compiler-sfc";
 import { useHead, useSeoMeta } from "@unhead/vue";
 import ts from "../../api/node_modules/typescript/lib/typescript.js";
 import * as calendar from "../../app/lib/khmer-calendar.ts";
+import * as season from "../../app/lib/calendar-season.ts";
 import * as sharing from "../../app/lib/calendar-sharing.ts";
 import * as holidays from "../../app/data/cambodia-holidays.ts";
 import * as modernSelect from '../../app/lib/modern-select.ts';
@@ -48,6 +49,9 @@ export function loadCalendarComponent(
     "~/lib/i18n": { translateMessage },
     "lucide-vue-next": icons,
     "~/lib/khmer-calendar": calendar,
+    "~/lib/calendar-season": season,
+    // The robot draws itself in the browser only.
+    "~/components/khmer-calendar/CalendarRobot.vue": { __esModule: true, default: { props: ["scene"], template: "<i :data-scene=\"scene\" />" } },
     "~/lib/calendar-sharing": sharing,
     "~/data/cambodia-holidays": holidays,
     "~/data/calendar-celebrations": celebrations,
@@ -160,7 +164,7 @@ export function loadCalendarComponent(
             setup: () => () => null,
           },
         };
-      if (name.startsWith("~/") && name.endsWith(".vue"))
+      if (!(name in dependencies) && name.startsWith("~/") && name.endsWith(".vue"))
         return {
           __esModule: true,
           default: loadCalendarComponent(name.replace("~/", "app/"), options),

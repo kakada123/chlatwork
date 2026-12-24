@@ -12,8 +12,8 @@ import {
   youtube,
 } from "../src/adapters.ts";
 import { source as sourceSchema, type Source } from "../src/contracts.ts";
-import { html } from "../src/discover.ts";
-import { caption, fingerprint } from "../src/engine.ts";
+import { html, noRules } from "../src/discover.ts";
+import { caption, fingerprint, risks } from "../src/engine.ts";
 import { parseCredential } from "../src/import-value.ts";
 import { instant, isOpen, nextOpen, zoned } from "../src/time.ts";
 import { evaluate } from "../src/viral.ts";
@@ -240,6 +240,17 @@ test("discovery honors categories and the per-run item limit", async () => {
   assert.equal(fingerprint("Hello, World!"), fingerprint("hello world"));
 });
 
+test("numbers match across Khmer and Western digits", () => {
+  const story = article(0, {
+    title: "Film opens in 2026",
+    content: "The film opens in 2026. ".repeat(10),
+  });
+  const flagged = (text: string) =>
+    risks(story, { ...draft, paragraphs: [text] }).includes("Verify numbers");
+  assert.equal(flagged("ភាពយន្តនេះចាក់បញ្ចាំងនៅឆ្នាំ២០២៦។"), false);
+  assert.equal(flagged("ភាពយន្តនេះចាក់បញ្ចាំងនៅឆ្នាំ២០២៧។"), true);
+});
+
 test("fiction is always labelled and never cited as reporting", () => {
   const story = {
     ...workspace().desk,
@@ -284,4 +295,32 @@ test("each credential kind accepts only its own format", () => {
   assert.ok(parseCredential("reddit", "only-an-id").error);
   assert.ok(parseCredential("tiktok", "a".repeat(40)).error);
   assert.ok(parseCredential("facebook", "abc...def").error);
+});
+
+test("a trend credits its lead article and confirms nothing", () => {
+  const [item] = normalize(
+    trends(
+      `<rss xmlns:ht="x"><channel><item><title>river festival</title><pubDate>${new Date().toUTCString()}</pubDate><ht:news_item><ht:news_item_title>Crowds arrive</ht:news_item_title><ht:news_item_url>https://paper.example/river</ht:news_item_url><ht:news_item_source>Paper</ht:news_item_source></ht:news_item></item></channel></rss>`,
+      trend,
+    ),
+    trend,
+  );
+  assert.equal(item.url, "https://paper.example/river");
+  assert.equal(item.publisher, "Paper");
+
+  const { desk } = workspace();
+  desk.saveSource({ ...trend, usage: "summary" });
+  desk.insert(article(0, { title: "river festival" }));
+  desk.insert(item);
+  assert.equal(desk.story(2).duplicate, null);
+  assert.equal(desk.story(1).others, undefined);
+  assert.equal(desk.story(2).verification, "Unverified");
+});
+
+test("a missing robots file means no rules, other failures still stop", () => {
+  for (const status of [403, 404, 410])
+    assert.equal(noRules("/robots.txt", status), true);
+  for (const status of [200, 401, 429, 500, 503, undefined])
+    assert.equal(noRules("/robots.txt", status), false);
+  assert.equal(noRules("/photo.jpg", 403), false);
 });

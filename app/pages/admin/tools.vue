@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAppI18n } from "~/composables/useAppI18n";
+import { ADS_ENABLED } from "~/lib/ad-visibility";
 import { ENABLED_TOOLS } from "~/lib/tool-registry";
 import { CREATOR_FEATURE_TO_TOOL, CREATOR_TOOLS } from "~/data/creator-tools";
 import { useProductCopy } from "~/composables/useProductCopy";
@@ -82,6 +83,8 @@ const groups = computed(() => {
   const grouped = new Map<string, FeatureRow[]>();
   const term = search.value.trim().toLowerCase();
   for (const row of data.value ?? []) {
+    // The saved switch has no effect while ads are off in code, so do not offer it.
+    if (!ADS_ENABLED && row.key === "ads:sitewide") continue;
     if (term && !`${row.label} ${featureLabel(row)} ${row.key}`.toLowerCase().includes(term)) continue;
     if (disabledOnly.value && row.enabled) continue;
     const items = grouped.get(row.group) ?? [];
@@ -136,22 +139,22 @@ async function toggleAndSave(row: FeatureRow) {
 
 <template>
   <main
-    class="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 text-slate-900 dark:text-white"
+    class="w-full space-y-6 text-slate-900 dark:text-white"
   >
     <header>
       <NuxtLink
         to="/admin"
-        class="text-sm font-semibold text-sky-700 dark:text-cyan-300"
+        class="hidden text-sm font-semibold text-sky-700 dark:text-cyan-300 sm:inline-flex"
         >{{ t("shared.pages_admin_tools.admin") }}</NuxtLink
       >
-      <h1 class="mt-3 text-2xl font-bold">{{ t("shared.components_layout_product_navigation.tools_ads") }}</h1>
-      <p class="mt-2 text-sm text-slate-600 dark:text-white/60">
+      <h1 class="mt-3 text-2xl font-semibold">{{ t("shared.components_layout_product_navigation.tools_ads") }}</h1>
+      <p v-if="ADS_ENABLED" class="mt-2 text-sm text-slate-600 dark:text-white/60">
         {{ t("shared.pages_admin_tools.show_website_ads_controls_banners_sidebars_native_ads_and") }}
       </p>
     </header>
     <div class="flex flex-wrap items-center gap-3">
       <input v-model="search" type="search" :placeholder="t(&quot;shared.pages_admin_tools.search_tools_and_features&quot;)" :aria-label="t(&quot;shared.pages_admin_tools.search_tools_and_features&quot;)" class="min-h-11 min-w-56 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-white/20 dark:bg-white/[0.06]" />
-      <label class="flex min-h-11 items-center gap-2 text-sm font-medium"><input v-model="disabledOnly" type="checkbox" class="size-5 accent-violet-600" /> {{ t("shared.pages_admin_tools.disabled_only") }}</label>
+      <label class="flex min-h-11 items-center gap-2 text-sm font-medium"><input v-model="disabledOnly" type="checkbox" class="size-5 accent-sky-600" /> {{ t("shared.pages_admin_tools.disabled_only") }}</label>
     </div>
     <p
       v-if="message"
@@ -194,8 +197,8 @@ async function toggleAndSave(row: FeatureRow) {
               :aria-checked="draft[row.key]"
               :aria-label="t(&quot;shared.pages_admin_tools.availability&quot;, { rowLabel: row.label, featureLabelRow: featureLabel(row) })"
               :disabled="Boolean(saving)"
-              class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
-              :class="draft[row.key] ? 'bg-violet-600 dark:bg-violet-300' : 'bg-slate-300 dark:bg-white/20'"
+              class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+              :class="draft[row.key] ? 'bg-sky-600 dark:bg-sky-300' : 'bg-slate-300 dark:bg-white/20'"
               @click="toggleAndSave(row)"
             >
               <span

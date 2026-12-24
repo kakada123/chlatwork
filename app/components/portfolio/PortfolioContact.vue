@@ -1,5 +1,5 @@
 <template>
-  <section id="contact" class="px-5 py-16 sm:px-8 lg:px-12">
+  <section id="contact" class="px-5 py-6 sm:px-8 lg:px-12">
     <div class="mx-auto max-w-7xl">
       <div
         data-reveal
@@ -7,10 +7,10 @@
       >
         <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <p class="text-sm font-bold uppercase text-cyan-700 dark:text-cyan-100">
+            <p class="text-sm font-semibold uppercase text-sky-700 dark:text-cyan-100">
               {{ t("shared.common.contact") }}
             </p>
-            <h2 class="mt-3 text-3xl font-black text-slate-950 sm:text-4xl dark:text-white">
+            <h2 class="mt-3 text-3xl font-semibold text-slate-950 sm:text-4xl dark:text-white">
               {{ t("shared.components_portfolio_portfolio_contact.build_a_practical_system_that_can_survive_real_work") }}
             </h2>
             <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-600 dark:text-slate-300">
@@ -30,9 +30,9 @@
               <PortfolioIcon
                 :paths="link.icon.paths"
                 :view-box="link.icon.viewBox"
-                class="h-6 w-6 text-cyan-700 transition group-hover:scale-105 dark:text-cyan-200"
+                class="h-6 w-6 text-sky-700 transition group-hover:scale-105 dark:text-cyan-200"
               />
-              <p class="mt-4 text-sm font-bold text-slate-950 dark:text-white">{{ link.label }}</p>
+              <p class="mt-4 text-sm font-semibold text-slate-950 dark:text-white">{{ link.label }}</p>
               <p class="mt-1 break-all text-sm text-slate-500 dark:text-slate-400">{{ link.value }}</p>
             </a>
           </div>

@@ -30,7 +30,7 @@ useHead({
 <template>
   <main class="mx-auto w-full max-w-[1200px] space-y-8 text-slate-950 dark:text-white">
     <header class="border-b border-slate-200 pb-5 dark:border-white/10">
-      <h1 class="text-3xl font-black sm:text-4xl">
+      <h1 class="text-3xl font-semibold sm:text-4xl">
         {{ t("shared.pages_guides_index.guides") }}
       </h1>
       <p class="mt-2 text-xs text-slate-500 dark:text-white/50">

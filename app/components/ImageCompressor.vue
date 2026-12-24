@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div class="space-y-1">
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.imageCompress.imageCompressor") }}
       </h1>
       <p class="text-sm text-gray-500 dark:text-white/55">
@@ -33,12 +33,12 @@
       >
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border bg-white shadow-sm group-hover:shadow dark:border-white/10 dark:bg-white/[0.08]"
+            class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              class="h-6 w-6 text-gray-700 dark:text-white/75"
+              class="h-6 w-6"
               stroke="currentColor"
               stroke-width="2"
               aria-hidden="true"
@@ -437,6 +437,8 @@ const compressingIndex = ref(0);
 const pickerMode = ref<PickerMode>("replace");
 const fileInput = ref<HTMLInputElement | null>(null);
 const items = ref<ImageItem[]>([]);
+// The message box also carries notes, so only a run or pick that produced nothing counts as a failure.
+useReportToolActivity({ busy: () => loading.value, failed: () => Boolean(error.value) && !items.value.some((item) => item.outUrl || item.status === "idle") });
 
 const opts = reactive({
   format: "image/webp" as OutputFormat,

@@ -1399,7 +1399,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 100svh;
   background:
-    radial-gradient(ellipse at 50% 0, rgb(59 130 246 / 8%), transparent 60%),
+    radial-gradient(ellipse at 50% 0, rgb(115 115 115 / 8%), transparent 60%),
     var(--app-color-page-bg);
   color: var(--app-color-text);
   font-family: var(--content-khmer-font), var(--app-font);
@@ -1426,7 +1426,7 @@ onBeforeUnmount(() => {
   color: inherit;
   text-decoration: none;
   font-size: 19px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.6;
 }
 .brand span {
@@ -1461,9 +1461,9 @@ a {
   cursor: pointer;
 }
 .exit {
-  background: #2563eb;
-  color: #fff;
-  border-color: #2563eb;
+  background: var(--app-color-brand);
+  color: var(--app-color-on-brand);
+  border-color: var(--app-color-brand);
 }
 button:disabled {
   opacity: 0.45;
@@ -1471,7 +1471,7 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #60a5fa;
+  outline: 3px solid var(--app-color-focus-border);
   outline-offset: 4px;
 }
 .test-focus {
@@ -1486,7 +1486,7 @@ a:focus-visible {
   border: 1px solid var(--app-color-border);
   border-radius: 28px;
   background: var(--app-color-card-bg);
-  box-shadow: 0 20px 70px rgb(15 23 42 / 8%);
+  box-shadow: 0 20px 70px rgb(0 0 0 / 8%);
 }
 .challenge-body {
   display: flex;
@@ -1499,7 +1499,7 @@ a:focus-visible {
   margin: 0;
   padding: 5px 13px;
   border-radius: 999px;
-  background: rgb(59 130 246 / 10%);
+  background: rgb(115 115 115 / 10%);
   color: var(--app-color-text);
   font-size: 12px;
   line-height: 1.9;
@@ -1514,7 +1514,7 @@ a:focus-visible {
   /* Keep the Khmer heading font when shared heading styles override inheritance. */
   font-family: inherit;
   font-size: clamp(22px, 4vw, 29px);
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.7;
   text-align: center;
 }
@@ -1545,17 +1545,17 @@ a:focus-visible {
   padding: 12px 20px;
   border: 0;
   border-radius: 16px;
-  background: #2563eb;
-  color: #fff;
-  box-shadow: 0 8px 24px rgb(37 99 235 / 20%);
+  background: var(--app-color-brand);
+  color: var(--app-color-on-brand);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.8;
   cursor: pointer;
 }
 .primary-button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: color-mix(in srgb, var(--app-color-brand) 85%, var(--app-color-on-brand));
 }
 .primary-button > span {
   font-size: 22px;
@@ -1584,14 +1584,14 @@ a:focus-visible {
   padding: 12px 22px;
   border: 0;
   border-radius: 14px;
-  background: #2563eb;
-  color: #fff;
+  background: var(--app-color-brand);
+  color: var(--app-color-on-brand);
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.8;
   white-space: nowrap;
-  box-shadow: 0 5px 16px rgb(37 99 235 / 20%);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 20%);
   cursor: pointer;
 }
 .runaway-button.has-position {
@@ -1625,7 +1625,7 @@ a:focus-visible {
   text-align: left;
 }
 .loading-label strong {
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
@@ -1639,7 +1639,7 @@ a:focus-visible {
 .progress-track > div {
   height: 100%;
   border-radius: inherit;
-  background: #3b82f6;
+  background: var(--app-color-brand);
   transition: width 180ms ease;
 }
 .loading-caption {
@@ -1652,7 +1652,7 @@ a:focus-visible {
   display: block;
   width: max-content;
   margin: 24px auto;
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-size: 40px;
   line-height: 1;
   animation: loading-turn 3s linear infinite;
@@ -1692,8 +1692,8 @@ a:focus-visible {
   cursor: pointer;
 }
 .captcha-grid button:hover:not(:disabled) {
-  border-color: #3b82f6;
-  background: rgb(59 130 246 / 12%);
+  border-color: var(--app-color-text);
+  background: rgb(115 115 115 / 12%);
 }
 .consent-option {
   display: flex;
@@ -1713,11 +1713,11 @@ a:focus-visible {
   flex-shrink: 0;
   width: 22px;
   height: 22px;
-  accent-color: #2563eb;
+  accent-color: var(--app-color-brand);
 }
 .consent-option input:focus-visible,
 .precision-slider:focus-visible {
-  outline: 3px solid #60a5fa;
+  outline: 3px solid var(--app-color-focus-border);
   outline-offset: 4px;
 }
 .phrase-sample {
@@ -1739,12 +1739,12 @@ a:focus-visible {
   line-height: 1.9;
 }
 .phrase-input:focus-visible {
-  outline: 3px solid #60a5fa;
+  outline: 3px solid var(--app-color-focus-border);
   outline-offset: 4px;
 }
 .direction-prompt {
   margin: 16px 0;
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-size: 64px;
   line-height: 1.2;
 }
@@ -1806,9 +1806,9 @@ a:focus-visible {
 }
 .color-word {
   margin: 16px 0 24px;
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-size: 40px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.8;
 }
 .answer-options {
@@ -1836,8 +1836,8 @@ a:focus-visible {
   cursor: pointer;
 }
 .answer-options button:hover:not(:disabled) {
-  border-color: #3b82f6;
-  background: rgb(59 130 246 / 12%);
+  border-color: var(--app-color-text);
+  background: rgb(115 115 115 / 12%);
 }
 .color-dot {
   width: 12px;
@@ -1850,7 +1850,7 @@ a:focus-visible {
 .slider-value {
   display: block;
   margin: 16px 0;
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-size: 40px;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
@@ -1860,7 +1860,7 @@ a:focus-visible {
   width: 100%;
   height: 44px;
   margin: 0;
-  accent-color: #2563eb;
+  accent-color: var(--app-color-brand);
   cursor: pointer;
 }
 .number-options button {
@@ -1870,10 +1870,10 @@ a:focus-visible {
 .result-stage > strong {
   display: block;
   margin-top: 22px;
-  color: #3b82f6;
+  color: var(--app-color-text);
   font-family: var(--app-font);
   font-size: clamp(88px, 16vw, 120px);
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   line-height: 1.15;
 }
 .status {
@@ -1918,7 +1918,7 @@ a:focus-visible {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(15 23 42 / 26%);
+  background: rgb(0 0 0 / 26%);
   backdrop-filter: blur(4px);
 }
 .feedback-dialog {
@@ -1934,7 +1934,7 @@ a:focus-visible {
   border-radius: 24px;
   background: var(--app-color-card-bg);
   color: var(--app-color-text);
-  box-shadow: 0 24px 80px rgb(15 23 42 / 25%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 25%);
   font-family: inherit;
   text-align: center;
 }
@@ -1988,7 +1988,7 @@ a:focus-visible {
   border: 1px solid var(--app-color-border);
   border-radius: 24px;
   background: var(--app-color-card-bg);
-  box-shadow: 0 24px 80px rgb(15 23 42 / 20%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 20%);
   text-align: center;
 }
 .annoyance-popup .stage-label {
@@ -2004,7 +2004,7 @@ a:focus-visible {
   margin: 0;
   font-family: inherit;
   font-size: 26px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.7;
 }
 .no-playground {

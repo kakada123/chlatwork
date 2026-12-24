@@ -94,7 +94,7 @@ test("homepage uses compact, touch-friendly mobile discovery patterns", () => {
   assert.match(bottomNav, /env\(safe-area-inset-bottom\)/);
   assert.match(bottomNav, /rounded-\[2rem\]/);
   assert.match(bottomNav, /rounded-\[1\.35rem\]/);
-  assert.match(bottomNav, /dark:bg-white\/\[0\.14\] dark:text-sky-400/);
+  assert.match(bottomNav, /text-\[var\(--app-color-accent\)\]/);
   assert.match(mobile, /input-id="mobile-home-global-search"/);
   assert.doesNotMatch(mobile, /<MobileBottomNav|shared\.components_layout_mobile_bottom_nav\.mobile_primary_navigation/);
   assert.match(landing, /pb-24[^\"]*sm:pb-0/);
@@ -143,6 +143,7 @@ test("new visitors receive the light-first theme while saved preferences still w
 
 test("mobile footer removes secondary navigation and dead scroll", () => {
   const layout = readFileSync("app/layouts/default.vue", "utf8");
+  const footer = readFileSync("app/components/layout/AppFooter.vue", "utf8");
   const bottomNav = readFileSync("app/components/layout/MobileBottomNav.vue", "utf8");
   const quickExpense = readFileSync(
     "app/components/expense-tracker/QuickExpenseFab.vue",
@@ -153,10 +154,11 @@ test("mobile footer removes secondary navigation and dead scroll", () => {
     "utf8",
   );
 
-  assert.match(layout, /const footerMenuGroups = computed/);
-  assert.match(layout, /<FooterMenuGroup/);
-  assert.match(layout, /<div class="hidden sm:grid sm:grid-cols-3 sm:gap-6">/);
-  assert.match(layout, /class="site-footer[^\"]*hidden[^\"]*sm:block"/);
+  assert.match(layout, /<AppFooter/);
+  assert.match(footer, /const footerMenuGroups = computed/);
+  assert.match(footer, /<FooterMenuGroup/);
+  assert.match(footer, /<div class="hidden sm:grid sm:grid-cols-3 sm:gap-6">/);
+  assert.match(footer, /class="site-footer[^\"]*hidden[^\"]*sm:block"/);
   assert.match(layout, /class="flex min-h-\[calc\(100dvh-var\(--product-header-height,0px\)\)\] flex-col/);
   assert.match(layout, /<MobileBottomNav/);
   assert.match(layout, /mobile-navigation-action/);

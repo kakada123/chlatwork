@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
 <template>
   <main v-if="user?.role === 'ADMIN'" class="mx-auto max-w-[1180px] space-y-6">
     <header>
-      <h1 class="text-[#082552] dark:text-white">
+      <h1 class="text-slate-950 dark:text-white">
         {{ t("products.creator.manage_creator_credits_usage_limits") }}
       </h1>
       <p class="mt-2 text-sm text-slate-500 dark:text-white/60">
@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
       </p>
       <NuxtLink
         to="/creator/credits"
-        class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-violet-700 dark:text-violet-300"
+        class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-sky-700 dark:text-sky-300"
         >{{ t("products.creator.view_my_credits") }}</NuxtLink
       >
     </header>
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
           <button
             type="submit"
             :disabled="locked || loading"
-            class="min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            class="min-h-11 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
           >
             {{ t("products.moments.birthday_wish_generator.search") }}
           </button>
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
                 class="mobile-pressable w-full rounded-xl border bg-white p-4 text-left disabled:opacity-50 dark:bg-white/[0.04]"
                 :class="
                   details?.user.id === account.id
-                    ? 'border-violet-500'
+                    ? 'border-sky-500'
                     : 'border-slate-200 dark:border-white/10'
                 "
                 @click="selectAccount(account.id)"
@@ -565,7 +565,7 @@ onBeforeUnmount(() => {
               <button
                 type="submit"
                 :disabled="!valid"
-                class="min-h-11 rounded-xl bg-violet-600 px-5 text-sm font-semibold text-white disabled:opacity-40"
+                class="min-h-11 rounded-xl bg-sky-600 px-5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 {{ t("products.creator.review_adjustment") }}
               </button>
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
             <section
               v-else-if="review"
               aria-labelledby="adjustment-review-title"
-              class="space-y-4 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-300/20 dark:bg-violet-300/10"
+              class="space-y-4 rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-300/20 dark:bg-sky-300/10"
             >
               <h3 id="adjustment-review-title" class="font-semibold">
                 {{ t("products.creator.confirm_credit_adjustment") }}
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   :disabled="saving"
-                  class="min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                  class="min-h-11 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
                   @click="confirmAdjustment"
                 >
                   {{
@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
                 <button
                   v-if="!attempted"
                   type="button"
-                  class="min-h-11 rounded-xl border border-violet-200 px-4 text-sm font-semibold dark:border-white/15"
+                  class="min-h-11 rounded-xl border border-sky-200 px-4 text-sm font-semibold dark:border-white/15"
                   @click="review = null"
                 >
                   {{ t("products.creator.cancel_edit") }}
@@ -702,7 +702,7 @@ onBeforeUnmount(() => {
                 <button
                   type="submit"
                   :disabled="!validLimit || locked"
-                  class="min-h-11 rounded-xl bg-violet-600 px-5 text-sm font-semibold text-white disabled:opacity-40"
+                  class="min-h-11 rounded-xl bg-sky-600 px-5 text-sm font-semibold text-white disabled:opacity-40"
                 >
                   {{ t("products.creator.review_limit_change") }}
                 </button>
@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
             <section
               v-else
               :aria-label="t(&quot;products.creator.confirm_daily_usage_limit&quot;)"
-              class="space-y-4 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-300/20 dark:bg-violet-300/10"
+              class="space-y-4 rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-300/20 dark:bg-sky-300/10"
             >
               <h3 class="font-semibold">{{ t("products.creator.confirm_daily_usage_limit") }}</h3>
               <p class="text-sm">
@@ -748,7 +748,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   :disabled="saving"
-                  class="min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                  class="min-h-11 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
                   @click="confirmUsageLimit"
                 >
                   {{
@@ -762,7 +762,7 @@ onBeforeUnmount(() => {
                 <button
                   v-if="!attempted"
                   type="button"
-                  class="min-h-11 rounded-xl border border-violet-200 px-4 text-sm font-semibold dark:border-white/15"
+                  class="min-h-11 rounded-xl border border-sky-200 px-4 text-sm font-semibold dark:border-white/15"
                   @click="usageReview = null"
                 >
                   {{ t("products.creator.cancel_edit") }}

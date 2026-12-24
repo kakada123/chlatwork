@@ -16,7 +16,8 @@ const { data: invitation } = await useFetch<PersonalInvitation>(
 );
 
 useSeoMeta({
-  title: () => invitation.value?.status === "ready"
+  // Chat apps keep the HTML they fetch, so the guest's name reaches the title only in the guest's own browser.
+  title: () => invitation.value?.status === "ready" && import.meta.client
     ? `${invitation.value.invitationGuest.displayName} · ${invitation.value.title}`
     : publicCopy.value.metaWaiting,
   description: () => publicCopy.value.metaDescription,
@@ -49,7 +50,7 @@ useSeoMeta({
 .invitation-state.is-khmer { font-family: var(--khmer-font); }
 .state-card { width: min(100%, 680px); border: 1px solid rgb(156 45 78 / .15); border-radius: 2rem; background: rgb(255 255 255 / .8); padding: clamp(2rem, 7vw, 4rem); text-align: center; box-shadow: 0 2rem 6rem rgb(92 20 47 / .14); }
 .gift { display: grid; margin: 0 auto 1.5rem; height: 4rem; width: 4rem; place-items: center; border-radius: 1.25rem; background: #e84d76; color: white; }
-.guest-name { color: #e84d76; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 700; }
+.guest-name { color: #e84d76; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: min(700, var(--weight-cap)); }
 h1 { margin-top: 1rem; font-size: clamp(2rem, 7vw, 4rem) !important; }
 .state-card > p:not(.guest-name) { margin: 1rem auto 0; max-width: 34rem; color: #8b5265; line-height: 1.7; }
 .brand { display: flex; margin-top: 2rem; align-items: center; justify-content: center; gap: .4rem; color: #8b5265; font-size: .75rem; }

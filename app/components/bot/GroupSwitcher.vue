@@ -19,7 +19,7 @@ defineProps<{ groups: GroupSummary[]; selected?: string }>();
       class="whitespace-nowrap rounded-xl border px-3 py-2 text-sm"
       :class="
         selected === group.workspaceId
-          ? 'border-violet-500 bg-violet-50 text-violet-700'
+          ? 'border-sky-500 bg-sky-50 text-sky-700'
           : 'border-slate-200 dark:border-slate-700'
       "
       >{{ group.title }}</NuxtLink

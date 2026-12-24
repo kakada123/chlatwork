@@ -53,7 +53,7 @@ onBeforeUnmount(() => {
     <template v-if="state === 'ready'">
       <section class="flex items-start justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold">{{ t("shared.pages_bot_groups_index.your_groups") }}</h1>
+          <h1 class="text-2xl font-semibold">{{ t("shared.pages_bot_groups_index.your_groups") }}</h1>
           <p class="mt-2 text-sm text-slate-500">
             {{ t("shared.pages_bot_groups_index.each_group_has_its_own_settings_you_must_remain") }}
           </p>
@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
             }}
             · {{ group.enabled ? t("shared.common.enabled") : t("shared.components_bot_group_overview.paused") }}
           </p>
-          <span class="mt-4 inline-block text-sm font-medium text-violet-600"
+          <span class="mt-4 inline-block text-sm font-medium text-sky-600"
             >{{ t("shared.pages_bot_groups_index.manage_group") }}</span
           ></NuxtLink
         >

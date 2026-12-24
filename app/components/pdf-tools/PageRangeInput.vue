@@ -19,7 +19,7 @@ const model = defineModel<string>({ required: true });
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between gap-3">
-      <label class="text-sm font-bold text-slate-950 dark:text-white">
+      <label class="text-sm font-semibold text-slate-950 dark:text-white">
         {{ label }}
       </label>
       <span v-if="pageCount" class="text-xs text-slate-500 dark:text-white/50">

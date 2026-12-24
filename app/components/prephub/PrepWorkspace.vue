@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
     <template v-if="subject && owner">
       <!-- Keep actions reachable even when the overview's long details are open. -->
       <div
-        class="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 backdrop-blur dark:border-white/10 dark:bg-neutral-950/95"
+        class="sticky top-[var(--app-header-height)] z-30 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 backdrop-blur dark:border-white/10 dark:bg-neutral-950/95"
       >
         <PrepAddMenu
           v-if="!review"

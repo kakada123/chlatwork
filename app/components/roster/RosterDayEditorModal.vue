@@ -143,7 +143,7 @@ function d(val: number | string) {
                   {{ toKhmerDigits(day.lunar.day) }}{{ day.lunar.moonPhaseName }} {{ day.lunar.monthName }}
                 </span>
               </div>
-              <h2 class="mt-1 text-lg font-bold text-slate-900 dark:text-zinc-100">
+              <h2 class="mt-1 text-lg font-semibold text-slate-900 dark:text-zinc-100">
                 {{ khmer ? "កែសម្រួលវេន និងការឈប់សម្រាក" : "Edit Shift & Leave Entry" }}
               </h2>
             </div>
@@ -167,7 +167,7 @@ function d(val: number | string) {
               <div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                   :class="
                     selectedLeaveCode === null
                       ? 'border-slate-800 bg-slate-900 text-white dark:border-zinc-200 dark:bg-zinc-100 dark:text-zinc-900'
@@ -179,7 +179,7 @@ function d(val: number | string) {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedLeaveCode === 'PRD'
                       ? 'border-red-600 bg-red-600 text-white'
@@ -193,7 +193,7 @@ function d(val: number | string) {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedLeaveCode === 'PHL'
                       ? 'border-amber-500 bg-amber-500 text-white'
@@ -207,7 +207,7 @@ function d(val: number | string) {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedLeaveCode === 'AL'
                       ? 'border-purple-600 bg-purple-600 text-white'
@@ -221,7 +221,7 @@ function d(val: number | string) {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedLeaveCode === 'H1'
                       ? 'border-violet-500 bg-violet-500 text-white'
@@ -235,7 +235,7 @@ function d(val: number | string) {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border px-2 py-2 text-center text-xs font-bold transition-all"
+                  class="rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedLeaveCode === 'H2'
                       ? 'border-violet-500 bg-violet-500 text-white'
@@ -289,13 +289,13 @@ function d(val: number | string) {
                   @click="selectedShiftCode = s.code"
                 >
                   <div class="flex items-center justify-between">
-                    <span class="font-mono text-xs font-bold text-slate-900 dark:text-zinc-100">{{ s.code }}</span>
-                    <span v-if="s.isOvernight" class="text-[10px] text-amber-600 dark:text-amber-400">🌙</span>
+                    <span class="font-mono text-xs font-semibold text-slate-900 dark:text-zinc-100">{{ s.code }}</span>
+                    <span v-if="s.isOvernight" class="text-[12px] text-amber-600 dark:text-amber-400">🌙</span>
                   </div>
-                  <div class="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <div class="mt-1 text-[12px] text-slate-500 dark:text-zinc-400">
                     {{ s.startTime }} - {{ s.endTime }}
                   </div>
-                  <div class="text-[10px] text-slate-400 dark:text-zinc-500">
+                  <div class="text-[12px] text-slate-400 dark:text-zinc-500">
                     {{ calculateShiftHours(s.startTime, s.endTime, s.isOvernight) }}h
                   </div>
                 </button>
@@ -324,7 +324,7 @@ function d(val: number | string) {
                   class="rounded-lg border py-1.5 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedStatus === 'DRAFT'
-                      ? 'border-slate-700 bg-slate-100 font-bold text-slate-900 dark:border-zinc-400 dark:bg-zinc-800 dark:text-white'
+                      ? 'border-slate-700 bg-slate-100 font-semibold text-slate-900 dark:border-zinc-400 dark:bg-zinc-800 dark:text-white'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400'
                   "
                   @click="selectedStatus = 'DRAFT'"
@@ -336,7 +336,7 @@ function d(val: number | string) {
                   class="rounded-lg border py-1.5 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedStatus === 'REQUESTED'
-                      ? 'border-amber-600 bg-amber-50 font-bold text-amber-700 dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-300'
+                      ? 'border-amber-600 bg-amber-50 font-semibold text-amber-700 dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-300'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400'
                   "
                   @click="selectedStatus = 'REQUESTED'"
@@ -348,7 +348,7 @@ function d(val: number | string) {
                   class="rounded-lg border py-1.5 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedStatus === 'CONFIRMED'
-                      ? 'border-emerald-600 bg-emerald-50 font-bold text-emerald-700 dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      ? 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-700 dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-300'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400'
                   "
                   @click="selectedStatus = 'CONFIRMED'"
@@ -360,7 +360,7 @@ function d(val: number | string) {
                   class="rounded-lg border py-1.5 text-center text-xs font-semibold transition-all"
                   :class="
                     selectedStatus === 'CANCELLED'
-                      ? 'border-rose-600 bg-rose-50 font-bold text-rose-700 dark:border-rose-400 dark:bg-rose-950/40 dark:text-rose-300'
+                      ? 'border-rose-600 bg-rose-50 font-semibold text-rose-700 dark:border-rose-400 dark:bg-rose-950/40 dark:text-rose-300'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400'
                   "
                   @click="selectedStatus = 'CANCELLED'"
@@ -368,7 +368,7 @@ function d(val: number | string) {
                   {{ khmer ? "បោះបង់" : "Cancelled" }}
                 </button>
               </div>
-              <p class="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              <p class="mt-1 text-[12px] text-slate-500 dark:text-zinc-400">
                 {{ khmer ? "* មានតែស្ថានភាព 'បានបញ្ជាក់' ប៉ុណ្ណោះដែលកាត់សមតុល្យច្បាប់ជាផ្លូវការ" : "* Only Confirmed entries deduct from official leave balance." }}
               </p>
             </div>
@@ -421,7 +421,7 @@ function d(val: number | string) {
               </button>
               <button
                 type="button"
-                class="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-600"
+                class="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-600"
                 @click="handleSave"
                 :disabled="busy"
               >

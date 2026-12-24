@@ -101,7 +101,7 @@ onBeforeUnmount(cleanup);
       <div class="min-w-0 flex-1 space-y-3">
         <header class="flex items-start justify-between gap-2">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 class="min-w-0 break-words text-lg font-bold sm:text-xl">
+            <h2 class="min-w-0 break-words text-lg font-semibold sm:text-xl">
               <NuxtLink
                 :to="linkTo(`/prephub/${subject.id}`)"
                 class="rounded hover:text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-sky-300"

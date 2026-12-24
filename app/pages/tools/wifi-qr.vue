@@ -39,9 +39,8 @@ const previewRef = ref<InstanceType<typeof WifiQrPreview> | null>(null);
 const { isKhmer } = useLanguage();
 
 // SEO
-const title = "Wi-Fi QR Generator — ChlatWork";
-const description =
-  "Generate a Wi-Fi QR code for iOS + Android. Scan to connect instantly.";
+const title = computed(() => t("shared.pages_wifi_qr.meta_title"));
+const description = computed(() => t("shared.pages_wifi_qr.meta_description"));
 
 useSeoMeta({
   title,
@@ -50,13 +49,9 @@ useSeoMeta({
   ogDescription: description,
   ogType: "website",
   ogUrl: "https://chlatwork.com/tools/wifi-qr",
-  ogImage: "https://chlatwork.com/og/wifi-qr.png",
-  ogImageWidth: "1200",
-  ogImageHeight: "630",
   twitterCard: "summary_large_image",
   twitterTitle: title,
   twitterDescription: description,
-  twitterImage: "https://chlatwork.com/og/wifi-qr.png",
 });
 
 useHead({
@@ -207,7 +202,7 @@ watch(
   <div class="mx-auto w-full max-w-[1440px]">
     <div class="flex items-center gap-3 pb-6">
       <div class="min-w-0">
-        <h1 class="text-xl font-bold">{{ t("tools.wifiQr.wiFiQrGenerator") }}</h1>
+        <h1 class="text-xl font-semibold">{{ t("tools.wifiQr.wiFiQrGenerator") }}</h1>
         <p class="text-sm text-gray-500 truncate">
           {{ t("tools.wifiQr.generateAWiFiQrForIOsAndroid") }}
         </p>

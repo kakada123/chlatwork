@@ -115,9 +115,9 @@ const cards = computed(() =>
   <main class="mx-auto max-w-[1180px] space-y-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="flex items-center gap-3 text-[#082552] dark:text-white">
+        <h1 class="flex items-center gap-3 text-slate-950 dark:text-white">
           <Coins
-            class="size-7 text-violet-600 dark:text-violet-300"
+            class="size-7 text-sky-600 dark:text-sky-300"
             aria-hidden="true"
           />
           {{ t("products.creator.your_credits") }}
@@ -159,7 +159,7 @@ const cards = computed(() =>
       </p>
       <button
         type="button"
-        class="mobile-pressable mt-4 min-h-11 rounded-xl bg-violet-600 px-5 font-semibold text-white"
+        class="mobile-pressable mt-4 min-h-11 rounded-xl bg-sky-600 px-5 font-semibold text-white"
         @click="showLogin = true"
       >
         {{ t("products.common.sign_in") }}
@@ -183,14 +183,14 @@ const cards = computed(() =>
           class="rounded-2xl border p-4 sm:p-5"
           :class="
             index === 0
-              ? 'border-violet-200 bg-violet-50 dark:border-violet-300/20 dark:bg-violet-300/10'
+              ? 'border-sky-200 bg-sky-50 dark:border-sky-300/20 dark:bg-sky-300/10'
               : 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.04]'
           "
         >
           <p class="text-xs font-semibold text-slate-500 dark:text-white/55">
             {{ card.label }}
           </p>
-          <p class="mt-2 text-3xl font-bold tabular-nums">
+          <p class="mt-2 text-3xl font-semibold tabular-nums">
             {{ card.value.toLocaleString("en-US") }}
           </p>
           <p class="mt-2 text-xs leading-5 text-slate-500 dark:text-white/50">
@@ -223,7 +223,7 @@ const cards = computed(() =>
           <li v-for="price in overview.prices" :key="price.feature">
             <NuxtLink
               :to="creatorFeatureRoute(price.feature)"
-              class="mobile-pressable flex min-h-16 items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 hover:border-violet-300 dark:border-white/10 dark:bg-white/[0.04]"
+              class="mobile-pressable flex min-h-16 items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 hover:border-sky-300 dark:border-white/10 dark:bg-white/[0.04]"
             >
               <span class="text-sm font-semibold">{{
                 productText(creatorFeatureLabel(price.feature))
@@ -231,7 +231,7 @@ const cards = computed(() =>
               <span
                 class="shrink-0 text-right text-xs text-slate-500 dark:text-white/50"
                 ><strong
-                  class="text-base text-violet-700 dark:text-violet-300"
+                  class="text-base text-sky-700 dark:text-sky-300"
                   >{{ price.credits }}</strong
                 >
                 {{ t("products.creator.credits") }}<br />{{ t("products.creator.per_unit", { unit: price.unit }) }}</span
@@ -247,14 +247,14 @@ const cards = computed(() =>
           {{ t("products.creator.need_more_credits") }}
           <NuxtLink
             to="/contact"
-            class="font-semibold text-violet-700 underline dark:text-violet-300"
+            class="font-semibold text-sky-700 underline dark:text-sky-300"
             >{{ t("products.creator.contact_chlat_work_support") }}</NuxtLink
           >.
         </p>
         <NuxtLink
           v-if="user?.role === 'ADMIN'"
           to="/creator/admin/credits"
-          class="mobile-pressable inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white"
+          class="mobile-pressable inline-flex min-h-11 items-center rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white"
           >{{ t("products.creator.manage_user_credits") }}</NuxtLink
         >
       </div>

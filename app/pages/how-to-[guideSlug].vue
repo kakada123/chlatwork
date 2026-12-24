@@ -157,7 +157,7 @@ useHead(() => {
 
           <div class="space-y-3">
             <h1
-              class="max-w-3xl text-3xl font-black leading-tight text-slate-950 dark:text-white sm:text-5xl"
+              class="max-w-3xl text-3xl font-semibold leading-tight text-slate-950 dark:text-white sm:text-5xl"
             >
               {{ isKhmer && guideKm?.heroTitle ? guideKm.heroTitle : guide.heroTitle }}
             </h1>
@@ -171,13 +171,13 @@ useHead(() => {
           <div class="flex flex-col gap-3 sm:flex-row">
             <NuxtLink
               :to="guide.tool.route"
-              class="inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white shadow-lg shadow-slate-300/60 transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-white dark:text-slate-950 dark:shadow-black/20 dark:hover:bg-cyan-100"
+              class="inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white shadow-lg shadow-slate-300/60 transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-white dark:text-slate-950 dark:shadow-black/20 dark:hover:bg-cyan-100"
             >
               {{ guide.ctaLabel }}
             </NuxtLink>
             <NuxtLink
               to="/tools"
-              class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white/75 px-5 text-sm font-bold text-slate-700 transition hover:border-sky-200 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:border-cyan-300/40 dark:hover:text-cyan-200"
+              class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white/75 px-5 text-sm font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:border-cyan-300/40 dark:hover:text-cyan-200"
             >
               {{ t("shared.pages_how_to_guide_slug.browse_all_tools") }}
             </NuxtLink>
@@ -204,7 +204,7 @@ useHead(() => {
               <p class="text-xs font-semibold uppercase text-slate-400">
                 {{ t("shared.pages_how_to_guide_slug.tool") }}
               </p>
-              <p class="mt-1 text-lg font-black text-slate-950 dark:text-white">
+              <p class="mt-1 text-lg font-semibold text-slate-950 dark:text-white">
                 {{ isKhmer && localizedTool ? localizedTool.name : guide.tool.name }}
               </p>
               <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-white/60">
@@ -214,7 +214,7 @@ useHead(() => {
           </div>
           <NuxtLink
             :to="guide.tool.route"
-            class="mt-6 text-sm font-bold text-sky-700 transition hover:text-sky-900 dark:text-cyan-300 dark:hover:text-cyan-100"
+            class="mt-6 text-sm font-semibold text-sky-700 transition hover:text-sky-900 dark:text-cyan-300 dark:hover:text-cyan-100"
           >
             {{ t("shared.pages_how_to_guide_slug.open_the_tool") }}
           </NuxtLink>
@@ -230,7 +230,7 @@ useHead(() => {
         class="space-y-8 rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-lg shadow-sky-100/70 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.07] dark:shadow-black/20 sm:p-7"
       >
         <section class="space-y-3">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.what_is_this_tool") }}
           </h2>
           <p
@@ -243,7 +243,7 @@ useHead(() => {
         </section>
 
         <section class="space-y-3">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.why_use_this_tool") }}
           </h2>
           <ul class="grid gap-3 sm:grid-cols-2">
@@ -258,7 +258,7 @@ useHead(() => {
         </section>
 
         <section class="space-y-3">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.how_to_use_it") }}
           </h2>
           <ol class="space-y-3">
@@ -268,7 +268,7 @@ useHead(() => {
               class="flex gap-3 rounded-2xl border border-slate-100 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.04]"
             >
               <span
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-950 text-sm font-black text-white dark:bg-white dark:text-slate-950"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-950 text-sm font-semibold text-white dark:bg-white dark:text-slate-950"
               >
                 {{ index + 1 }}
               </span>
@@ -280,7 +280,7 @@ useHead(() => {
         </section>
 
         <section class="space-y-3">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.common_use_cases") }}
           </h2>
           <ul class="space-y-3">
@@ -299,7 +299,7 @@ useHead(() => {
         </section>
 
         <section class="space-y-3">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.tips_and_best_practices") }}
           </h2>
           <ul class="grid gap-3 sm:grid-cols-2">
@@ -314,7 +314,7 @@ useHead(() => {
         </section>
 
         <section class="space-y-3" id="faq">
-          <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.components_tools_tool_content_layout.faq") }}
           </h2>
           <div class="space-y-3">
@@ -324,7 +324,7 @@ useHead(() => {
               class="group rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-950/35"
             >
               <summary
-                class="cursor-pointer list-none text-sm font-bold text-slate-950 dark:text-white"
+                class="cursor-pointer list-none text-sm font-semibold text-slate-950 dark:text-white"
               >
                 {{ faq.question }}
               </summary>
@@ -343,7 +343,7 @@ useHead(() => {
           <p class="text-xs font-semibold uppercase text-slate-400">
             {{ t("shared.pages_how_to_guide_slug.quick_action") }}
           </p>
-          <h2 class="mt-2 text-xl font-black text-slate-950 dark:text-white">
+          <h2 class="mt-2 text-xl font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.ready_to_try_it") }}
           </h2>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-white/65">
@@ -351,7 +351,7 @@ useHead(() => {
           </p>
           <NuxtLink
             :to="guide.tool.route"
-            class="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-sky-600 px-5 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200"
+            class="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-sky-600 px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200"
           >
             {{ guide.ctaLabel }}
           </NuxtLink>
@@ -360,7 +360,7 @@ useHead(() => {
         <div
           class="rounded-[24px] border border-white/80 bg-white/70 p-5 text-sm leading-6 text-slate-600 shadow-lg shadow-sky-100/60 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] dark:text-white/65 dark:shadow-black/20"
         >
-          <p class="font-bold text-slate-950 dark:text-white">
+          <p class="font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_how_to_guide_slug.good_to_know") }}
           </p>
           <p class="mt-2">
@@ -374,7 +374,7 @@ useHead(() => {
       class="rounded-[24px] border border-sky-100 bg-sky-50/80 p-5 text-center shadow-lg shadow-sky-100/70 dark:border-cyan-300/15 dark:bg-cyan-300/10 dark:shadow-black/20 sm:p-7"
       data-reveal
     >
-      <h2 class="text-2xl font-black text-slate-950 dark:text-white">
+      <h2 class="text-2xl font-semibold text-slate-950 dark:text-white">
         {{ t("shared.pages_how_to_guide_slug.use_the_now", { guideToolName: guide.tool.name, toolName: localizedTool?.name || guide.tool.name }) }}
       </h2>
       <p class="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-600 dark:text-white/70">
@@ -382,7 +382,7 @@ useHead(() => {
       </p>
       <NuxtLink
         :to="guide.tool.route"
-        class="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-white dark:text-slate-950 dark:hover:bg-cyan-100"
+        class="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-sky-700 dark:bg-white dark:text-slate-950 dark:hover:bg-cyan-100"
       >
         {{ guide.ctaLabel }}
       </NuxtLink>

@@ -10,7 +10,6 @@ const ICON_TONES = {
 
 const ICON_TONE_BY_KEY: Record<string, keyof typeof ICON_TONES> = {
   "payback-calculator": "emerald",
-  "expense-tracker": "emerald",
   calculator: "cyan",
   calculators: "emerald",
   productivity: "emerald",
@@ -58,11 +57,35 @@ const ICON_TONE_BY_KEY: Record<string, keyof typeof ICON_TONES> = {
   "jwt-decoder": "rose",
   "password-generator": "rose",
   "security-encoding": "rose",
-  "lucky-draw": "blue",
-  "kla-klok": "amber",
   generators: "violet",
+
+  "create-post": "violet",
+  "script-generator": "violet",
+  "hook-generator": "violet",
+  "content-ideas": "violet",
+  "video-subtitle": "rose",
+  "video-caption": "rose",
+  "video-summary": "rose",
+  "video-content-pack": "rose",
+  "facebook-to-tiktok": "indigo",
+  "video-to-social": "indigo",
+  "long-to-short": "indigo",
+  "khmer-grammar": "amber",
+  "khmer-rewrite": "amber",
+  "khmer-humanize": "amber",
+};
+
+/** Tools that are also apps keep the app's own colors wherever they appear. */
+const APP_BY_TOOL_KEY: Record<string, string> = {
+  "chlatwork-link": "link",
+  "expense-tracker": "expense",
+  "khmer-calendar": "calendar",
+  "kla-klok": "games",
+  "lucky-draw": "draw",
 };
 
 export function getToolIconTone(key: string) {
+  const app = APP_BY_TOOL_KEY[key];
+  if (app) return `app-tile app-tile-${app}`;
   return ICON_TONES[ICON_TONE_BY_KEY[key] ?? "cyan"];
 }

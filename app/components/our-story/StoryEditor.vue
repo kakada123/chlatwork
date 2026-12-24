@@ -391,7 +391,7 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
 .story-editor-memory > div,
 .story-editor-pair { display: grid; flex: 1; gap: 6px; min-width: 0; }
 .story-editor-collage { display: grid; }
-.story-editor-memory small { color: #c9bacd99; font-size: 11px; }
+.story-editor-memory small { color: #c9bacd99; font-size: 12px; }
 
 .story-editor footer { border-top: 1px solid #ffd6e51f; }
 .story-editor footer p { display: flex; flex: 1; align-items: center; gap: 4px; margin: 0; color: var(--muted); font-size: 12px; }

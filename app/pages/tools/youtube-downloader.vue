@@ -2,7 +2,6 @@
 import { useAppI18n } from "~/composables/useAppI18n";
 import { Download, ExternalLink, LoaderCircle, Play, X } from "lucide-vue-next";
 import AuthLoginDialog from "~/components/auth/AuthLoginDialog.vue";
-import ToolFavoriteButton from "~/components/tools/ToolFavoriteButton.vue";
 import type { YoutubeQuality } from "~/lib/youtube-downloader";
 
 const { t } = useAppI18n();
@@ -15,6 +14,7 @@ const quality = ref<YoutubeQuality>(720);
 const loginOpen = ref(false);
 const downloadStarted = ref(false);
 const busy = computed(() => ["previewing", "preparing", "ticket"].includes(state.value.phase));
+useReportToolActivity({ busy: () => busy.value, failed: () => Boolean(state.value.errorCode) });
 const copy = computed(() => ({
   "title": t("tools.youtubeDownloader.copy.title"),
   "description": t("tools.youtubeDownloader.copy.description"),
@@ -133,10 +133,9 @@ useSeoMeta({
   <div class="mx-auto w-full max-w-3xl space-y-5 text-slate-950 dark:text-white">
     <header class="flex items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold sm:text-3xl">{{ copy.title }}</h1>
+        <h1 class="text-2xl font-semibold sm:text-3xl">{{ copy.title }}</h1>
         <p class="mt-2 text-sm text-slate-600 dark:text-white/60">{{ copy.description }}</p>
       </div>
-      <ToolFavoriteButton tool-key="youtube-downloader" :tool-name="copy.title" />
     </header>
 
     <section

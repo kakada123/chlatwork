@@ -24,17 +24,20 @@ test("the default layout provides one mobile app shell to every standard page", 
   assert.match(readFileSync("app/app.vue", "utf8"), /<LayoutProductNavigation v-if="domainContext\.product"/);
   assert.doesNotMatch(layout, /<LayoutProductNavigation/);
   assert.match(layout, /<MobileBottomNav/);
-  assert.match(layout, /class="site-header[^"]*hidden[^"]*sm:block"/);
+  assert.match(layout, /<AppHeader v-if="!domainProduct"/);
+  assert.match(readFileSync("app/components/layout/AppHeader.vue", "utf8"), /class="site-header[^"]*hidden[^"]*sm:block"/);
   assert.match(layout, /pb-\[calc\(6\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
-  assert.match(layout, /class="site-footer[^"]*hidden[^"]*sm:block"/);
+  assert.match(readFileSync("app/components/layout/AppFooter.vue", "utf8"), /class="site-footer[^"]*hidden[^"]*sm:block"/);
   assert.doesNotMatch(layout, /aria-label="Open menu"|v-show="isMenuOpen"/);
 
   assert.match(header, /sticky top-0/);
-  assert.match(header, /min-h-16/);
-  assert.match(header, /size-11/);
+  // Back arrow and title share one row, with the title beside the arrow as in banking apps.
+  assert.match(header, /app-bar-row/);
+  assert.match(header, /app-bar-button/);
+  assert.match(header, /app-bar-title/);
   assertTranslatedAttribute(header, "Go back");
   assertTranslatedAttribute(header, "Search ChlatWork");
-  assert.match(header, /flex-1 text-center/);
+  assert.doesNotMatch(header, /text-center/);
   assert.doesNotMatch(header, />ChlatWork</);
   assert.doesNotMatch(header, /toggleColorMode|nextColorModeLabel/);
   assert.match(layout, /route\.query\.from === "account"/);
@@ -55,8 +58,7 @@ test("the default layout provides one mobile app shell to every standard page", 
   assert.match(bottomNav, /!props\.searchActive && \(props\.routePath === "\/account"/);
   assert.doesNotMatch(bottomNav, /forceDocumentNavigation|\bexternal\b/);
   assert.doesNotMatch(layout, /force-document-navigation/);
-  assert.match(bottomNav, /bg-slate-200\/90[^"]*text-sky-600/);
-  assert.match(bottomNav, /dark:bg-white\/\[0\.14\] dark:text-sky-400/);
+  assert.match(bottomNav, /bg-slate-200\/90[^"]*text-\[var\(--app-color-accent\)\]/);
   assert.doesNotMatch(bottomNav, /dark:bg-cyan-300|dark:text-slate-950/);
 });
 
@@ -114,24 +116,13 @@ test("global mobile safeguards contain route content and keep overlays above nav
   assert.match(styles, /site-content :where\(img, video, canvas, pre, table\)/);
   assert.match(styles, /overscroll-behavior-inline:\s*contain/);
   assert.match(cookieConsent, /bottom-\[calc\(5\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
-  assert.match(layout, /fixed inset-0 z-\[105\]/);
-  assertSourceMessage(layout, /Quick destinations/);
-  assert.match(layout, /mobile-header-search-input/);
-  assert.match(layout, /enterkeyhint="search"/);
-  assert.match(layout, /type="submit"/);
-  assert.match(layout, /headerSearchActionLabel/);
-  assert.match(layout, /mobile-pressable flex min-h-16/);
-  assert.match(layout, /<ChevronRight/);
-  assert.match(layout, /:show-quick-expense-slot="showQuickExpenseNavigationSlot && websiteEnabled\('expense-tracker'\)"\s+search-active/);
-  assert.match(layout, /@search="focusMobileHeaderSearch"/);
-  assert.match(layout, /<MobileBottomNav\s+v-if="!domainProduct && !isHeaderSearchOpen && !mobileKeyboardActive"/);
-  assert.match(layout, /!isHeaderSearchOpen && !mobileKeyboardActive/);
+  assert.match(layout, /:show-quick-expense-slot="showQuickExpenseNavigationSlot && websiteEnabled\('expense-tracker'\)"/);
   assert.match(layout, /:hide-trigger="mobileKeyboardActive"/);
   assert.match(layout, /document\.addEventListener\("focusin", scheduleMobileKeyboardSync\)/);
   assert.match(layout, /window\.visualViewport\?\.addEventListener\("resize", scheduleMobileKeyboardSync\)/);
   assert.match(layout, /viewportHeight < keyboardViewportBaseline - 40/);
-  assert.match(layout, /<MobileBottomNav\s+v-if="!domainProduct && !isHeaderSearchOpen && !mobileKeyboardActive"[\s\S]*?@search="toggleHeaderSearch"/);
-  assert.match(layout, /:overlay-active="isHeaderSearchOpen"/);
+  assert.match(layout, /<MobileBottomNav\s+v-if="!domainProduct && !mobileKeyboardActive"[\s\S]*?@search="openShellOverlay\('search'\)"/);
+  assert.match(layout, /:overlay-active="shellOverlay !== null"/);
 });
 
 test("mobile navigation uses delayed skeletons and motion-safe app transitions", () => {
@@ -145,7 +136,6 @@ test("mobile navigation uses delayed skeletons and motion-safe app transitions",
 
   assert.match(layout, /import MobileRouteSkeleton from/);
   assert.match(layout, /<MobileRouteSkeleton :has-shared-header="showSharedMobileHeader"/);
-  assert.match(layout, /<Transition name="mobile-sheet">/);
   assert.match(skeleton, /REVEAL_DELAY_MS = 120/);
   assert.match(skeleton, /MIN_VISIBLE_MS = 240/);
   assert.match(skeleton, /nuxtApp\.hook\("page:start"/);
@@ -172,7 +162,9 @@ test("the shared mobile header is the only route-level back control", () => {
   const dynamicCategory = readFileSync("app/pages/tools/[categorySlug].vue", "utf8");
   const developerGuide = readFileSync("app/pages/developer-guides/[guideSlug].vue", "utf8");
 
-  for (const source of [paybackHeader, pdfCategory, dynamicCategory, developerGuide]) {
+  // Tool pages link back through the shared breadcrumb above the title, not with a second link of their own.
+  assert.doesNotMatch(paybackHeader, /to="\/tools"/);
+  for (const source of [pdfCategory, dynamicCategory, developerGuide]) {
     assert.match(source, /class="hidden[^"]*sm:inline-flex"/);
   }
 });

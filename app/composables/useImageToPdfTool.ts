@@ -78,6 +78,7 @@ export function useImageToPdfTool() {
   const isSorting = ref(false);
   const isGenerating = ref(false);
   const error = ref("");
+  useReportToolActivity({ busy: () => isPreparingFiles.value || isGenerating.value, failed: () => Boolean(error.value) });
 
   const flatImages = computed(() => pages.value.flatMap((page) => page.images));
   const imageCount = computed(() => flatImages.value.length);

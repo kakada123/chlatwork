@@ -165,14 +165,14 @@ async function confirm() {
       </label>
       <button
         type="submit"
-        class="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+        class="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
       >
         {{ t("shared.components_admin_bot_user_access.review_change") }}
       </button>
     </fieldset>
     <div
       v-if="review"
-      class="space-y-3 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm dark:border-violet-400/20 dark:bg-violet-400/10"
+      class="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm dark:border-sky-400/20 dark:bg-sky-400/10"
     >
       <p>
         {{ t("shared.components_admin_bot_user_access.set_status_to") }} <strong>{{ localizeBotCode(review.body.status, isKhmer ? "km" : "en") }}</strong>
@@ -189,7 +189,7 @@ async function confirm() {
         <button
           type="button"
           :disabled="saving"
-          class="rounded-lg bg-violet-600 px-3 py-2 font-semibold text-white disabled:opacity-50"
+          class="rounded-lg bg-sky-600 px-3 py-2 font-semibold text-white disabled:opacity-50"
           @click="confirm"
         >
           {{ saving ? t("shared.common.saving") : t("shared.components_admin_bot_user_access.confirm_change") }}

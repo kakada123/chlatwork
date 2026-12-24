@@ -1,3 +1,3 @@
 <template>
-  <LandingPage />
+  <LandingHomePage />
 </template>

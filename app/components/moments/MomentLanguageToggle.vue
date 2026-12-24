@@ -37,17 +37,17 @@ const { locale, copy, setMomentLocale } = useMomentLanguage();
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.72);
   padding: 0.2rem;
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
-  box-shadow: 0 0.45rem 1.5rem rgba(15, 23, 42, 0.08);
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
+  box-shadow: 0 0.45rem 1.5rem rgba(0, 0, 0, 0.08);
   backdrop-filter: blur(14px);
 }
 .moment-language-toggle button {
   min-height: 2rem;
   border-radius: 999px;
   padding: 0.35rem 0.75rem;
-  color: #64748b;
+  color: #565960;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   transition: 0.15s ease;
 }
 .moment-language-toggle button:hover,

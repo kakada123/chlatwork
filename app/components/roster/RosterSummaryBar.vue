@@ -103,7 +103,7 @@ const exceeded = computed(
   align-items: center;
   gap: 8px 18px;
   padding: 9px 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .summary-metric {
   display: inline-flex;
@@ -122,7 +122,7 @@ const exceeded = computed(
 }
 .summary-metric small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .metric-work .metric-label {
   color: var(--teal);
@@ -136,14 +136,18 @@ const exceeded = computed(
 }
 .metric-al .metric-label,
 .metric-half .metric-label {
-  color: #8b5cf6;
+  color: #6d3fd4;
+}
+.dark .metric-al .metric-label,
+.dark .metric-half .metric-label {
+  color: #b79cff;
 }
 .summary-warning {
   display: flex;
   align-items: center;
   gap: 6px;
   color: var(--red);
-  font-size: 11px;
+  font-size: 12px;
   padding-bottom: 8px;
 }
 @media (max-width: 540px) {

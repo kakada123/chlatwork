@@ -189,11 +189,11 @@ defineExpose({ focusAmount, resetForm });
   <form class="min-w-0 max-w-full space-y-3 sm:space-y-5" @submit.prevent="submit">
     <div class="sm:grid sm:grid-cols-[minmax(12rem,1fr)_minmax(10rem,14rem)] sm:items-end sm:gap-3">
       <div class="min-w-0">
-        <label :for="amountId" class="sr-only sm:not-sr-only sm:mb-2 sm:block sm:text-sm sm:font-bold sm:text-slate-700 sm:dark:text-white/75">
+        <label :for="amountId" class="sr-only sm:not-sr-only sm:mb-2 sm:block sm:text-sm sm:font-semibold sm:text-slate-700 sm:dark:text-white/75">
           {{ t("products.expenses.amount") }}
         </label>
         <div class="relative">
-          <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-xl font-black text-sky-600 dark:text-cyan-200">
+          <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-xl font-semibold text-sky-600 dark:text-cyan-200">
             {{ props.currency === "USD" ? "$" : "៛" }}
           </span>
           <input
@@ -205,12 +205,12 @@ defineExpose({ focusAmount, resetForm });
             inputmode="decimal"
             autocomplete="off"
             maxlength="15"
-            class="h-14 min-w-0 w-full rounded-2xl border border-sky-200 bg-sky-50/70 pl-12 pr-20 text-right text-2xl font-black tabular-nums text-slate-950 outline-none transition placeholder:text-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 dark:border-cyan-300/20 dark:bg-cyan-300/[0.07] dark:text-white dark:placeholder:text-white/20 dark:focus:border-cyan-300/60 dark:focus:ring-cyan-300/10 sm:h-16 sm:text-3xl"
+            class="h-14 min-w-0 w-full rounded-2xl border border-sky-200 bg-sky-50/70 pl-12 pr-20 text-right text-2xl font-semibold tabular-nums text-slate-950 outline-none transition placeholder:text-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 dark:border-cyan-300/20 dark:bg-cyan-300/[0.07] dark:text-white dark:placeholder:text-white/20 dark:focus:border-cyan-300/60 dark:focus:ring-cyan-300/10 sm:h-16 sm:text-3xl"
             placeholder="0.00"
             :aria-describedby="error ? `${currencyId} ${errorId}` : currencyId"
             :disabled="props.busy"
           />
-          <span :id="currencyId" class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-black tracking-wider text-slate-500 dark:text-white/45">
+          <span :id="currencyId" class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-semibold tracking-wider text-slate-500 dark:text-white/45">
             {{ props.currency }}
           </span>
         </div>
@@ -218,7 +218,7 @@ defineExpose({ focusAmount, resetForm });
 
       <button
         type="submit"
-        class="hidden h-16 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 text-base font-black text-white shadow-lg shadow-sky-600/20 transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-cyan-200/10 dark:hover:bg-cyan-100 dark:focus-visible:ring-offset-[#101214] sm:inline-flex"
+        class="hidden h-16 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 text-base font-semibold text-white shadow-lg shadow-sky-600/20 transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-cyan-200/10 dark:hover:bg-cyan-100 dark:focus-visible:ring-offset-[#101214] sm:inline-flex"
         :disabled="props.busy"
       >
         <ReceiptText class="h-5 w-5" aria-hidden="true" />
@@ -227,12 +227,12 @@ defineExpose({ focusAmount, resetForm });
     </div>
 
     <fieldset class="min-w-0 max-w-full overflow-hidden">
-      <legend class="sr-only sm:not-sr-only sm:mb-2 sm:block sm:text-sm sm:font-bold sm:text-slate-700 sm:dark:text-white/75">{{ t("products.expenses.category") }}</legend>
+      <legend class="sr-only sm:not-sr-only sm:mb-2 sm:block sm:text-sm sm:font-semibold sm:text-slate-700 sm:dark:text-white/75">{{ t("products.expenses.category") }}</legend>
       <details ref="categoryPicker" class="group rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.04] sm:hidden">
         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500">
           <span class="min-w-0">
-            <span class="block text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-white/40">{{ t("products.expenses.category") }}</span>
-            <span class="block truncate font-black text-slate-800 dark:text-white">{{ category === "__custom__" ? categoryLabel : productText(categoryLabel) }}</span>
+            <span class="block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-white/40">{{ t("products.expenses.category") }}</span>
+            <span class="block truncate font-semibold text-slate-800 dark:text-white">{{ category === "__custom__" ? categoryLabel : productText(categoryLabel) }}</span>
           </span>
           <ChevronDown class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" aria-hidden="true" />
         </summary>
@@ -246,7 +246,7 @@ defineExpose({ focusAmount, resetForm });
             v-for="item in filteredCategories"
             :key="`mobile-${productText(item)}`"
             type="button"
-            class="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             :class="category === item
               ? 'border-sky-500 bg-sky-600 text-white dark:border-cyan-200 dark:bg-cyan-200 dark:text-slate-950'
               : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/65'"
@@ -259,7 +259,7 @@ defineExpose({ focusAmount, resetForm });
           <p v-if="!filteredCategories.length" role="status" class="col-span-2 px-3 py-4 text-center text-sm text-slate-500 dark:text-white/45">{{ t("products.expenses.no_categories_found") }}</p>
           <button
             type="button"
-            class="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             :class="category === '__custom__'
               ? 'border-sky-500 bg-sky-600 text-white dark:border-cyan-200 dark:bg-cyan-200 dark:text-slate-950'
               : 'border-dashed border-slate-300 bg-slate-50 text-slate-600 dark:border-white/15 dark:bg-white/[0.04] dark:text-white/65'"
@@ -278,7 +278,7 @@ defineExpose({ focusAmount, resetForm });
           v-for="item in featuredCategories"
           :key="item"
           type="button"
-          class="inline-flex min-h-11 min-w-[6rem] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-w-0"
+          class="inline-flex min-h-11 min-w-[6rem] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-w-0"
           :class="category === item
             ? 'border-sky-500 bg-sky-600 text-white shadow-sm dark:border-cyan-200 dark:bg-cyan-200 dark:text-slate-950'
             : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:bg-sky-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-white/65 dark:hover:bg-white/10'"
@@ -356,7 +356,7 @@ defineExpose({ focusAmount, resetForm });
               type="button"
               :aria-label="t(&quot;products.common.choose_custom_category&quot;)"
               :disabled="props.busy"
-              class="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-sky-700 transition hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 disabled:opacity-50 dark:text-cyan-200 dark:hover:bg-cyan-200/5"
+              class="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-sky-700 transition hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 disabled:opacity-50 dark:text-cyan-200 dark:hover:bg-cyan-200/5"
               @click="selectDesktopCategory('__custom__')"
             >
               <Plus class="size-4" aria-hidden="true" />
@@ -381,7 +381,7 @@ defineExpose({ focusAmount, resetForm });
     </fieldset>
 
     <div v-if="props.initialRow" class="sm:hidden">
-      <p class="mb-1.5 text-xs font-bold text-slate-500 dark:text-white/50">{{ t("products.expenses.date") }}</p>
+      <p class="mb-1.5 text-xs font-semibold text-slate-500 dark:text-white/50">{{ t("products.expenses.date") }}</p>
       <ModernDateInput v-model="date" placement="top" :aria-label="t(&quot;products.common.entry_date&quot;)" />
     </div>
 
@@ -414,17 +414,17 @@ defineExpose({ focusAmount, resetForm });
     </div>
 
     <details :open="Boolean(props.initialRow)" class="group hidden rounded-2xl border border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.035] sm:block">
-      <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-bold text-slate-600 dark:text-white/65">
+      <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-slate-600 dark:text-white/65">
         {{ t("products.expenses.date_and_note") }}
         <ChevronDown class="h-4 w-4 transition group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div class="grid gap-4 border-t border-slate-200 p-4 dark:border-white/10 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-bold text-slate-500 dark:text-white/50">{{ t("products.expenses.date") }}</label>
+          <label class="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-white/50">{{ t("products.expenses.date") }}</label>
           <ModernDateInput v-model="date" placement="top" :aria-label="t(&quot;products.common.expense_date&quot;)" />
         </div>
         <div>
-          <label :for="desktopNoteId" class="mb-1.5 block text-xs font-bold text-slate-500 dark:text-white/50">{{ t("products.expenses.note_optional") }}</label>
+          <label :for="desktopNoteId" class="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-white/50">{{ t("products.expenses.note_optional") }}</label>
           <input
             :id="desktopNoteId"
             v-model.trim="note"
@@ -444,7 +444,7 @@ defineExpose({ focusAmount, resetForm });
 
     <button
       type="submit"
-      class="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 py-3.5 text-base font-black text-white shadow-lg shadow-sky-600/20 transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-cyan-200/10 dark:hover:bg-cyan-100 dark:focus-visible:ring-offset-[#101214] sm:hidden"
+      class="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 py-3.5 text-base font-semibold text-white shadow-lg shadow-sky-600/20 transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-cyan-200/10 dark:hover:bg-cyan-100 dark:focus-visible:ring-offset-[#101214] sm:hidden"
       :disabled="props.busy"
     >
       <ReceiptText class="h-5 w-5" aria-hidden="true" />

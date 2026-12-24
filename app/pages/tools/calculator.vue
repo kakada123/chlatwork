@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 text-slate-950 dark:text-white">
     <div>
-      <h1 class="text-lg font-bold text-slate-950 dark:text-white">
+      <h1 class="text-lg font-semibold text-slate-950 dark:text-white">
         {{ t("tools.calculator.dateCalculator") }}
       </h1>
       <p class="text-sm text-slate-500 dark:text-white/60">

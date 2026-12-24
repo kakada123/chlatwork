@@ -136,15 +136,15 @@ async function confirm() {
 <template>
   <div v-if="details.credits" class="space-y-6">
     <div class="grid gap-3 sm:grid-cols-3">
-      <div class="rounded-xl bg-violet-50 p-4 dark:bg-violet-400/10">
+      <div class="rounded-xl bg-sky-50 p-4 dark:bg-sky-400/10">
         <p class="text-xs text-slate-500">{{ t("shared.components_admin_bot_user_credits.shared_balance") }}</p>
-        <p class="mt-1 text-2xl font-bold">
+        <p class="mt-1 text-2xl font-semibold">
           {{ details.credits.user.balance }}
         </p>
       </div>
       <div class="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
         <p class="text-xs text-slate-500">{{ t("shared.components_admin_bot_user_credits.used_today") }}</p>
-        <p class="mt-1 text-2xl font-bold">
+        <p class="mt-1 text-2xl font-semibold">
           {{ details.credits.usage.used }}
           <span class="text-sm font-normal text-slate-500"
             >/ {{ details.credits.usage.limit }}</span
@@ -153,7 +153,7 @@ async function confirm() {
       </div>
       <div class="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
         <p class="text-xs text-slate-500">{{ t("shared.components_admin_bot_user_credits.remaining_today") }}</p>
-        <p class="mt-1 text-2xl font-bold">
+        <p class="mt-1 text-2xl font-semibold">
           {{ details.credits.usage.remaining }}
         </p>
       </div>
@@ -229,21 +229,21 @@ async function confirm() {
         </label>
         <button
           type="submit"
-          class="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+          class="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
         >
           {{ t("shared.components_admin_bot_user_access.review_change") }}
         </button>
       </fieldset>
       <div
         v-if="pending"
-        class="space-y-3 rounded-xl bg-violet-50 p-4 text-sm dark:bg-violet-400/10"
+        class="space-y-3 rounded-xl bg-sky-50 p-4 text-sm dark:bg-sky-400/10"
       >
         <p class="font-semibold">{{ pending.summary }}</p>
         <p>{{ pending.change.body.reason }}</p>
         <button
           type="button"
           :disabled="saving"
-          class="rounded-lg bg-violet-600 px-3 py-2 text-white disabled:opacity-50"
+          class="rounded-lg bg-sky-600 px-3 py-2 text-white disabled:opacity-50"
           @click="confirm"
         >
           {{ saving ? t("shared.common.saving") : t("shared.components_admin_bot_user_credits.confirm_adjustment") }}

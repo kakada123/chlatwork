@@ -190,3 +190,7 @@ export function getCalendarYearEvents(year: number): CalendarEvent[] {
     .filter((day) => day !== null)
     .flatMap((day) => day.events);
 }
+
+/** Lunar dates are Khmer notation in either interface language, so they never depend on which translations are loaded. */
+export const lunarDateText = ({ lunar }: CalendarDay) => `${toKhmerDigits(lunar.day)}${lunar.moonPhaseName} ខែ${lunar.monthName}`;
+export const lunarYearText = ({ lunar }: CalendarDay) => `ឆ្នាំ${lunar.animalYearName} ${lunar.sakName} ព.ស.${toKhmerDigits(lunar.beYear)}`;

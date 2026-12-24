@@ -199,11 +199,11 @@ summary::-webkit-details-marker {
 }
 summary strong {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
 }
 summary small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 5px;
 }
@@ -228,7 +228,7 @@ summary > span:last-child {
 .browser-filters label {
   display: grid;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .browser-filters input {
@@ -244,7 +244,7 @@ summary > span:last-child {
 }
 .result-count {
   margin: 13px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .annual-events {
@@ -255,7 +255,7 @@ summary > span:last-child {
 h3 {
   color: var(--red);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
@@ -285,7 +285,7 @@ li strong {
 }
 li small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--teal);
   margin-top: 3px;
 }
@@ -294,7 +294,7 @@ li small.public-holiday {
 }
 .occasion-note {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -303,7 +303,7 @@ li small.public-holiday {
   margin: 0 0 10px 35px;
   min-height: 30px;
   color: var(--red);
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -315,7 +315,7 @@ li small.public-holiday {
   margin-top: 20px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .celebration-sources a {
   text-decoration: underline;

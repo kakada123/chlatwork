@@ -12,20 +12,20 @@ const payouts = computed(() => ([
 </script>
 
 <template>
-  <section id="kla-klok-rules" class="px-5 py-14 sm:px-10 lg:px-16">
+  <section id="kla-klok-rules" class="px-5 py-8 sm:px-10 lg:px-16">
     <div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
       <div>
-        <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">{{ t("products.games.rules") }}</p>
-        <h2 class="mt-3 text-2xl font-bold text-white sm:text-3xl">{{ t("products.games.rules.scoring") }}</h2>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">{{ t("products.games.rules") }}</p>
+        <h2 class="mt-3 text-2xl font-semibold text-white sm:text-3xl">{{ t("products.games.rules.scoring") }}</h2>
         <p class="mt-4 max-w-xl text-sm leading-7 text-white/60">
           {{ t("products.games.rules.scoring_help") }}
         </p>
-        <p class="mt-3 max-w-xl text-sm leading-7 text-white/45">
+        <p class="mt-3 max-w-xl text-sm leading-7 text-white/60">
           {{ t("products.games.select_symbols_and_roll_three_dice_each_matching_die_awards_the_selected_point_value_and_a_matched_symbols_stake_is_returned") }}
         </p>
       </div>
 
-      <div class="overflow-hidden rounded-2xl border border-white/10 bg-[#0e2138]">
+      <div class="overflow-hidden rounded-2xl border border-white/10 bg-[#1e1f22]">
         <div
           v-for="payout in payouts"
           :key="payout.multiplier"
@@ -33,9 +33,9 @@ const payouts = computed(() => ([
         >
           <div>
             <strong class="block text-sm text-white">{{ payout.dice }}</strong>
-            <span class="mt-1 block text-xs leading-5 text-white/50">{{ payout.detail }}</span>
+            <span class="mt-1 block text-xs leading-5 text-white/60">{{ payout.detail }}</span>
           </div>
-          <span class="rounded-xl bg-amber-300/15 px-4 py-2 text-xl font-black text-amber-300">{{ payout.multiplier }}</span>
+          <span class="rounded-xl bg-amber-300/15 px-4 py-2 text-xl font-semibold text-amber-300">{{ payout.multiplier }}</span>
         </div>
         <div class="border-t border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm leading-6 text-amber-100 sm:p-5">
           {{ t("products.games.rules.example_start") }} <strong class="text-amber-300">2×</strong> {{ t("products.games.rules.example_end") }}

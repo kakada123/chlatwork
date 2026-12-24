@@ -33,7 +33,7 @@ async function connect() {
   <div>
     <button
       :disabled="busy"
-      class="rounded-xl bg-violet-600 px-4 py-2.5 font-medium text-white disabled:opacity-50"
+      class="rounded-xl bg-sky-600 px-4 py-2.5 font-medium text-white disabled:opacity-50"
       @click="connect"
     >
       {{ busy ? t("shared.components_bot_group_connect.opening_telegram") : t("shared.components_bot_group_connect.connect_a_group") }}

@@ -57,6 +57,7 @@ function load(
     useFeatureAvailability: () => ({ websiteEnabled: () => true }),
     useRoute: () => ({ fullPath: "/", path: "/" }),
     useState: () => vue.ref(null),
+    useScrolled: () => vue.ref(false),
   };
   const deps: Record<string, unknown> = {
     vue,

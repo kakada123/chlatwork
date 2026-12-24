@@ -20,9 +20,9 @@ test("protected account route uses auth middleware", () => {
 });
 
 test("signed-in navigation displays the user avatar with an initials fallback", () => {
-  const layout = readFileSync("app/layouts/default.vue", "utf8");
+  const layout = readFileSync("app/components/layout/AppHeader.vue", "utf8");
 
-  assert.match(layout, /authUser\.avatarUrl && !headerAvatarFailed/);
+  assert.match(layout, /authUser\?\.avatarUrl && !headerAvatarFailed/);
   assert.match(layout, /@error="handleHeaderAvatarError"/);
   assert.match(layout, /authUserInitials/);
   assert.match(layout, /referrerpolicy="no-referrer"/);

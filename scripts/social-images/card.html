@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("%font:PlusJakartaSans-latin%"); font-weight: 200 800; }
+  @font-face { font-family: "Google Sans"; src: url("%font:GoogleSans-latin%"); font-weight: 400 700; }
+  @font-face { font-family: "Google Sans"; src: url("%font:GoogleSans-khmer%"); font-weight: 400 700; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; }
+  * { box-sizing: border-box; margin: 0; }
+  html { --app-font: "Plus Jakarta Sans", "Google Sans", sans-serif; }
+  html[lang="km"] { --app-font: "Google Sans", "Plus Jakarta Sans", sans-serif; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #fff; color: #000; font-family: var(--app-font); -webkit-font-smoothing: antialiased; }
+  .dots { position: absolute; inset: 0 0 0 640px; background: radial-gradient(circle, #d9dbdf 1.6px, transparent 2px) 0 0 / 28px 28px; -webkit-mask: radial-gradient(circle at 58% 50%, #000 20%, transparent 68%); }
+  .halo { position: absolute; left: 712px; top: 95px; width: 440px; height: 440px; border-radius: 50%; background: #f4f5f6; }
+  #robot { position: absolute; left: 692px; top: 75px; width: 480px; height: 480px; overflow: visible; font-family: var(--app-font); }
+  #logo { position: absolute; left: 72px; top: 64px; height: 44px; }
+  #logo svg { display: block; height: 100%; width: auto; }
+  #copy { position: absolute; left: 72px; top: 132px; bottom: 64px; width: 610px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+  #title { font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: break-word; }
+  #description { font-size: 30px; font-weight: 500; line-height: 1.45; letter-spacing: -0.01em; text-wrap: pretty; }
+  html[lang="km"] #title { font-weight: 700; line-height: 1.45; letter-spacing: 0; }
+  html[lang="km"] #description { line-height: 1.7; letter-spacing: 0; font-size: 28px; }
+</style>
+<div class="dots"></div>
+<div class="halo"></div>
+<div id="logo">%logo%</div>
+<div id="copy"><h1 id="title"></h1><p id="description"></p></div>
+<svg id="robot" viewBox="0 0 160 160"></svg>
+</html>

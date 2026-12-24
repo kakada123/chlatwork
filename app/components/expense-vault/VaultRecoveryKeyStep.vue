@@ -59,12 +59,12 @@ function confirm() {
       {{ t("tools.expenseVault.recoveryKeyIntro") }}
     </p>
     <ol
-      class="grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-slate-50 p-4 font-mono text-base font-bold dark:bg-white/5 min-[420px]:grid-cols-3 sm:grid-cols-4"
+      class="grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-slate-50 p-4 font-mono text-base font-semibold dark:bg-white/5 min-[420px]:grid-cols-3 sm:grid-cols-4"
       :aria-label="t('tools.expenseVault.recoveryKey')"
       data-recovery-key
     >
       <li v-for="(group, index) in groups" :key="index" class="flex items-baseline gap-2">
-        <span class="w-5 text-right text-[10px] font-medium text-slate-400 dark:text-white/40">{{ index + 1 }}</span>
+        <span class="w-5 text-right text-[12px] font-medium text-slate-400 dark:text-white/40">{{ index + 1 }}</span>
         <span class="select-all tracking-wider">{{ group }}</span>
       </li>
     </ol>
@@ -89,7 +89,7 @@ function confirm() {
       {{ t("tools.expenseVault.confirmRecoveryKey") }}
     </p>
     <div class="grid grid-cols-2 gap-3">
-      <label v-for="(position, index) in asked" :key="position" class="text-sm font-bold">
+      <label v-for="(position, index) in asked" :key="position" class="text-sm font-semibold">
         {{ t("tools.expenseVault.groupNumber", { number: position + 1 }) }}
         <input
           v-model="answers[index]"

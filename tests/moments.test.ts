@@ -568,3 +568,10 @@ test("Moment editor uses the shared language while public pages retain their lan
   assert.match(siteLanguage, /const ENABLE_KHMER_LOCALIZATION = true/);
   assert.match(login, /sign_in_to_continue/);
 });
+
+test("Moment copy is read on demand so the browser never keeps untranslated keys", () => {
+  for (const locale of ["en", "km"] as const) {
+    assert.equal(typeof Object.getOwnPropertyDescriptor(MOMENT_COPY, locale)?.get, "function");
+    assert.doesNotMatch(MOMENT_COPY[locale].creator.title, /^products\./);
+  }
+});

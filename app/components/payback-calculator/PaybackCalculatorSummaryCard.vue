@@ -58,7 +58,7 @@ function balanceClass(value: number) {
   <section class="payback-card money-summary-surface min-w-0 rounded-2xl border p-5 shadow-sm shadow-sky-100/60 sm:p-6">
     <div class="mb-5 flex items-start justify-between gap-4">
       <div>
-        <h2 class="font-bold">
+        <h2 class="font-semibold">
           {{ t("products.payback.settlement") }}
         </h2>
         <p class="money-summary-muted mt-1 text-sm">
@@ -92,13 +92,13 @@ function balanceClass(value: number) {
         <div class="money-summary-muted text-xs font-semibold uppercase tracking-wide">
           {{ t("products.payback.people") }}
         </div>
-        <div class="text-lg font-bold">{{ props.people.length }}</div>
+        <div class="text-lg font-semibold">{{ props.people.length }}</div>
       </div>
       <div class="money-summary-card-muted min-w-0 rounded-xl border p-3">
         <div class="money-summary-muted text-xs font-semibold uppercase tracking-wide">
           {{ t("products.payback.total_paid") }}
         </div>
-        <div class="min-w-0 truncate text-base font-bold leading-tight sm:text-lg">
+        <div class="min-w-0 truncate text-base font-semibold leading-tight sm:text-lg">
           <MoneyAmount :value="props.total" :currency="props.currency" />
         </div>
       </div>
@@ -106,14 +106,14 @@ function balanceClass(value: number) {
         <div class="money-summary-muted text-xs font-semibold uppercase tracking-wide">
           {{ t("products.payback.each_share") }}
         </div>
-        <div class="min-w-0 truncate text-base font-bold leading-tight sm:text-lg">
+        <div class="min-w-0 truncate text-base font-semibold leading-tight sm:text-lg">
           <MoneyAmount :value="props.avg" :currency="props.currency" />
         </div>
       </div>
     </div>
 
     <div class="mt-6">
-      <h3 class="mb-3 text-sm font-bold">
+      <h3 class="mb-3 text-sm font-semibold">
         {{ t("products.payback.payment_breakdown") }}
       </h3>
 
@@ -165,7 +165,7 @@ function balanceClass(value: number) {
     </div>
 
     <div class="mt-6">
-      <h3 class="mb-3 text-sm font-bold">
+      <h3 class="mb-3 text-sm font-semibold">
         {{ t("products.payback.payments_to_make") }}
       </h3>
 
@@ -190,7 +190,7 @@ function balanceClass(value: number) {
             />
             <span class="min-w-0 truncate font-semibold">{{ settlement.to }}</span>
           </div>
-          <div class="shrink-0 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-right text-sm font-bold text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-200">
+          <div class="shrink-0 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-right text-sm font-semibold text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-200">
             <MoneyAmount
               :value="settlement.amount"
               :currency="props.currency"

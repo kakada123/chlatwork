@@ -22,7 +22,7 @@ test("JekLuy's local-only shell skips the ad session fetch while other pages ret
     const module = { exports: {} as any };
     new Function("require", "module", "exports", ...Object.keys(globals), code)(
       (name: string) => name === "~/lib/ad-visibility"
-        ? { canShowAdsForUser }
+        ? { ADS_ENABLED: true, canShowAdsForUser }
         : { useFeatureAvailability: () => ({ loaded: ref(true), isEnabled: () => true, refresh: async () => {} }) },
       module, module.exports, ...Object.values(globals),
     );

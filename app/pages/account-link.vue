@@ -298,7 +298,7 @@ async function refreshAnalytics() {
 </script>
 
 <template>
-  <main class="link-editor mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12" :class="{ 'link-editor-mobile': product === 'link' }">
+  <main class="link-editor w-full" :class="{ 'link-editor-mobile': product === 'link' }">
     <NuxtLink
       to="/account"
       class="mb-6 hidden items-center gap-2 text-sm text-slate-500 dark:text-white/60 sm:inline-flex"
@@ -311,7 +311,7 @@ async function refreshAnalytics() {
         >
           <Link2 :size="18" /> ChlatWork Link
         </p>
-        <h1 class="text-3xl font-bold tracking-tight">
+        <h1 class="text-3xl font-semibold tracking-tight">
           <span v-if="product === 'link'" class="sm:hidden">{{ t("products.links.your_page") }}</span><span :class="product === 'link' ? 'hidden sm:inline' : undefined">{{ t("products.links.your_corner_of_the_internet") }}</span>
         </h1>
         <p class="mt-2 text-sm text-slate-500 dark:text-white/60">
@@ -354,7 +354,7 @@ async function refreshAnalytics() {
     >
       <Check :size="18" />{{ productText(message) }}
     </p>
-    <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
       <section
         id="link-editor-form"
         class="editor-panel rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.03] sm:p-7"
@@ -839,7 +839,7 @@ async function refreshAnalytics() {
 .editor-panel textarea,
 .editor-panel select {
   width: 100%;
-  border: 1px solid #94a3b850;
+  border: 1px solid #a3a3a350;
   border-radius: 12px;
   padding: 11px 13px;
   background: transparent;
@@ -849,7 +849,7 @@ async function refreshAnalytics() {
 }
 .editor-panel select option {
   background: #fff;
-  color: #0f172a;
+  color: #202124;
 }
 .editor-panel input[type="color"] {
   height: 44px;
@@ -858,18 +858,18 @@ async function refreshAnalytics() {
 .editor-panel input:focus,
 .editor-panel textarea:focus,
 .editor-panel select:focus {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--app-color-focus-border);
   outline-offset: 2px;
 }
 small {
   display: block;
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-secondary);
   font-weight: 400;
   line-height: 1.6;
 }
 :global(.dark) small {
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 .primary-button,
 .secondary-button,
@@ -885,12 +885,12 @@ small {
   cursor: pointer;
 }
 .primary-button {
-  background: #0284c7;
-  color: #fff;
+  background: var(--app-color-brand);
+  color: var(--app-color-on-brand);
 }
 .secondary-button,
 .upload-button {
-  border: 1px solid #94a3b850;
+  border: 1px solid #a3a3a350;
 }
 .upload-button {
   position: relative;
@@ -905,7 +905,7 @@ small {
   width: 100%;
 }
 .upload-button:focus-within {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--app-color-focus-border);
   outline-offset: 2px;
 }
 .field-label {
@@ -920,7 +920,7 @@ small {
   font-size: 12px;
 }
 .enabled-label input {
-  accent-color: #0284c7;
+  accent-color: var(--app-color-brand);
   width: 16px;
   height: 16px;
 }
@@ -933,7 +933,7 @@ small {
   font-weight: 600;
 }
 .theme-choice.selected {
-  border-color: #38bdf8;
+  border-color: var(--app-color-focus-border);
 }
 .theme-choice span {
   display: grid;
@@ -951,11 +951,11 @@ small {
 }
 .reorder-button {
   padding: 5px;
-  border: 1px solid #94a3b850;
+  border: 1px solid #a3a3a350;
   border-radius: 6px;
 }
 .stat {
-  border: 1px solid #94a3b850;
+  border: 1px solid #a3a3a350;
   border-radius: 16px;
   padding: 20px;
 }

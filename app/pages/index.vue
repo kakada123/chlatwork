@@ -15,8 +15,5 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
-    <LandingProductDirectory />
-    <LandingPage />
-  </div>
+  <LandingHomePage />
 </template>

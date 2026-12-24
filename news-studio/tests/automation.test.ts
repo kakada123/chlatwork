@@ -599,3 +599,69 @@ test("settings are validated and the summary matches the behavior", () => {
   a.publishing.mode = "immediate";
   assert.match(text(a), /as soon as it is ready/);
 });
+
+test("a channel can require a real picture", async () => {
+  const photo = "data:image/jpeg;base64,AQ==";
+  let online = true;
+  const images = ["https://news.example/1.jpg"];
+  const { desk, sent } = workspace(
+    [article(0), article(1, { images }), article(2, { images })],
+    {
+      media: async (s) => (s.images.length && online ? [photo] : []),
+    },
+  );
+  desk.saveSource({ ...source, rights: true });
+  desk.saveChannel({ ...channel, realPhoto: true });
+  configure(desk, {
+    approval: { required: false },
+    publishing: { enabled: true, mode: "immediate" },
+  });
+  await desk.work("discovery", true);
+  await desk.process(1);
+  await desk.work("publishing");
+  const job = (id: number) => desk.state().jobs.find((j) => j.id === id)!;
+
+  // No photo at the source: held, and no action can push it through.
+  assert.equal(job(1).status, "Review");
+  assert.equal(job(1).noPhoto, true);
+  for (const action of ["approve", "send"])
+    assert.throws(() => desk.review(1, action), /no picture/);
+  assert.throws(
+    () => desk.review(1, "schedule", Date.now() + 60000),
+    /no picture/,
+  );
+  assert.equal(sent.length, 0);
+
+  // A chosen photo releases it, in a layout other than the short caption too.
+  desk.updatePost(1, { photo });
+  assert.equal(job(1).noPhoto, false);
+  desk.review(1, "send");
+  await desk.deliver(1);
+  assert.equal(job(1).status, "Published");
+
+  await desk.process(2);
+  await desk.work("publishing");
+  assert.equal(job(2).status, "Published");
+
+  // A download failure is held for a person, then works once it recovers.
+  online = false;
+  await desk.process(3);
+  await desk.work("publishing");
+  assert.equal(job(3).status, "Review");
+  assert.match(job(3).error, /No picture/);
+  assert.equal(sent.length, 2);
+  online = true;
+  desk.review(3, "send");
+  await desk.deliver(3);
+  assert.equal(sent.length, 3);
+});
+
+test("photo rights still apply when a real picture is required", async () => {
+  const { desk } = workspace([
+    article(0, { images: ["https://news.example/1.jpg"] }),
+  ]);
+  desk.saveChannel({ ...channel, realPhoto: true });
+  await desk.work("discovery", true);
+  await desk.process(1);
+  assert.equal(desk.state().jobs[0].noPhoto, true);
+});

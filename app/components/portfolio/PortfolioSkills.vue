@@ -1,11 +1,11 @@
 <template>
-  <section id="skills" class="px-5 py-14 sm:px-8 lg:px-12">
+  <section id="skills" class="px-5 py-6 sm:px-8 lg:px-12">
     <div class="mx-auto max-w-7xl">
       <div data-reveal class="max-w-3xl">
-        <p class="text-sm font-bold uppercase text-cyan-700 dark:text-cyan-200/90">
+        <p class="text-sm font-semibold uppercase text-sky-700 dark:text-cyan-200/90">
           {{ t("shared.components_portfolio_portfolio_skills.skills") }}
         </p>
-        <h2 class="mt-3 text-3xl font-black text-slate-950 sm:text-4xl dark:text-white">
+        <h2 class="mt-3 text-3xl font-semibold text-slate-950 sm:text-4xl dark:text-white">
           {{ t("shared.components_portfolio_portfolio_skills.backend_first_full_stack_when_the_product_needs_it") }}
         </h2>
       </div>
@@ -19,7 +19,7 @@
           class="group rounded-2xl border border-sky-100/90 bg-white/75 p-5 shadow-sm shadow-sky-100/70 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-sky-200 hover:bg-white hover:shadow-[0_24px_70px_rgba(14,165,233,0.18)] dark:border-white/10 dark:bg-white/[0.06] dark:shadow-none dark:hover:border-white/20 dark:hover:bg-white/[0.09] dark:hover:shadow-[0_24px_70px_rgba(0,0,0,0.28)]"
         >
           <div
-            class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-slate-950 shadow-lg shadow-black/25 transition group-hover:scale-105 dark:bg-white/10 dark:text-white dark:shadow-black/40"
+            class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 items-center justify-center rounded-2xl"
           >
             <PortfolioIcon
               :paths="group.icon.paths"
@@ -27,7 +27,7 @@
               class="h-6 w-6"
             />
           </div>
-          <h3 class="mt-5 text-lg font-black text-slate-950 dark:text-white">{{ group.title }}</h3>
+          <h3 class="mt-5 text-lg font-semibold text-slate-950 dark:text-white">{{ group.title }}</h3>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
             {{ group.description }}
           </p>

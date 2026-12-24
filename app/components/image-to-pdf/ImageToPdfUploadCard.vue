@@ -24,7 +24,7 @@
     >
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
         <span
-          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-white text-gray-700 shadow-sm transition group-hover:shadow dark:border-white/10 dark:bg-white/10 dark:text-white"
+          class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
           aria-hidden="true"
         >
           <svg

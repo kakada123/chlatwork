@@ -18,9 +18,9 @@ const emit = defineEmits<{
   search: [];
 }>();
 
-const baseClass = "mobile-pressable group flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1.5 py-1.5 text-[10px] leading-none transition-[background-color,color,box-shadow,transform] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
-const inactiveClass = "font-semibold text-slate-500 hover:bg-slate-100/80 dark:text-white/55 dark:hover:bg-white/[0.08]";
-const activeClass = "bg-slate-200/90 font-bold text-sky-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_5px_14px_rgba(15,23,42,0.12)] ring-1 ring-black/[0.04] dark:bg-white/[0.14] dark:text-sky-400 dark:ring-white/10";
+const baseClass = "mobile-pressable group flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1.5 py-1.5 text-[12px] leading-none transition-[background-color,color,box-shadow,transform] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+const inactiveClass = "font-medium text-[var(--text-navigation)] hover:bg-slate-100/80 dark:text-[var(--text-navigation)] dark:hover:bg-white/[0.08]";
+const activeClass = "bg-slate-200/90 font-semibold text-[var(--app-color-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_5px_14px_rgba(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:bg-white/[0.14] dark:text-[var(--app-color-accent)] dark:ring-white/10";
 // Search is a shell-level destination, so it exclusively owns the active state while open.
 const isHomeActive = computed(
   () => !props.searchActive && (props.routePath === "/" || props.routePath === "/km"),
@@ -40,7 +40,7 @@ const isAccountActive = computed(
     :aria-label="t(&quot;shared.components_layout_mobile_bottom_nav.mobile_primary_navigation&quot;)"
   >
     <div
-      class="mx-auto grid max-w-md gap-1 rounded-[2rem] border border-slate-200/80 bg-white/80 p-1.5 shadow-[0_14px_40px_rgba(15,23,42,0.20)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#17191d]/85 dark:shadow-[0_16px_44px_rgba(0,0,0,0.48)]"
+      class="mx-auto grid max-w-md gap-1 rounded-[2rem] border border-slate-200/80 bg-white/80 p-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.20)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#17191d]/85 dark:shadow-[0_16px_44px_rgba(0,0,0,0.48)]"
       :class="showQuickExpenseSlot ? 'grid-cols-5' : 'grid-cols-4'"
     >
       <NuxtLink

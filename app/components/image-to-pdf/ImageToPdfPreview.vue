@@ -124,7 +124,7 @@
                   <div
                     v-for="slot in emptySlotCount(page.images.length)"
                     :key="slot"
-                    class="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-gray-200 bg-white/60 text-[11px] font-medium text-gray-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/35"
+                    class="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-gray-200 bg-white/60 text-[12px] font-medium text-gray-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/35"
                   >{{ t("tools.imageToPdf.emptySlot") }}</div>
                 </div>
               </div>
@@ -137,7 +137,7 @@
             </p>
             <p
               v-if="emptySlotCount(page.images.length) > 0"
-              class="rounded-full border border-dashed border-gray-200 bg-gray-50 px-3 py-1 text-[11px] font-medium text-gray-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/40"
+              class="rounded-full border border-dashed border-gray-200 bg-gray-50 px-3 py-1 text-[12px] font-medium text-gray-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/40"
             >
               {{ t(emptySlotCount(page.images.length) === 1 ? "tools.imageToPdf.emptySlotCount.one" : "tools.imageToPdf.emptySlotCount.other", { count: emptySlotCount(page.images.length) }) }}
             </p>

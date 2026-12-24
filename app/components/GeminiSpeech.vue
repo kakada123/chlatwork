@@ -52,6 +52,7 @@ const busy = ref(false),
   error = ref(""),
   url = ref(""),
   preview = ref("");
+useReportToolActivity({ busy: () => busy.value, failed: () => Boolean(error.value) });
 const player = ref<HTMLAudioElement>();
 let parts: Blob[] = [],
   take = "",
@@ -207,7 +208,7 @@ async function run(action: "preview" | "generate" | "mp3") {
         :disabled="busy"
         :lang="settings.lang"
         class="h-64 w-full resize-y rounded-lg border bg-transparent p-3 text-base leading-8 lg:h-80"
-        style="font-family: &quot;Google Sans&quot;, var(--khmer-font)"
+        style="font-family: var(--khmer-font)"
       />
       <p class="opacity-80">
         {{
@@ -352,7 +353,7 @@ a,
 select,
 input:not([type="checkbox"]),
 fieldset textarea {
-  border: 1px solid #94a3b866;
+  border: 1px solid #a3a3a366;
   border-radius: 0.6rem;
   padding: 0.6rem 0.8rem;
   min-height: 44px;
@@ -366,7 +367,7 @@ fieldset textarea {
   margin-top: 0.35rem;
 }
 option {
-  color: #111827;
+  color: #202124;
   background: white;
 }
 label {

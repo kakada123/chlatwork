@@ -1,5 +1,7 @@
 # Website advertising switch
 
+> Ads are currently off for everyone: `ADS_ENABLED` in `app/lib/ad-visibility.ts` is `false`, and the admin switch below is hidden. Set it to `true` and deploy to restore the behavior described here.
+
 Sign in as an admin and open **Admin → Manage tools & ads** (`/admin/tools`). Under **Website advertising**, turn **Show website ads** off. The switch saves automatically. Turn it on again to restore normal ad eligibility.
 
 The setting covers banner ads, desktop sidebars, native tool-page ads and sponsored links across all products using this API. Existing Kakada, public Link page and blank-canvas exclusions still apply when advertising is enabled. Disabled ads also release the app shell's reserved ad columns.

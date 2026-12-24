@@ -40,14 +40,15 @@ useHead({
 
 <template>
   <div class="food-shell min-h-[calc(100dvh-var(--product-header-height,0px))] bg-[#fafaf9] text-stone-900 transition-colors duration-200 dark:bg-[#0c0f14] dark:text-stone-100" lang="km">
-    <a href="#food-content" class="sr-only z-50 rounded-lg bg-white p-3 text-stone-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+    <a href="#food-content" class="sr-only z-50 rounded-lg bg-white p-3 text-[var(--app-color-text)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
       {{ t("products.food.shell.skip") }}
     </a>
 
-    <LayoutProductNavigation v-if="!domainProduct" product="food" />
+    <LayoutAppHeader v-if="!domainProduct" />
+    <LayoutProductNavigation v-if="!domainProduct" product="food" class="sm:hidden" />
 
     <!-- Main Content Area -->
-    <main id="food-content" class="mx-auto max-w-5xl px-4 py-6 outline-none sm:px-6 sm:py-8" tabindex="-1">
+    <main id="food-content" class="site-container site-content py-6 outline-none sm:py-8" tabindex="-1">
       <slot />
     </main>
 
@@ -66,7 +67,7 @@ useHead({
             Google Maps
           </a>
         </p>
-        <p class="text-[11px] text-stone-400 dark:text-stone-500">
+        <p class="text-[12px] text-stone-400 dark:text-stone-500">
           {{ t("products.food.shell.notice") }}
         </p>
         <div class="pt-2">
@@ -79,6 +80,7 @@ useHead({
         </div>
       </div>
     </footer>
+    <LayoutAppFooter v-if="!domainProduct" />
   </div>
 </template>
 
@@ -88,7 +90,7 @@ useHead({
   isolation: isolate;
   --food-background-image: url("/images/food/khmer-food-background-v1.jpg");
   --food-background-wash: rgb(250 250 249 / 86%);
-  --app-font: var(--content-khmer-font), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --app-font: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-family: var(--app-font);
   letter-spacing: 0;
   line-height: 1.7;
@@ -107,7 +109,7 @@ useHead({
 }
 
 .dark .food-shell {
-  --food-background-wash: rgb(12 15 20 / 94%);
+  --food-background-wash: rgb(0 0 0 / 94%);
 }
 
 @media (max-width: 639px) {

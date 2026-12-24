@@ -134,7 +134,7 @@ const metrics = computed(() => [
     value: props.totalIncome,
     icon: Wallet,
     tone: "text-emerald-600 dark:text-emerald-300",
-    surface: "bg-emerald-500/10",
+    surface: "tool-icon-tone tool-icon-tone-emerald",
     note: t("products.expenses.received_this_period"),
   },
   {
@@ -143,7 +143,7 @@ const metrics = computed(() => [
     value: props.totalSpent,
     icon: ShoppingCart,
     tone: "text-red-500 dark:text-red-300",
-    surface: "bg-red-500/10",
+    surface: "tool-icon-tone tool-icon-tone-rose",
     note: t("products.expenses.daily_average"),
   },
   {
@@ -155,7 +155,7 @@ const metrics = computed(() => [
       props.netBalance < 0
         ? "text-red-500 dark:text-red-300"
         : "text-sky-600 dark:text-cyan-200",
-    surface: "bg-sky-500/10 dark:bg-cyan-200/10",
+    surface: "tool-icon-tone tool-icon-tone-blue",
     note: t("products.expenses.income_spent"),
   },
   {
@@ -164,7 +164,7 @@ const metrics = computed(() => [
     value: props.itemsCount,
     icon: List,
     tone: "text-sky-600 dark:text-cyan-200",
-    surface: "bg-sky-500/10 dark:bg-cyan-200/10",
+    surface: "tool-icon-tone tool-icon-tone-blue",
     note: t("products.expenses.in_the_selected_period"),
   },
 ]);
@@ -200,16 +200,16 @@ const metrics = computed(() => [
         </button>
         <span
           v-else
-          class="absolute left-3 top-3 flex size-4 shrink-0 items-center justify-center rounded-xl sm:static sm:size-11"
-          :class="[metric.surface, metric.tone]"
+          class="absolute left-3 top-3 flex size-5 shrink-0 items-center justify-center rounded-xl sm:static sm:size-11"
+          :class="metric.surface"
           ><component
             :is="metric.icon"
-            class="size-3.5 sm:size-5"
+            class="size-3 sm:size-5"
             aria-hidden="true"
         /></span>
         <div class="min-w-0 flex-1">
           <p
-            class="pl-6 text-[11px] font-medium text-slate-500 dark:text-white/55 sm:pl-0 sm:text-sm"
+            class="pl-6 text-[12px] font-medium text-slate-500 dark:text-white/55 sm:pl-0 sm:text-sm"
           >
             <span class="sm:hidden">{{
               metric.key === "spent"
@@ -223,7 +223,7 @@ const metrics = computed(() => [
           <p
             :id="`${metricValueId}-${metric.key}`"
             aria-live="polite"
-            class="mt-2 min-w-0 max-w-full truncate text-[clamp(0.875rem,4.2vw,1.25rem)] font-black tracking-tight tabular-nums sm:mt-1 sm:text-[clamp(1.35rem,4.8vw,1.85rem)]"
+            class="mt-2 min-w-0 max-w-full truncate text-[clamp(0.875rem,4.2vw,1.25rem)] font-semibold tracking-tight tabular-nums sm:mt-1 sm:text-[clamp(1.35rem,4.8vw,1.85rem)]"
             :class="
               !isMetricVisible(metric.key)
                 ? 'text-slate-400 dark:text-white/50'
@@ -261,7 +261,7 @@ const metrics = computed(() => [
         :aria-label="t(&quot;products.expenses.budget&quot;)"
       >
         <div class="flex items-center justify-between gap-3">
-          <h3 class="flex items-center gap-2 text-base font-bold">
+          <h3 class="flex items-center gap-2 text-base font-semibold">
             <Target
               class="h-5 w-5 text-sky-600 dark:text-cyan-200"
               aria-hidden="true"
@@ -287,7 +287,7 @@ const metrics = computed(() => [
               :id="budgetAmountId"
               v-model.trim="budget.amount"
               inputmode="decimal"
-              class="h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent text-xl font-bold outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 dark:focus:border-cyan-200 dark:focus:ring-cyan-200/10 sm:h-11 sm:rounded-xl sm:border-slate-200 sm:px-3 sm:text-lg dark:sm:border-white/10"
+              class="h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent text-xl font-semibold outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 dark:focus:border-cyan-200 dark:focus:ring-cyan-200/10 sm:h-11 sm:rounded-xl sm:border-slate-200 sm:px-3 sm:text-lg dark:sm:border-white/10"
               :placeholder="t(&quot;products.common.enter_your_budget&quot;)"
             />
           </div>
@@ -300,7 +300,7 @@ const metrics = computed(() => [
               }}
             </p>
             <p
-              class="mt-2 truncate text-xl font-bold"
+              class="mt-2 truncate text-xl font-semibold"
               :class="
                 budgetRemaining < 0
                   ? 'text-red-600 dark:text-red-300'
@@ -311,14 +311,14 @@ const metrics = computed(() => [
                 v-if="budgetValue"
                 :value="Math.abs(budgetRemaining)"
                 :currency="currency"
-              /><span v-else>—</span>
+              /><span v-else class="text-slate-500 dark:text-zinc-400">—</span>
             </p>
           </div>
         </div>
         <div class="mt-4 hidden grid-cols-2 gap-4 sm:grid">
           <div class="min-w-0">
             <p class="text-xs text-slate-500 dark:text-white/55">{{ t("products.expenses.spent") }}</p>
-            <p class="mt-1 truncate text-xl font-bold">
+            <p class="mt-1 truncate text-xl font-semibold">
               <MoneyAmount :value="totalSpent" :currency="currency" />
             </p>
           </div>
@@ -329,7 +329,7 @@ const metrics = computed(() => [
               }}
             </p>
             <p
-              class="mt-1 truncate text-xl font-bold"
+              class="mt-1 truncate text-xl font-semibold"
               :class="
                 budgetRemaining < 0
                   ? 'text-red-600 dark:text-red-300'
@@ -340,7 +340,7 @@ const metrics = computed(() => [
                 v-if="budgetValue"
                 :value="Math.abs(budgetRemaining)"
                 :currency="currency"
-              /><span v-else>—</span>
+              /><span v-else class="text-slate-500 dark:text-zinc-400">—</span>
             </p>
           </div>
         </div>
@@ -364,7 +364,7 @@ const metrics = computed(() => [
               }"
             />
           </div>
-          <span class="text-xs font-bold tabular-nums"
+          <span class="text-xs font-semibold tabular-nums"
             >{{ budgetPercent }}%</span
           >
         </div>
@@ -392,7 +392,7 @@ const metrics = computed(() => [
       :aria-label="t(&quot;products.expenses.spending_by_category&quot;)"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h3 class="flex items-center gap-2 text-base font-bold">
+        <h3 class="flex items-center gap-2 text-base font-semibold">
           <ChartPie
             class="h-5 w-5 text-sky-600 dark:text-cyan-200"
             aria-hidden="true"
@@ -451,10 +451,10 @@ const metrics = computed(() => [
             aria-hidden="true"
             class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center sm:px-10"
           >
-            <span class="max-w-full truncate text-sm font-black sm:text-xl"
+            <span class="max-w-full truncate text-sm font-semibold sm:text-xl"
               ><MoneyAmount :value="totalSpent" :currency="currency" /></span
             ><span
-              class="mt-1 text-[9px] text-slate-500 dark:text-white/50 sm:text-[11px]"
+              class="mt-1 text-[12px] text-slate-500 dark:text-white/50 sm:text-[12px]"
               >{{ t("products.expenses.total_spent") }}</span
             >
           </div>
@@ -479,15 +479,15 @@ const metrics = computed(() => [
               />
               <span
                 :title="category.category"
-                class="min-w-0 truncate flex-1 text-[11px] font-medium sm:text-sm"
+                class="min-w-0 truncate flex-1 text-[12px] font-medium sm:text-sm"
                 >{{ productCategoryText(category.category, category.categoryKey) }}</span
               >
               <span
-                class="shrink-0 text-[11px] font-semibold tabular-nums sm:text-sm"
+                class="shrink-0 text-[12px] font-semibold tabular-nums sm:text-sm"
                 ><MoneyAmount :value="category.total" :currency="currency"
               /></span>
               <span
-                class="w-6 shrink-0 text-right text-[10px] text-slate-400 dark:text-white/45 sm:w-10 sm:text-xs"
+                class="w-6 shrink-0 text-right text-[12px] text-slate-400 dark:text-white/45 sm:w-10 sm:text-xs"
                 >{{ category.percent.toFixed(0) }}%</span
               >
             </li>
@@ -497,7 +497,7 @@ const metrics = computed(() => [
             type="button"
             :aria-expanded="showAllCategories"
             :aria-controls="categoryLegendId"
-            class="mt-2 flex min-h-9 w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 text-[11px] font-semibold text-sky-700 dark:bg-white/5 dark:text-cyan-200 sm:hidden"
+            class="mt-2 flex min-h-9 w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 text-[12px] font-semibold text-sky-700 dark:bg-white/5 dark:text-cyan-200 sm:hidden"
             @click="showAllCategories = !showAllCategories"
           >
             {{
@@ -529,7 +529,7 @@ const metrics = computed(() => [
         :aria-label="t(&quot;products.common.expense_insights&quot;)"
       >
         <div class="flex items-center justify-between gap-3">
-          <h3 class="flex items-center gap-2 text-base font-bold">
+          <h3 class="flex items-center gap-2 text-base font-semibold">
             <Lightbulb
               class="h-5 w-5 text-sky-600 dark:text-cyan-200"
               aria-hidden="true"
@@ -555,7 +555,7 @@ const metrics = computed(() => [
             class="flex gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/[0.035]"
           >
             <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:bg-cyan-200/10 dark:text-cyan-200"
+              class="tool-icon-tone tool-icon-tone-blue flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
               ><ArrowUpRight class="h-4 w-4" aria-hidden="true"
             /></span>
             <div class="min-w-0">
@@ -582,7 +582,7 @@ const metrics = computed(() => [
             "
           >
             <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              class="tool-icon-tone tool-icon-tone-emerald flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
               ><Target class="h-4 w-4" aria-hidden="true"
             /></span>
             <div>
@@ -613,7 +613,7 @@ const metrics = computed(() => [
             :class="showAllInsights ? 'flex' : 'hidden sm:flex'"
           >
             <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:bg-cyan-200/10 dark:text-cyan-200"
+              class="tool-icon-tone tool-icon-tone-blue flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
               ><CalendarDays class="h-4 w-4" aria-hidden="true"
             /></span>
             <div>

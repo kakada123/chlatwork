@@ -135,7 +135,7 @@ watch(
           {{ t(`tasks.${task.status}`) }} · {{ task.category }} ·
           {{ t(`tasks.${task.priority}`) }}
         </p>
-        <h2 class="mt-1 break-words text-lg font-bold">{{ task.title }}</h2>
+        <h2 class="mt-1 break-words text-lg font-semibold">{{ task.title }}</h2>
       </div>
       <button
         type="button"

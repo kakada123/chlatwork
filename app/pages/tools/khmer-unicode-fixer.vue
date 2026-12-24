@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="mx-auto w-full max-w-[1180px] space-y-6 text-slate-950 dark:text-white">
     <header class="space-y-2">
-      <h1 class="text-2xl font-black sm:text-3xl">
+      <h1 class="text-2xl font-semibold sm:text-3xl">
         {{ t("tools.khmerUnicodeFixer.khmerUnicodeFixer") }}
       </h1>
       <p class="max-w-3xl text-sm leading-6 text-slate-600 dark:text-white/65">
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
           <div>
             <label
               for="khmer-unicode-input"
-              class="text-sm font-bold text-slate-950 dark:text-white"
+              class="text-sm font-semibold text-slate-950 dark:text-white"
             >
               {{ t("tools.khmerUnicodeFixer.originalText") }}
             </label>
@@ -127,13 +127,13 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between gap-3">
               <label
                 for="khmer-unicode-output"
-                class="text-sm font-bold text-slate-950 dark:text-white"
+                class="text-sm font-semibold text-slate-950 dark:text-white"
               >
                 {{ t("tools.khmerUnicodeFixer.cleanedText") }}
               </label>
               <button
                 type="button"
-                class="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.10]"
+                class="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.10]"
                 :disabled="!cleanedText"
                 @click="copyCleanedText"
               >
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap gap-3">
           <button
             type="button"
-            class="h-11 rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-cyan-100 dark:disabled:bg-white/20 dark:disabled:text-white/40"
+            class="h-11 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-cyan-100 dark:disabled:bg-white/20 dark:disabled:text-white/40"
             :disabled="!cleanedText"
             @click="copyCleanedText"
           >
@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
-            class="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.10]"
+            class="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.10]"
             @click="clearText"
           >
             {{ t("tools.khmerUnicodeFixer.clear") }}
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
 
       <aside class="space-y-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06]">
-          <h2 class="text-sm font-black text-slate-950 dark:text-white">
+          <h2 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ t("tools.khmerUnicodeFixer.cleanupOptions") }}
           </h2>
 
@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
                 class="mt-1 h-4 w-4 rounded border-slate-300 text-sky-700"
               />
               <span>
-                <span class="block font-bold text-slate-900 dark:text-white">
+                <span class="block font-semibold text-slate-900 dark:text-white">
                   {{ t("tools.khmerUnicodeFixer.normalizeUnicode") }}
                 </span>
                 {{ t("tools.khmerUnicodeFixer.useNfcNormalizationForCopiedKhmerText") }}
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
                 class="mt-1 h-4 w-4 rounded border-slate-300 text-sky-700"
               />
               <span>
-                <span class="block font-bold text-slate-900 dark:text-white">
+                <span class="block font-semibold text-slate-900 dark:text-white">
                   {{ t("tools.khmerUnicodeFixer.normalizeSpacing") }}
                 </span>
                 {{ t("tools.khmerUnicodeFixer.collapseRepeatedSpacesAndLongBlankGaps") }}
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
                 class="mt-1 h-4 w-4 rounded border-slate-300 text-sky-700"
               />
               <span>
-                <span class="block font-bold text-slate-900 dark:text-white">
+                <span class="block font-semibold text-slate-900 dark:text-white">
                   {{ t("tools.khmerUnicodeFixer.trimEachLine") }}
                 </span>
                 {{ t("tools.khmerUnicodeFixer.removeExtraSpacesAtTheStartAndEndOf") }}
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
                 class="mt-1 h-4 w-4 rounded border-slate-300 text-sky-700"
               />
               <span>
-                <span class="block font-bold text-slate-900 dark:text-white">
+                <span class="block font-semibold text-slate-900 dark:text-white">
                   {{ t("tools.khmerUnicodeFixer.removeBrokenMarks") }}
                 </span>
                 {{ t("tools.khmerUnicodeFixer.removeReplacementCharactersShownAsUFffd") }}
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
             <div>
               <label
                 for="khmer-invisible-mode"
-                class="text-xs font-bold uppercase text-slate-500 dark:text-white/50"
+                class="text-xs font-semibold uppercase text-slate-500 dark:text-white/50"
               >
                 {{ t("tools.khmerUnicodeFixer.invisibleCharacters") }}
               </label>
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
             <div>
               <label
                 for="khmer-digit-mode"
-                class="text-xs font-bold uppercase text-slate-500 dark:text-white/50"
+                class="text-xs font-semibold uppercase text-slate-500 dark:text-white/50"
               >
                 {{ t("tools.khmerUnicodeFixer.digitConversion") }}
               </label>
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
           v-if="hasInput"
           class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06]"
         >
-          <h2 class="text-sm font-black text-slate-950 dark:text-white">
+          <h2 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ t("tools.khmerUnicodeFixer.cleanupSummary") }}
           </h2>
           <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-600 dark:text-white/65">
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
             v-if="result.warnings.length"
             class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100"
           >
-            <p class="font-black">{{ t("tools.khmerUnicodeFixer.checkBeforePublishing") }}</p>
+            <p class="font-semibold">{{ t("tools.khmerUnicodeFixer.checkBeforePublishing") }}</p>
             <ul class="mt-2 space-y-1">
               <li v-for="warning in result.warnings" :key="warning">
                 {{ warning }}

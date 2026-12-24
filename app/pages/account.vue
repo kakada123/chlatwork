@@ -104,7 +104,7 @@ const accountInformationGroups: Array<{
   {
     key: "site",
     title: "shared.layouts_default.site",
-    iconTone: "bg-sky-100 text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200",
+    iconTone: "tool-icon-tone tool-icon-tone-blue",
     items: [
       { label: "shared.common.about", to: "/about", icon: Info },
       { label: "shared.common.contact", to: "/contact", icon: Mail },
@@ -116,7 +116,7 @@ const accountInformationGroups: Array<{
   {
     key: "policies",
     title: "shared.layouts_default.policies",
-    iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-300/10 dark:text-violet-200",
+    iconTone: "tool-icon-tone tool-icon-tone-violet",
     items: [
       { label: "shared.components_tools_tool_content_layout.editorial_policy", to: "/editorial-policy", icon: FileText },
       { label: "shared.layouts_default.privacy_policy", to: "/privacy-policy", icon: ShieldCheck },
@@ -128,7 +128,7 @@ const accountInformationGroups: Array<{
   {
     key: "support",
     title: "shared.layouts_default.support",
-    iconTone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200",
+    iconTone: "tool-icon-tone tool-icon-tone-emerald",
     items: [
       { label: "shared.pages_privacy_policy.privacy_cookie_settings", action: "cookie-settings", icon: SlidersHorizontal },
       { label: "shared.account_information.support_chlat_work", to: "/buy-me-coffee", icon: Coffee },
@@ -562,18 +562,18 @@ onBeforeUnmount(() => {
     class="account-page pb-24 text-slate-950 sm:pb-0 dark:text-white"
     :class="mobileAccountSection ? 'space-y-4 sm:space-y-8' : 'space-y-8'"
   >
-    <header class="account-heading border-b border-slate-200 dark:border-white/10" :class="mobileAccountSection ? 'pb-3 sm:pb-6' : 'pb-5 sm:pb-6'">
+    <header class="account-heading border-slate-200 dark:border-white/10" :class="mobileAccountSection ? 'account-heading-bar sm:border-b sm:pb-6' : 'border-b pb-5 sm:pb-6'">
       <!-- Mobile sub-sections use a focused back header; desktop keeps the account context visible. -->
-      <div v-if="mobileAccountSection" class="flex min-h-12 items-center gap-3 sm:hidden">
+      <div v-if="mobileAccountSection" class="app-bar app-bar-row sm:hidden">
         <button
           type="button"
-          class="grid size-11 shrink-0 place-items-center rounded-2xl border border-slate-200 bg-white text-[#082552] shadow-sm transition active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+          class="app-bar-button"
           :aria-label="t(&quot;shared.pages_account.back_to_account_from&quot;, { mobileAccountSectionTitle: mobileAccountSectionTitle })"
           @click="closeMobileAccountSection"
         >
-          <ChevronLeft class="size-5" aria-hidden="true" />
+          <ChevronLeft class="size-6" aria-hidden="true" />
         </button>
-        <h1 class="min-w-0 truncate text-lg font-semibold">{{ mobileAccountSectionTitle }}</h1>
+        <h1 class="app-bar-title min-w-0 flex-1">{{ mobileAccountSectionTitle }}</h1>
       </div>
       <div :class="mobileAccountSection ? 'hidden sm:flex' : 'flex'" class="items-start justify-between gap-4">
         <div>
@@ -586,7 +586,7 @@ onBeforeUnmount(() => {
           <p class="mt-2 max-w-2xl text-sm text-slate-500 dark:text-white/50">
             {{ t("shared.pages_account.manage_your_profile_saved_work_and_tool_activity") }}
           </p>
-          <NuxtLink to="/prephub" class="mt-2 inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-white/15 dark:text-sky-300">PrepHub · {{ t("prephub.workspace") }}</NuxtLink>
+          <NuxtLink to="/prephub" class="mt-2 inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-white/15 dark:text-sky-300">{{ t("prephub.name") }} · {{ t("prephub.workspace") }}</NuxtLink>
           <NuxtLink to="/tasks" class="ml-2 mt-2 inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-white/15 dark:text-sky-300">{{ t("tasks.name") }}</NuxtLink>
         </div>
       </div>
@@ -627,14 +627,14 @@ onBeforeUnmount(() => {
               <span class="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200">
                 {{ t("shared.pages_account.active_account") }}
               </span>
-              <span v-if="user?.providers?.includes('GOOGLE')" class="inline-flex rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-300/10 dark:text-blue-200">
+              <span v-if="user?.providers?.includes('GOOGLE')" class="inline-flex rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-300/10 dark:text-sky-200">
                 {{ t("shared.pages_account.google_connected") }}
               </span>
               <button
                 v-else-if="needsGoogleLink"
                 type="button"
                 :disabled="!googleLinkUrl"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60 dark:border-blue-300/25 dark:text-blue-200 dark:hover:bg-blue-300/10"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-50 disabled:cursor-wait disabled:opacity-60 dark:border-sky-300/25 dark:text-sky-200 dark:hover:bg-sky-300/10"
                 @click="openGoogleLink"
               >
                 <Link2 class="size-3.5" aria-hidden="true" /> {{ googleLinkUrl ? (t("shared.pages_account.link_google")) : (t("shared.pages_account.preparing_google")) }}
@@ -650,19 +650,19 @@ onBeforeUnmount(() => {
 
       <div class="grid grid-cols-2 border-t border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03] sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
         <div class="flex items-center gap-3 border-b border-slate-200 p-4 dark:border-white/10 sm:border-r sm:p-5 lg:border-b-0">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200"><History class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><History class="h-5 w-5" aria-hidden="true" /></span>
           <div class="flex min-w-0 flex-col gap-1.5"><strong class="block text-xl leading-none">{{ historyLoading ? '—' : historyCount }}</strong><span class="block text-xs leading-4 text-slate-500 dark:text-white/45">{{ historyCount === 1 ? t("shared.counts.saved_calculation") : t("shared.counts.saved_calculations") }}</span></div>
         </div>
         <div class="flex items-center gap-3 border-b border-slate-200 p-4 dark:border-white/10 sm:p-5 lg:border-b-0 lg:border-r">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300"><Heart class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-rose flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Heart class="h-5 w-5" aria-hidden="true" /></span>
           <div class="flex min-w-0 flex-col gap-1.5"><strong class="block text-xl leading-none">{{ favoriteTools.length }}</strong><span class="block text-xs leading-4 text-slate-500 dark:text-white/45">{{ favoriteTools.length === 1 ? t("shared.counts.favorite_tool") : t("shared.pages_account.favorite_tools") }}</span></div>
         </div>
         <div class="flex items-center gap-3 border-b border-slate-200 p-4 dark:border-white/10 sm:border-b-0 sm:border-r sm:p-5">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300"><UserRound class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-violet flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><UserRound class="h-5 w-5" aria-hidden="true" /></span>
           <div class="flex min-w-0 flex-col gap-1.5"><strong class="block text-xl leading-none">{{ favoriteCommands.length }}</strong><span class="block text-xs leading-4 text-slate-500 dark:text-white/45">{{ favoriteCommands.length === 1 ? t("shared.counts.saved_command") : t("shared.counts.saved_commands") }}</span></div>
         </div>
         <div class="flex items-center gap-3 p-4 sm:p-5">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300"><Sparkles class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-rose flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Sparkles class="h-5 w-5" aria-hidden="true" /></span>
           <div class="flex min-w-0 flex-col gap-1.5"><strong class="block text-xl leading-none">{{ momentsInitialLoading || momentsUnavailable ? '—' : moments.length }}</strong><span class="block text-xs leading-4 text-slate-500 dark:text-white/45">{{ moments.length === 1 ? t("shared.counts.moment") : t("shared.layouts_default.moments") }}</span></div>
         </div>
       </div>
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
       <h2 id="account-menu-title" class="text-lg font-semibold">{{ t("shared.pages_account.your_account") }}</h2>
       <div class="mt-3 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.05]">
         <button type="button" class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:border-white/10" aria-controls="profile-expense-section" @click="openMobileAccountSection('expenses')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan-100 text-cyan-700 dark:bg-cyan-300/10 dark:text-cyan-200"><ReceiptText class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-cyan grid size-11 shrink-0 place-items-center rounded-xl"><ReceiptText class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1">
             <strong class="block text-sm">{{ t("shared.pages_account.expense_tracker") }}</strong>
             <span v-if="expenseLoading" class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.loading_saved_expenses") }}</span>
@@ -688,7 +688,7 @@ onBeforeUnmount(() => {
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
         <label v-if="websiteEnabled('expense-tracker')" class="flex min-h-[72px] cursor-pointer items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-300"><ReceiptText class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-emerald grid size-11 shrink-0 place-items-center rounded-xl"><ReceiptText class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.quick_expense_button") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.show_the_center_add_expense_action") }}</span></span>
           <span class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition" :class="quickExpenseEnabled ? 'bg-sky-600 dark:bg-cyan-200' : 'bg-slate-300 dark:bg-white/20'">
             <input :checked="quickExpenseEnabled === true" type="checkbox" class="peer sr-only" :disabled="quickExpenseSettingLoading || quickExpenseSettingSaving" :aria-label="t(&quot;shared.pages_account.show_quick_expense_button&quot;)" @change="handleQuickExpenseSettingChange" />
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
           class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10"
           @click="toggleTelegramNotifications"
         >
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-300/10 dark:text-blue-200"><BellRing class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-blue grid size-11 shrink-0 place-items-center rounded-xl"><BellRing class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.telegram_notifications") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ telegramNotificationDescription }}</span></span>
           <span class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition" :class="telegramNotificationsEnabled ? 'bg-sky-600 dark:bg-cyan-200' : 'bg-slate-300 dark:bg-white/20'">
             <span class="ml-1 size-5 rounded-full bg-white shadow-sm transition" :class="telegramNotificationsEnabled ? 'translate-x-5 dark:bg-slate-950' : ''" aria-hidden="true" />
@@ -725,7 +725,7 @@ onBeforeUnmount(() => {
           :title="nextColorModeLabel"
           @click="toggleColorMode"
         >
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-indigo-300/10 dark:text-indigo-200">
+          <span class="tool-icon-tone tool-icon-tone-amber grid size-11 shrink-0 place-items-center rounded-xl">
             <Moon v-if="isDark" class="size-5" aria-hidden="true" />
             <Sun v-else class="size-5" aria-hidden="true" />
           </span>
@@ -736,27 +736,27 @@ onBeforeUnmount(() => {
           <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-white/65"><span v-if="isKhmer">{{ isDark ? t("shared.appearance.dark") : t("shared.appearance.light") }}</span><span v-else lang="en">{{ isDark ? t("shared.appearance.dark") : t("shared.appearance.light") }}</span></span>
         </button>
         <button type="button" class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:border-white/10" aria-controls="profile-moments" @click="openMobileAccountSection('moments')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300"><Sparkles class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-rose grid size-11 shrink-0 place-items-center rounded-xl"><Sparkles class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.your_moments") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ momentsInitialLoading ? (t("shared.pages_account.loading_moments")) : momentsUnavailable ? (t("shared.pages_account.moments_unavailable")) : (t("shared.pages_account.message", { momentsLength: moments.length, MomentMoments: moments.length === 1 ? "Moment" : "Moments" })) }}</span></span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
         <button type="button" class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:border-white/10" aria-controls="profile-payback-history" @click="openMobileAccountSection('payback')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200"><History class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-blue grid size-11 shrink-0 place-items-center rounded-xl"><History class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.pay_back_history") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ historyLoading ? (t("shared.pages_account.loading_calculations")) : (t("shared.pages_account.saved", { historyCount: historyCount, historyCountCalculationCalculations: historyCount === 1 ? "calculation" : "calculations" })) }}</span></span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
         <button type="button" class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:border-white/10" aria-controls="profile-most-used-tools" @click="openMobileAccountSection('activity')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-300/10 dark:text-amber-300"><BarChart3 class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-amber grid size-11 shrink-0 place-items-center rounded-xl"><BarChart3 class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.tool_activity") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.your_most_used_chlat_work_tools") }}</span></span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
         <button type="button" class="flex min-h-[72px] w-full items-center gap-3 border-b border-slate-200 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:border-white/10" aria-controls="favorite-tools" @click="openMobileAccountSection('favorite-tools')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300"><Heart class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-rose grid size-11 shrink-0 place-items-center rounded-xl"><Heart class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.favorite_tools") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.saved_2", { favoriteToolsLength: favoriteTools.length, toolTools: favoriteTools.length === 1 ? "tool" : "tools" }) }}</span></span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
         <button v-if="websiteEnabled('developer-commands')" type="button" class="flex min-h-[72px] w-full items-center gap-3 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500" aria-controls="favorite-commands" @click="openMobileAccountSection('favorite-commands')">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300"><UserRound class="size-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-violet grid size-11 shrink-0 place-items-center rounded-xl"><UserRound class="size-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1"><strong class="block text-sm">{{ t("shared.pages_account.favorite_commands") }}</strong><span class="mt-1 block text-xs text-slate-500 dark:text-white/50">{{ t("shared.pages_account.saved_3", { favoriteCommandsLength: favoriteCommands.length, commandCommands: favoriteCommands.length === 1 ? "command" : "commands" }) }}</span></span>
           <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
         </button>
@@ -778,9 +778,9 @@ onBeforeUnmount(() => {
       </label>
     </section>
 
-    <section :class="desktopPanelClass('settings')" class="hidden items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-300/20 dark:bg-blue-300/[0.06] sm:flex">
+    <section :class="desktopPanelClass('settings')" class="hidden items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-300/20 dark:bg-sky-300/[0.06] sm:flex">
       <span class="flex min-w-0 items-center gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-300/10 dark:text-blue-200"><BellRing class="size-5" aria-hidden="true" /></span>
+        <span class="tool-icon-tone tool-icon-tone-blue grid size-11 shrink-0 place-items-center rounded-xl"><BellRing class="size-5" aria-hidden="true" /></span>
         <span class="min-w-0">
           <strong class="block text-sm">{{ t("shared.pages_account.telegram_notifications") }}</strong>
           <span class="mt-1 block text-xs text-slate-600 dark:text-white/55">{{ telegramNotificationDescription }}</span>
@@ -820,7 +820,7 @@ onBeforeUnmount(() => {
 
     <section
       id="profile-expense-section"
-      class="sm:rounded-2xl sm:border sm:border-cyan-200 sm:bg-cyan-50/60 sm:p-6 dark:sm:border-cyan-300/20 dark:sm:bg-cyan-300/[0.06]"
+      class="sm:rounded-2xl sm:border sm:border-cyan-200 sm:bg-sky-50/60 sm:p-6 dark:sm:border-cyan-300/20 dark:sm:bg-cyan-300/[0.06]"
       :class="[mobileAccountSection === 'expenses' ? 'block' : 'hidden sm:block', desktopPanelClass('expenses')]"
       :aria-label="t(&quot;shared.pages_account.expense_tracker&quot;)"
     >
@@ -840,7 +840,7 @@ onBeforeUnmount(() => {
 
         <div v-else-if="expenseSummary && expenseState" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.05]" :aria-label="t(&quot;shared.pages_account.saved_expense_summary&quot;)">
           <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10">
-            <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-white/45">{{ expenseSummary.rangeLabel }}</span>
+            <span class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-white/45">{{ expenseSummary.rangeLabel }}</span>
             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-white/60">{{ t("shared.pages_account.saved_4", { savedExpenseCount: savedExpenseCount }) }}</span>
           </div>
 
@@ -850,7 +850,7 @@ onBeforeUnmount(() => {
                 <span class="text-xs font-semibold text-slate-500 dark:text-white/45">{{ t("shared.pages_account.total_spent") }}</span>
                 <strong class="mt-1 block text-3xl tracking-tight text-slate-950 dark:text-white"><MoneyAmount :value="expenseSummary.totalSpent" :currency="expenseState.currency" wrap /></strong>
               </div>
-              <span class="rounded-xl bg-cyan-100 px-2.5 py-1.5 text-xs font-bold text-cyan-800 dark:bg-cyan-300/10 dark:text-cyan-200">{{ expenseState.currency }}</span>
+              <span class="rounded-xl bg-cyan-100 px-2.5 py-1.5 text-xs font-semibold text-sky-800 dark:bg-cyan-300/10 dark:text-cyan-200">{{ expenseState.currency }}</span>
             </div>
 
             <div v-if="expenseSummary.budgetValue" class="mt-5">
@@ -868,9 +868,9 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10" aria-hidden="true">
-                <div class="h-full rounded-full transition-[width]" :class="expenseSummary.budgetRemaining < 0 ? 'bg-red-500' : 'bg-cyan-500'" :style="{ width: `${Math.min(100, Math.max(0, expenseSummary.budgetPercent))}%` }" />
+                <div class="h-full rounded-full transition-[width]" :class="expenseSummary.budgetRemaining < 0 ? 'bg-red-500' : 'bg-sky-500'" :style="{ width: `${Math.min(100, Math.max(0, expenseSummary.budgetPercent))}%` }" />
               </div>
-              <p class="mt-1.5 text-right text-[11px] text-slate-500 dark:text-white/45">{{ t("shared.pages_account.used", { expenseSummaryBudgetPercent: expenseSummary.budgetPercent }) }}</p>
+              <p class="mt-1.5 text-right text-[12px] text-slate-500 dark:text-white/45">{{ t("shared.pages_account.used", { expenseSummaryBudgetPercent: expenseSummary.budgetPercent }) }}</p>
             </div>
 
             <div v-else class="mt-5 rounded-2xl bg-slate-50 px-3.5 py-3 text-sm text-slate-600 dark:bg-white/[0.05] dark:text-white/55">
@@ -883,28 +883,28 @@ onBeforeUnmount(() => {
           <button
             v-if="quickExpenseEnabled"
             type="button"
-            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-3 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:bg-cyan-200 dark:text-slate-950"
+            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-200 dark:text-slate-950"
             @click="openQuickExpense"
           >
             <Plus class="size-4" aria-hidden="true" /><span v-if="isKhmer">{{ t("shared.components_layout_product_navigation.add_expense") }}</span><span v-else lang="en">{{ t("shared.components_layout_product_navigation.add_expense") }}</span> <!-- > Add expense -->
           </button>
-          <NuxtLink to="/tools/expense-tracker" class="inline-flex min-h-12 items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-bold text-[#082552] shadow-sm transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
+          <NuxtLink to="/tools/expense-tracker" class="inline-flex min-h-12 items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 shadow-sm transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
             {{ t("shared.pages_account.open_tracker") }} <ChevronRight class="size-4" aria-hidden="true" />
           </NuxtLink>
         </div>
       </div>
 
       <div class="hidden gap-4 sm:flex sm:flex-row sm:items-center">
-        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-700 dark:bg-cyan-300/10 dark:text-cyan-200" aria-hidden="true">
+        <span class="tool-icon-tone tool-icon-tone-cyan flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true">
           <ReceiptText class="h-6 w-6" />
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="profile-expense-tracker" class="text-xl font-semibold">{{ t("shared.pages_account.expense_tracker") }}</h2>
-            <span v-if="expenseState" class="rounded-lg bg-white/80 px-2 py-1 text-xs font-bold text-cyan-800 dark:bg-white/10 dark:text-cyan-200">
+            <span v-if="expenseState" class="rounded-lg bg-white/80 px-2 py-1 text-xs font-semibold text-sky-800 dark:bg-white/10 dark:text-cyan-200">
               {{ expenseState.currency }}
             </span>
-            <span v-if="expenseState?.quickExpenseEnabled" class="rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200">
+            <span v-if="expenseState?.quickExpenseEnabled" class="rounded-lg bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200">
               <template v-if="isKhmer">{{ t("shared.markup_app_pages_account_vue.quick_add_on") }}</template><template v-else lang="en">{{ t("shared.markup_app_pages_account_vue.quick_add_on") }}</template>
             </span>
           </div>
@@ -918,14 +918,14 @@ onBeforeUnmount(() => {
 
           <div v-if="expenseSummary && expenseState" class="mt-4 grid grid-cols-2 gap-2" :aria-label="t(&quot;shared.pages_account.saved_expense_summary&quot;)">
             <div class="min-w-0 rounded-xl bg-white/80 p-3 dark:bg-white/[0.06]">
-              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-white/45">
+              <span class="block text-[12px] font-semibold uppercase tracking-wide text-slate-500 dark:text-white/45">
                 <template v-if="isKhmer">{{ t("shared.markup_app_pages_account_vue.spent_expense_summary_range_label", { expenseSummary_rangeLabel: expenseSummary.rangeLabel }) }}</template>
                 <template v-else lang="en">{{ t("shared.markup_app_pages_account_vue.spent_expense_summary_range_label", { expenseSummary_rangeLabel: expenseSummary.rangeLabel }) }}</template>
               </span>
               <strong class="mt-1 block min-w-0 text-lg text-slate-950 dark:text-white"><MoneyAmount :value="expenseSummary.totalSpent" :currency="expenseState.currency" wrap /></strong>
             </div>
             <div class="min-w-0 rounded-xl bg-white/80 p-3 dark:bg-white/[0.06]">
-              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-white/45">
+              <span class="block text-[12px] font-semibold uppercase tracking-wide text-slate-500 dark:text-white/45">
                 <template v-if="isKhmer">{{ t("shared.markup_app_pages_account_vue.budget_period_budget", { budget_period: t(expenseState.budget.period === 'weekly' ? "shared.budget.weekly" : "shared.budget.monthly") }) }}</template>
                 <template v-else lang="en">{{ t("shared.markup_app_pages_account_vue.budget_period_budget", { budget_period: t(expenseState.budget.period === 'weekly' ? "shared.budget.weekly" : "shared.budget.monthly") }) }}</template>
               </span>
@@ -943,15 +943,15 @@ onBeforeUnmount(() => {
               <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10" aria-hidden="true">
                 <div
                   class="h-full rounded-full transition-[width]"
-                  :class="expenseSummary.budgetRemaining < 0 ? 'bg-red-500' : 'bg-cyan-500'"
+                  :class="expenseSummary.budgetRemaining < 0 ? 'bg-red-500' : 'bg-sky-500'"
                   :style="{ width: `${Math.min(100, Math.max(0, expenseSummary.budgetPercent))}%` }"
                 />
               </div>
-              <p class="mt-1 text-right text-[10px] text-slate-500 dark:text-white/45">{{ t("shared.pages_account.used", { expenseSummaryBudgetPercent: expenseSummary.budgetPercent }) }}</p>
+              <p class="mt-1 text-right text-[12px] text-slate-500 dark:text-white/45">{{ t("shared.pages_account.used", { expenseSummaryBudgetPercent: expenseSummary.budgetPercent }) }}</p>
             </div>
           </div>
         </div>
-        <NuxtLink v-if="websiteEnabled('expense-tracker')" to="/tools/expense-tracker" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100">
+        <NuxtLink v-if="websiteEnabled('expense-tracker')" to="/tools/expense-tracker" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100">
           {{ t("shared.pages_account.open_tracker") }}
         </NuxtLink>
       </div>
@@ -960,7 +960,7 @@ onBeforeUnmount(() => {
     <section class="space-y-4" :class="[mobileAccountSection === 'moments' ? 'block' : 'hidden sm:block', desktopPanelClass('moments')]" aria-labelledby="profile-moments">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300"><Sparkles class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-rose flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Sparkles class="h-5 w-5" aria-hidden="true" /></span>
           <div>
             <h2 id="profile-moments" class="sr-only sm:not-sr-only sm:text-xl sm:font-semibold">{{ t("shared.pages_account.your_moments") }}</h2>
             <p class="text-sm text-slate-500 dark:text-white/50 sm:mt-1">{{ t("shared.pages_account.celebration_pages_you_created_for_someone_special") }}</p>
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
     <section id="profile-most-used-tools" class="scroll-mt-24 space-y-4" :class="[mobileAccountSection === 'activity' ? 'block' : 'hidden sm:block', desktopPanelClass('activity')]" aria-labelledby="profile-most-used-tools-title">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-300/10 dark:text-amber-300"><BarChart3 class="h-5 w-5" aria-hidden="true" /></span>
+          <span class="tool-icon-tone tool-icon-tone-amber flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><BarChart3 class="h-5 w-5" aria-hidden="true" /></span>
           <div><h2 id="profile-most-used-tools-title" class="text-xl font-semibold">{{ t("shared.pages_account.most_used_tools") }}</h2><p class="mt-1 text-sm text-slate-500 dark:text-white/50">{{ t("shared.pages_account.based_only_on_tool_pages_opened_while_signed_in") }}</p></div>
         </div>
         <button v-if="mostUsedTools.length" type="button" :disabled="usageClearing" class="text-sm font-semibold text-red-600 hover:text-red-800 disabled:opacity-50 dark:text-red-300 dark:hover:text-red-200" @click="clearUsageHistory">{{ usageClearing ? (t("shared.pages_account.clearing")) : (t("shared.pages_account.clear_history")) }}</button>
@@ -1103,7 +1103,7 @@ onBeforeUnmount(() => {
       class="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-red-200 bg-red-50/70 px-4 text-left text-red-700 disabled:opacity-50 dark:border-red-400/20 dark:bg-red-400/[0.08] dark:text-red-300 sm:hidden"
       @click="signOutDialogOpen = true"
     >
-      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-red-100 dark:bg-red-400/10"><LogOut class="size-5" aria-hidden="true" /></span>
+      <span class="tool-icon-tone tool-icon-tone-rose grid size-10 shrink-0 place-items-center rounded-xl"><LogOut class="size-5" aria-hidden="true" /></span>
       <span><strong class="block text-sm">{{ isLoggingOut ? (t("shared.pages_account.signing_out")) : (t("shared.pages_account.sign_out")) }}</strong><span class="mt-1 block text-xs font-medium opacity-70"><template v-if="isKhmer">{{ t("shared.markup_app_pages_account_vue.sign_out_from_your_chlat_work_account") }}</template><template v-else lang="en">{{ t("shared.markup_app_pages_account_vue.sign_out_from_your_chlat_work_account") }}</template></span></span>
     </button>
 

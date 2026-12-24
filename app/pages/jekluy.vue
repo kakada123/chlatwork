@@ -72,11 +72,11 @@ async function selectSummary() {
 
 <template>
   <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-7">
-    <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700/70 dark:bg-[#101e30] sm:p-6" aria-labelledby="jekluy-participants-title">
+    <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900 sm:p-6" aria-labelledby="jekluy-participants-title">
       <div class="mb-5 flex items-center justify-between gap-2">
-        <h2 id="jekluy-participants-title" class="flex items-center gap-2 text-base font-bold">
-          <Users class="size-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />{{ t("native.jekluy.participants") }}
-          <span class="grid min-w-7 place-items-center rounded-full bg-blue-50 px-2 text-xs tabular-nums text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">{{ draft.participants.length }}</span>
+        <h2 id="jekluy-participants-title" class="flex items-center gap-2 text-base font-semibold">
+          <Users class="size-5 text-sky-600 dark:text-sky-400" aria-hidden="true" />{{ t("native.jekluy.participants") }}
+          <span class="grid min-w-7 place-items-center rounded-full bg-sky-50 px-2 text-xs tabular-nums text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">{{ draft.participants.length }}</span>
         </h2>
         <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs text-slate-500 hover:text-red-600 disabled:opacity-40 dark:text-slate-400" :disabled="!ready" @click="requestReset">
           <RotateCcw class="size-3.5" aria-hidden="true" />{{ t("native.jekluy.clear") }}
@@ -86,7 +86,7 @@ async function selectSummary() {
       <fieldset class="mb-6">
         <legend class="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{{ t("native.jekluy.chooseCurrency") }}</legend>
         <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-950/50">
-          <button v-for="currency in (['KHR', 'USD'] as const)" :key="currency" type="button" class="min-h-11 rounded-lg px-3 text-sm font-bold transition disabled:opacity-50" :class="draft.currency === currency ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-700 dark:text-blue-200' : 'text-slate-500 dark:text-slate-400'" :aria-pressed="draft.currency === currency" :disabled="!ready" @click="requestCurrency(currency)">
+          <button v-for="currency in (['KHR', 'USD'] as const)" :key="currency" type="button" class="min-h-11 rounded-lg px-3 text-sm font-semibold transition disabled:opacity-50" :class="draft.currency === currency ? 'bg-white text-sky-700 shadow-sm dark:bg-slate-700 dark:text-sky-200' : 'text-slate-500 dark:text-slate-400'" :aria-pressed="draft.currency === currency" :disabled="!ready" @click="requestCurrency(currency)">
             {{ currency === 'KHR' ? t("native.jekluy.riel") : t("native.jekluy.dollars") }}
           </button>
         </div>
@@ -113,11 +113,11 @@ async function selectSummary() {
             </div>
           </div>
         </fieldset>
-        <button type="button" class="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-40 dark:border-blue-400/30 dark:text-blue-300 dark:hover:bg-blue-400/5" :disabled="!ready || draft.participants.length >= JEKLUY_MAX_PARTICIPANTS" @click="addPerson">
+        <button type="button" class="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-sky-200 text-sm font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-400/30 dark:text-sky-300 dark:hover:bg-sky-400/5" :disabled="!ready || draft.participants.length >= JEKLUY_MAX_PARTICIPANTS" @click="addPerson">
           <Plus class="size-4" aria-hidden="true" />{{ t("native.jekluy.addParticipant") }}
         </button>
         <p v-if="visibleError" id="jekluy-error" role="alert" class="mt-3 text-sm leading-7 text-red-600 dark:text-red-300">{{ visibleError.message }}</p>
-        <button type="submit" class="mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#12355b] px-4 py-3.5 text-sm font-bold text-white hover:bg-[#1b4b7d] disabled:opacity-40 dark:bg-blue-500 dark:hover:bg-blue-400" :disabled="!ready">
+        <button type="submit" class="mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3.5 text-sm font-semibold text-white hover:bg-[#1b4b7d] disabled:opacity-40 dark:bg-sky-500 dark:hover:bg-sky-400" :disabled="!ready">
           {{ t("native.jekluy.seeWhoOwesWhom") }}<ArrowDown class="size-4 md:rotate-[-90deg]" aria-hidden="true" />
         </button>
       </form>
@@ -127,16 +127,16 @@ async function selectSummary() {
     <section id="results" ref="resultPanel" tabindex="-1" class="min-w-0 scroll-mt-5 outline-none md:sticky md:top-6" aria-labelledby="jekluy-results-title">
       <h2 id="jekluy-results-title" class="sr-only">{{ t("native.jekluy.calculationResults") }}</h2>
       <template v-if="result">
-        <div class="rounded-2xl bg-[#12355b] p-5 text-white sm:p-6">
-          <div class="flex items-center justify-between gap-3 text-sm text-blue-100">
+        <div class="rounded-2xl bg-slate-950 p-5 text-white sm:p-6">
+          <div class="flex items-center justify-between gap-3 text-sm text-sky-100">
             <span>{{ t("native.jekluy.totalAmount") }}</span><span>{{ result.people.length }} {{ t("native.jekluy.people") }}</span>
           </div>
-          <p class="jekluy-money mt-2 text-3xl font-bold leading-relaxed tabular-nums sm:text-4xl">{{ money(result.totalCents) }}</p>
+          <p class="jekluy-money mt-2 text-3xl font-semibold leading-relaxed tabular-nums sm:text-4xl">{{ money(result.totalCents) }}</p>
           <div class="mt-4 border-t border-white/15 pt-4">
-            <p class="text-xs text-blue-100">{{ t("native.jekluy.eachPersonSShare") }}</p>
+            <p class="text-xs text-sky-100">{{ t("native.jekluy.eachPersonSShare") }}</p>
             <p class="jekluy-money mt-1 text-lg font-semibold tabular-nums">{{ shareRange }}</p>
           </div>
-          <p v-if="result.remainderCents > 0n" class="mt-3 text-xs leading-6 text-blue-100">{{ t("native.jekluy.sharesAreRoundedTo100Remainder") }} {{ money(result.remainderCents) }} {{ remainderName ? t("native.jekluy.chargedTo", { remainderName: remainderName }) : t("native.jekluy.keptSeparate") }}{{ t("native.jekluy.period") }}</p>
+          <p v-if="result.remainderCents > 0n" class="mt-3 text-xs leading-6 text-sky-100">{{ t("native.jekluy.sharesAreRoundedTo100Remainder") }} {{ money(result.remainderCents) }} {{ remainderName ? t("native.jekluy.chargedTo", { remainderName: remainderName }) : t("native.jekluy.keptSeparate") }}{{ t("native.jekluy.period") }}</p>
         </div>
 
         <fieldset v-if="result.remainderCents > 0n" class="mt-4 space-y-2">
@@ -154,9 +154,9 @@ async function selectSummary() {
           </template>
         </fieldset>
 
-        <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700/70 dark:bg-[#101e30] sm:p-5">
+        <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-bold">{{ t("native.jekluy.whoPaysWhom") }}</h3>
+            <h3 class="text-base font-semibold">{{ t("native.jekluy.whoPaysWhom") }}</h3>
             <span v-if="result.transfers.length" class="text-xs text-slate-500 dark:text-slate-400">{{ t("native.jekluy.paid") }} {{ completedIds.length }}/{{ result.transfers.length }}</span>
           </div>
           <p v-if="result.roundingAdjustments.length" class="mb-2 text-xs leading-6 text-slate-500 dark:text-slate-400">{{ t("native.jekluy.repaymentsAreRoundedToUnitsOf100") }}</p>
@@ -164,10 +164,10 @@ async function selectSummary() {
             <li v-for="transfer in result.transfers" :key="transfer.id" class="py-4" :class="{ 'opacity-60': completedIds.includes(transfer.id) }">
               <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <p class="min-w-0 flex-1 break-words text-sm leading-8"><strong>{{ transfer.fromName }}</strong><span class="mx-1 text-slate-500 dark:text-slate-400">{{ t("native.jekluy.owes") }}</span><strong>{{ transfer.toName }}</strong></p>
-                <p class="jekluy-money max-w-full text-xl font-bold leading-8 tabular-nums text-blue-700 dark:text-blue-300">{{ money(transfer.amountCents) }}</p>
+                <p class="jekluy-money max-w-full text-xl font-semibold leading-8 tabular-nums text-sky-700 dark:text-sky-300">{{ money(transfer.amountCents) }}</p>
               </div>
               <label class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold" :class="completedIds.includes(transfer.id) ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'">
-                <input type="checkbox" class="size-5 cursor-pointer accent-blue-600" :checked="completedIds.includes(transfer.id)" :aria-label="t(&quot;native.jekluy.hasRepaid&quot;, { transferFromName: transfer.fromName, transferToName: transfer.toName, moneyTransferAmountCents: money(transfer.amountCents) })" @change="toggleCompleted(transfer.id)" />{{ t("native.jekluy.paid") }}
+                <input type="checkbox" class="size-5 cursor-pointer accent-sky-600" :checked="completedIds.includes(transfer.id)" :aria-label="t(&quot;native.jekluy.hasRepaid&quot;, { transferFromName: transfer.fromName, transferToName: transfer.toName, moneyTransferAmountCents: money(transfer.amountCents) })" @change="toggleCompleted(transfer.id)" />{{ t("native.jekluy.paid") }}
               </label>
             </li>
           </ul>
@@ -177,9 +177,9 @@ async function selectSummary() {
           </div>
           <div class="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/70">
             <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-2 text-sm font-semibold dark:border-slate-700" @click="copyResult"><Copy class="size-4" aria-hidden="true" />{{ t("native.jekluy.copy") }}</button>
-            <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-500" :disabled="sharing" @click="shareResult"><Share2 class="size-4" aria-hidden="true" />{{ sharing ? t("native.jekluy.sending") : t("native.jekluy.share") }}</button>
+            <button type="button" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sky-600 px-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50 dark:bg-sky-500" :disabled="sharing" @click="shareResult"><Share2 class="size-4" aria-hidden="true" />{{ sharing ? t("native.jekluy.sending") : t("native.jekluy.share") }}</button>
           </div>
-          <p v-if="shareMessage" role="status" class="mt-3 text-xs leading-6 text-blue-700 dark:text-blue-300">{{ shareMessage }}</p>
+          <p v-if="shareMessage" role="status" class="mt-3 text-xs leading-6 text-sky-700 dark:text-sky-300">{{ shareMessage }}</p>
           <div v-if="manualCopy" class="mt-3 grid gap-2 text-xs">
             <label for="jekluy-copy-summary">{{ t("native.jekluy.textToCopy") }}</label>
             <textarea id="jekluy-copy-summary" ref="manualCopyInput" :value="manualCopy" readonly rows="7" class="jekluy-input w-full min-w-0 text-sm" @focus="($event.target as HTMLTextAreaElement).select()" />
@@ -193,7 +193,7 @@ async function selectSummary() {
             <li v-for="person in result.people" :key="person.id" class="py-3 text-xs leading-7">
               <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <strong class="min-w-0 break-words text-sm">{{ person.name }}</strong>
-                <span class="jekluy-money font-semibold" :class="person.settlementBalanceCents > 0n ? 'text-emerald-700 dark:text-emerald-300' : person.settlementBalanceCents < 0n ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'">{{ person.settlementBalanceCents > 0n ? t("native.jekluy.receives") : person.settlementBalanceCents < 0n ? t("native.jekluy.owes") : t("native.jekluy.nothingOwed") }} {{ person.settlementBalanceCents === 0n ? '' : money(person.settlementBalanceCents < 0n ? -person.settlementBalanceCents : person.settlementBalanceCents) }}</span>
+                <span class="jekluy-money font-semibold" :class="person.settlementBalanceCents > 0n ? 'text-emerald-700 dark:text-emerald-300' : person.settlementBalanceCents < 0n ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500 dark:text-slate-400'">{{ person.settlementBalanceCents > 0n ? t("native.jekluy.receives") : person.settlementBalanceCents < 0n ? t("native.jekluy.owes") : t("native.jekluy.nothingOwed") }} {{ person.settlementBalanceCents === 0n ? '' : money(person.settlementBalanceCents < 0n ? -person.settlementBalanceCents : person.settlementBalanceCents) }}</span>
               </div>
               <p class="break-words text-slate-500 dark:text-slate-400">{{ t("native.jekluy.paid_2") }} {{ money(person.paidCents) }} {{ t("native.jekluy.share_2") }} {{ money(person.shareCents) }}</p>
               <p v-if="result.roundingAdjustments.length" class="break-words text-slate-500 dark:text-slate-400">{{ t("native.jekluy.actualCostAfterRepayments") }} {{ money(person.actualShareCents) }}</p>
@@ -208,8 +208,8 @@ async function selectSummary() {
         </details>
       </template>
       <div v-else class="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 px-6 py-8 text-center dark:border-slate-700">
-        <span class="mb-3 grid size-12 place-items-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300"><Users class="size-6" aria-hidden="true" /></span>
-        <h3 class="font-bold">{{ t("native.jekluy.howMuchDidEachPersonPay") }}</h3>
+        <span class="tool-icon-tone tool-icon-tone-blue mb-3 grid size-12 place-items-center rounded-full"><Users class="size-6" aria-hidden="true" /></span>
+        <h3 class="font-semibold">{{ t("native.jekluy.howMuchDidEachPersonPay") }}</h3>
         <p class="mt-2 max-w-xs text-sm leading-7 text-slate-500 dark:text-slate-400">{{ t("native.jekluy.enterNamesAndContributionsResultsAppearInstantly") }}</p>
       </div>
     </section>
@@ -221,12 +221,12 @@ async function selectSummary() {
 <style scoped>
 .participant-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) 2.75rem; column-gap: .5rem; }
 .participant-grid > label.sr-only { position: absolute; }
-.jekluy-input { min-height: 3.125rem; border: 1px solid #cbd5e1; border-radius: .75rem; background: transparent; padding: .625rem .75rem; font: inherit; font-size: 1rem; line-height: 1.75; color: inherit; }
-.jekluy-input:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: transparent; }
+.jekluy-input { min-height: 3.125rem; border: 1px solid #d4d4d4; border-radius: .75rem; background: transparent; padding: .625rem .75rem; font: inherit; font-size: 1rem; line-height: 1.75; color: inherit; }
+.jekluy-input:focus { outline: 2px solid var(--app-color-focus-border); outline-offset: 1px; border-color: transparent; }
 .jekluy-input[aria-invalid="true"] { border-color: #dc2626; }
 .jekluy-input.pr-7 { padding-right: 1.75rem; }
 .jekluy-money { overflow-wrap: anywhere; }
-:global(.dark) .jekluy-input { border-color: #475569; }
+:global(.dark) .jekluy-input { border-color: #525252; }
 :global(.dark) .jekluy-input[aria-invalid="true"] { border-color: #f87171; }
 details[open] > summary svg { transform: rotate(90deg); }
 @media (max-width: 359px) { .participant-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) 2.5rem; column-gap: .25rem; } }

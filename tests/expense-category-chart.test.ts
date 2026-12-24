@@ -211,8 +211,9 @@ test("selected trend intervals meet text contrast in both account themes", async
       name === "html.dark"
         ? { ...selectedColors, ...darkSelectedColors }
         : selectedColors;
-    const resolve = (value: string) =>
-      value?.replace(/var\((--[\w-]+)\)/g, (_, key) => variables[key]!);
+    // Tokens may point at other tokens.
+    const resolve = (value: string): string =>
+      value?.includes("var(") ? resolve(value.replace(/var\((--[\w-]+)\)/g, (_, key) => variables[key]!)) : value;
     const foreground = luminance(resolve(colors.color!));
     const background = luminance(resolve(colors["background-color"]!));
     const ratio =

@@ -58,6 +58,8 @@ function edit(s: State["sources"][number]) {
     kind,
     usage: s.usage || "summary",
   };
+  // The address is fixed while editing, so the saved confirmation still applies.
+  confirmed.value = s.terms;
   editing.value = true;
 }
 async function find() {

@@ -1,4 +1,4 @@
-import { canShowAdsForUser } from "~/lib/ad-visibility";
+import { ADS_ENABLED, canShowAdsForUser } from "~/lib/ad-visibility";
 import { useFeatureAvailability } from "~/composables/useFeatureAvailability";
 
 export function useAdVisibility() {
@@ -9,7 +9,7 @@ export function useAdVisibility() {
   const secureDocument = useSecureDocument();
   // Unknown policy must not briefly load an ad before the admin's disabled setting arrives.
   const adsEnabled = computed(
-    () => availability.loaded.value && availability.isEnabled("ads:sitewide"),
+    () => ADS_ENABLED && availability.loaded.value && availability.isEnabled("ads:sitewide"),
   );
   const canShowAds = computed(
     () =>

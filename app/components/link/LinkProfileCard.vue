@@ -199,7 +199,7 @@ const links = computed(() =>
 }
 h1 {
   font-size: 28px;
-  font-weight: 750;
+  font-weight: min(750, var(--weight-cap));
   line-height: 1.25;
   overflow-wrap: anywhere;
 }

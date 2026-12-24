@@ -6,7 +6,7 @@
       role="region"
       :aria-label="t(&quot;shared.components_cookie_consent.cookie_notice&quot;)"
     >
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div class="flex items-start gap-2 sm:items-center sm:gap-3">
         <p class="min-w-0 flex-1 text-xs leading-5 text-slate-600 dark:text-white/70 sm:text-sm">
           {{ t("shared.components_cookie_consent.chlat_work_may_use_cookies_and_local_storage_for") }}
           <NuxtLink
@@ -22,12 +22,16 @@
           >
             {{ t("shared.layouts_default.cookie_policy") }}
           </NuxtLink>
+          <span class="text-slate-400 sm:hidden">·</span>
+          <button type="button" class="font-semibold text-slate-900 underline underline-offset-2 dark:text-white sm:hidden" @click="openPrivacyCookieSettings">
+            {{ t("shared.components_cookie_consent.privacy_cookie_settings") }}
+          </button>
         </p>
 
-        <div class="flex shrink-0 items-center gap-2 self-start">
+        <div class="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            class="inline-flex h-8 items-center justify-center rounded-full border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:border-white/15 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
+            class="hidden h-9 items-center justify-center rounded-full border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:border-white/15 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white sm:inline-flex"
             @click="openPrivacyCookieSettings"
           >
             {{ t("shared.components_cookie_consent.privacy_cookie_settings") }}
@@ -35,7 +39,7 @@
 
           <button
             type="button"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:border-white/15 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:border-white/15 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
             :aria-label="t(&quot;shared.components_cookie_consent.close_cookie_notice&quot;)"
             @click="dismissCookieNotice"
           >

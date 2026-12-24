@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
 .locked-eyebrow {
   color: #e84d76;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -282,6 +282,6 @@ h1 {
   background: #e84d76;
   padding: 0.85rem 1.25rem;
   color: white;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
 }
 </style>

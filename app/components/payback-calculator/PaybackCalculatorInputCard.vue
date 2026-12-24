@@ -140,7 +140,7 @@ const bulkPlaceholder = computed(() => `${t("products.payback.example")}\nMina 5
   <section class="payback-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-sky-100/60 sm:p-6 lg:h-full">
     <div class="mb-5 flex items-start justify-between gap-4">
       <div>
-        <h2 class="font-bold text-slate-950 dark:text-white">
+        <h2 class="font-semibold text-slate-950 dark:text-white">
           {{ t("products.payback.who_paid") }}
         </h2>
         <p class="mt-1 text-sm text-slate-500 dark:text-white/50">

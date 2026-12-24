@@ -169,7 +169,7 @@ function date(v: string) {
 <template>
   <section class="space-y-4">
     <header class="flex flex-wrap items-center justify-between gap-2">
-      <h1 class="text-xl font-bold">{{ t("tasks.reports") }}</h1>
+      <h1 class="text-xl font-semibold">{{ t("tasks.reports") }}</h1>
       <button
         type="button"
         class="task-button"
@@ -376,7 +376,7 @@ function date(v: string) {
         >
           <header class="tasks-report-block">
             <p class="text-xs font-semibold text-sky-800">ChlatWork · MBO</p>
-            <h1 class="text-2xl font-bold">{{ report.draft.title }}</h1>
+            <h1 class="text-2xl font-semibold">{{ report.draft.title }}</h1>
             <p v-if="report.draft.employeeName">
               {{ report.draft.employeeName }}
             </p>

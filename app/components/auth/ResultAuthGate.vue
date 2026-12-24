@@ -19,7 +19,7 @@ function openLogin() {
     <p class="mt-2 max-w-md text-sm text-gray-600 dark:text-white/65">
       {{ t("shared.components_auth_result_auth_gate.your_current_input_stays_on_this_page_after_google") }}
     </p>
-    <button type="button" class="mt-5 rounded-xl bg-sky-600 px-5 py-3 font-bold text-white transition hover:bg-sky-700" @click="openLogin">
+    <button type="button" class="mt-5 rounded-xl bg-sky-600 px-5 py-3 font-semibold text-white transition hover:bg-sky-700" @click="openLogin">
       {{ t("shared.components_auth_result_auth_gate.continue_to_login") }}
     </button>
     <AuthLoginDialog :open="showLogin" @close="showLogin = false" />

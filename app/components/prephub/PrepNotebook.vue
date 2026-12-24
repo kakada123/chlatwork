@@ -122,7 +122,7 @@ defineExpose({ focusTask });
                 :class="
                   area.key === 'checklist'
                     ? 'text-sm font-medium text-slate-600 dark:text-white/70'
-                    : 'text-lg font-bold sm:text-xl'
+                    : 'text-lg font-semibold sm:text-xl'
                 "
               >
                 {{ t(`prephub.notebook.${area.key}`) }}

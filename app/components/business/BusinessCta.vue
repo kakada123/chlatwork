@@ -45,10 +45,10 @@ const body = computed(
   >
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <div class="space-y-2">
-        <p class="text-xs font-bold uppercase text-sky-700 dark:text-cyan-300">
+        <p class="text-xs font-semibold uppercase text-sky-700 dark:text-cyan-300">
           {{ t("shared.components_business_business_cta.chlat_work_services") }}
         </p>
-        <h2 class="text-xl font-black text-slate-950 dark:text-white">
+        <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
           {{ heading }}
         </h2>
         <p
@@ -66,13 +66,13 @@ const body = computed(
           :href="TELEGRAM_CONTACT.href"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!bg-white dark:text-slate-950 dark:hover:!bg-cyan-100"
+          class="inline-flex h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300"
         >
           {{ t("shared.components_business_business_cta.message_on_telegram") }}
         </a>
         <NuxtLink
           :to="service.route"
-          class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-5 text-sm font-bold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
+          class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-5 text-sm font-semibold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
         >
           {{ t("shared.components_business_business_cta.view_service") }}
         </NuxtLink>

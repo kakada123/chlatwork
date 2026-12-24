@@ -58,7 +58,7 @@ const noConfirmation = () => {};
       class="prep-panel mx-auto max-w-lg space-y-3 py-6 text-center"
     >
       <Eye class="mx-auto size-8 text-slate-400" aria-hidden="true" />
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{
           t(
             error?.statusCode === 404

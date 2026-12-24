@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="guest-manager" :class="{ 'is-khmer': isKhmer }">
     <div class="flex items-start gap-3">
-      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-300/10 dark:text-rose-300"><Users class="h-5 w-5" /></span>
+      <span class="tool-icon-tone tool-icon-tone-rose flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Users class="h-5 w-5" /></span>
       <div><h3 class="font-semibold">{{ managerCopy.guestList }}</h3><p class="mt-1 text-xs leading-5 text-slate-500 dark:text-white/50">{{ managerCopy.guestListHelp }}</p></div>
     </div>
 
@@ -151,14 +151,14 @@ onBeforeUnmount(() => {
 .guest-manager { margin-top: .75rem; border: 1px solid rgb(226 232 240); border-radius: 1rem; background: rgb(255 255 255); padding: 1rem; }
 :global(html.dark .guest-manager) { border-color: rgb(255 255 255 / .1); background: rgb(255 255 255 / .035); color: white; }
 .guest-manager.is-khmer { font-family: var(--khmer-font); line-height: 1.7; }
-.guest-manager label > span { display: block; font-size: .7rem; font-weight: 700; color: rgb(100 116 139); }
+.guest-manager label > span { display: block; font-size: .7rem; font-weight: min(700, var(--weight-cap)); color: rgb(100 116 139); }
 :global(html.dark .guest-manager label > span) { color: rgb(255 255 255 / .55); }
-.guest-input { width: 100%; border: 1px solid rgb(203 213 225); border-radius: .75rem; background: white; padding: .7rem .8rem; color: rgb(15 23 42); font-size: .8rem; outline: none; }
+.guest-input { width: 100%; border: 1px solid rgb(203 213 225); border-radius: .75rem; background: white; padding: .7rem .8rem; color: rgb(0 0 0); font-size: .8rem; outline: none; }
 .guest-input:focus { border-color: rgb(244 63 94); box-shadow: 0 0 0 3px rgb(244 63 94 / .1); }
 :global(html.dark .guest-input) { border-color: rgb(255 255 255 / .15); background: rgb(0 0 0 / .25); color: white; }
-.add-button { display: inline-flex; min-height: 2.7rem; align-self: end; align-items: center; justify-content: center; gap: .4rem; border-radius: .75rem; background: rgb(225 29 72); padding: .7rem 1rem; color: white; font-size: .75rem; font-weight: 800; }
+.add-button { display: inline-flex; min-height: 2.7rem; align-self: end; align-items: center; justify-content: center; gap: .4rem; border-radius: .75rem; background: rgb(225 29 72); padding: .7rem 1rem; color: white; font-size: .75rem; font-weight: min(800, var(--weight-cap)); }
 .add-button:disabled { opacity: .5; }
-.guest-action { display: inline-flex; align-items: center; gap: .3rem; border-radius: .55rem; padding: .45rem .55rem; color: rgb(71 85 105); font-size: .68rem; font-weight: 700; }
+.guest-action { display: inline-flex; align-items: center; gap: .3rem; border-radius: .55rem; padding: .45rem .55rem; color: rgb(71 85 105); font-size: .68rem; font-weight: min(700, var(--weight-cap)); }
 .guest-action:hover { background: rgb(241 245 249); }
 .guest-action.copied { background: rgb(236 253 245); color: rgb(4 120 87); }
 .copy-success-icon { animation: copy-pop .28s ease-out; }

@@ -154,13 +154,13 @@ function waitForAnimation(duration: number) {
 </script>
 
 <template>
-  <section id="kla-klok-game" class="scroll-mt-20 px-3 py-14 sm:px-10 lg:px-16">
+  <section id="kla-klok-game" class="scroll-mt-20 px-3 py-8 sm:px-10 lg:px-16">
     <div class="mx-auto max-w-6xl">
       <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">{{ t("products.games.game_preview") }}</p>
-          <h2 class="mt-3 text-2xl font-bold text-white sm:text-3xl">{{ t("products.games.board.try_game") }}</h2>
-          <p class="mt-2 text-sm text-white/50">{{ t("products.games.entertainment_only_virtual_coins_no_account_needed") }}</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">{{ t("products.games.game_preview") }}</p>
+          <h2 class="mt-3 text-2xl font-semibold text-white sm:text-3xl">{{ t("products.games.board.try_game") }}</h2>
+          <p class="mt-2 text-sm text-white/60">{{ t("products.games.entertainment_only_virtual_coins_no_account_needed") }}</p>
         </div>
         <div class="flex items-center justify-between gap-4 rounded-2xl border border-amber-300/25 bg-amber-300/[0.08] px-4 py-3 sm:min-w-52">
           <span class="text-xs font-semibold uppercase tracking-wider text-amber-100/65">{{ t("products.games.virtual_coins") }}</span>
@@ -169,11 +169,11 @@ function waitForAnimation(duration: number) {
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-        <div class="rounded-3xl border border-white/10 bg-[#0e2138] p-4 sm:p-6">
+        <div class="rounded-3xl border border-white/10 bg-[#1e1f22] p-4 sm:p-6">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.1_choose") }}</p>
-              <h3 class="mt-1 text-lg font-bold text-white">{{ t("products.games.board.choose_symbols") }}</h3>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.1_choose") }}</p>
+              <h3 class="mt-1 text-lg font-semibold text-white">{{ t("products.games.board.choose_symbols") }}</h3>
             </div>
             <span class="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-semibold text-white/60">
               {{ selectedSymbols.length }}/6
@@ -194,17 +194,17 @@ function waitForAnimation(duration: number) {
           <div class="mt-7 border-t border-white/10 pt-6">
             <div class="flex items-center justify-between gap-4">
               <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.2_points") }}</p>
-                <h3 class="mt-1 text-base font-bold text-white">{{ t("products.games.board.points_per_symbol") }}</h3>
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.2_points") }}</p>
+                <h3 class="mt-1 text-base font-semibold text-white">{{ t("products.games.board.points_per_symbol") }}</h3>
               </div>
-              <span class="text-sm text-white/45">{{ t("products.games.total") }} <strong class="text-white">{{ totalStake }}</strong></span>
+              <span class="text-sm text-white/60">{{ t("products.games.total") }} <strong class="text-white">{{ totalStake }}</strong></span>
             </div>
             <div class="mt-4 grid grid-cols-4 gap-2">
               <button
                 v-for="value in pointOptions"
                 :key="value"
                 type="button"
-                class="min-h-11 rounded-xl border text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-50"
+                class="min-h-11 rounded-xl border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-50"
                 :class="pointPerSymbol === value
                   ? 'border-amber-300 bg-amber-300 text-[#401515]'
                   : 'border-white/10 bg-white/[0.04] text-white hover:border-white/25'"
@@ -221,11 +221,11 @@ function waitForAnimation(duration: number) {
           </div>
         </div>
 
-        <div class="rounded-3xl border border-white/10 bg-[#0a1a2d] p-4 sm:p-6">
+        <div class="rounded-3xl border border-white/10 bg-[#1e1f22] p-4 sm:p-6">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.3_roll") }}</p>
-              <h3 class="mt-1 text-lg font-bold text-white">{{ t("products.games.board.dice_results") }}</h3>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">{{ t("products.games.3_roll") }}</p>
+              <h3 class="mt-1 text-lg font-semibold text-white">{{ t("products.games.board.dice_results") }}</h3>
             </div>
             <div class="flex items-center gap-1">
               <button
@@ -240,7 +240,7 @@ function waitForAnimation(duration: number) {
               </button>
               <button
                 type="button"
-                class="rounded-lg px-2 py-1 text-xs font-semibold text-white/45 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                class="rounded-lg px-2 py-1 text-xs font-semibold text-white/60 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 :disabled="isAnimating"
                 @click="resetGame"
               >
@@ -280,7 +280,7 @@ function waitForAnimation(duration: number) {
               <span
                 v-for="match in lastResult.matches"
                 :key="match.symbolId"
-                class="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-white"
+                class="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-semibold text-white"
               >
                 {{ getKlaKlokSymbol(match.symbolId).glyph }} {{ match.count }}× = +{{ match.winnings }}
               </span>
@@ -290,7 +290,7 @@ function waitForAnimation(duration: number) {
           <div class="kla-roll-dock mt-5">
             <button
               type="button"
-              class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#d64c4c] px-6 text-base font-black text-white shadow-[0_12px_28px_rgba(0,0,0,0.28)] transition hover:bg-[#bd3e3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-45"
+              class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#c93f3f] px-6 text-base font-semibold text-white shadow-[0_12px_28px_rgba(0,0,0,0.28)] transition hover:bg-[#bd3e3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-45"
               :disabled="!canRoll"
               @click="rollDice"
             >
@@ -301,8 +301,8 @@ function waitForAnimation(duration: number) {
 
           <div class="mt-7 border-t border-white/10 pt-5">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">{{ t("products.games.board.recent_results") }}</h3>
-              <span class="text-xs text-white/40">{{ t("products.games.recent_results") }}</span>
+              <h3 class="text-sm font-semibold text-white">{{ t("products.games.board.recent_results") }}</h3>
+              <span class="text-xs text-white/60">{{ t("products.games.recent_results") }}</span>
             </div>
             <div v-if="history.length" class="mt-3 space-y-2">
               <div
@@ -321,7 +321,7 @@ function waitForAnimation(duration: number) {
                 </strong>
               </div>
             </div>
-            <p v-else class="mt-3 rounded-xl bg-white/[0.03] px-3 py-4 text-center text-xs text-white/35">
+            <p v-else class="mt-3 rounded-xl bg-white/[0.03] px-3 py-4 text-center text-xs text-white/60">
               {{ t("products.games.board.empty_results") }}
             </p>
           </div>
@@ -338,7 +338,7 @@ function waitForAnimation(duration: number) {
     bottom: calc(5.75rem + env(safe-area-inset-bottom));
     z-index: 25;
     padding-block: 0.25rem;
-    background: #0a1a2d;
+    background: #1e1f22;
   }
 }
 </style>

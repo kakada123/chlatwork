@@ -61,7 +61,7 @@ async function commit() {
         <li>{{ t("tools.expenseVault.setupPointPrivate") }}</li>
         <li>{{ t("tools.expenseVault.setupPointMove") }}</li>
         <li>{{ t("tools.expenseVault.setupPointTelegram") }}</li>
-        <li class="font-bold text-slate-950 dark:text-white">{{ t("tools.expenseVault.setupPointRecovery") }}</li>
+        <li class="font-semibold text-slate-950 dark:text-white">{{ t("tools.expenseVault.setupPointRecovery") }}</li>
       </ul>
       <VaultSecretInput
         v-model="passphrase"

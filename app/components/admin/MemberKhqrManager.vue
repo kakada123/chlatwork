@@ -136,7 +136,7 @@ onBeforeUnmount(clearSelection);
   <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101214] sm:p-6" aria-labelledby="member-khqr-title">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-sky-700 dark:text-cyan-300">{{ t("shared.components_admin_member_khqr_manager.telegram_group") }}</p>
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700 dark:text-cyan-300">{{ t("shared.components_admin_member_khqr_manager.telegram_group") }}</p>
         <h2 id="member-khqr-title" class="mt-1 text-xl font-semibold">{{ t("shared.components_admin_activity_dashboard.member_khqr") }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-slate-500 dark:text-white/50">{{ t("shared.components_admin_member_khqr_manager.choose_a_telegram_group_to_view_its_members_and") }}</p>
         <p class="mt-1 text-xs text-slate-500 dark:text-white/50">{{ t("shared.components_admin_member_khqr_manager.png_or_jpeg_up_to_2_mb") }}</p>

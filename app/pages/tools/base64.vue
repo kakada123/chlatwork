@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">{{ t("tools.base64.base64EncoderDecoder") }}</h1>
+      <h1 class="text-xl font-semibold">{{ t("tools.base64.base64EncoderDecoder") }}</h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
         {{ t("tools.base64.encodeTextDecodeBase64OrConvertALocalFile") }}
       </p>
@@ -115,7 +115,7 @@
           >
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
               <span
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-white text-gray-700 shadow-sm transition group-hover:shadow"
+                class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
                 aria-hidden="true"
               >
                 <svg
@@ -209,6 +209,7 @@ const mode = ref<TabKey>("encode");
 const input = ref("");
 const result = ref("");
 const error = ref("");
+useReportToolActivity({ failed: () => Boolean(error.value) });
 const fileName = ref("");
 const fileSize = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);

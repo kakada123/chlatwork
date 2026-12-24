@@ -43,7 +43,7 @@ test("compiled Food dark overlays target their surfaces rather than the document
       // Identify dark paint declarations, then exercise their compiled selectors against a DOM tree.
       if (
         !rule.nodes.some(
-          (node) => node.type === "decl" && node.value.includes("12 15 20"),
+          (node) => node.type === "decl" && node.value.includes("0 0 0 /"),
         )
       )
         return;

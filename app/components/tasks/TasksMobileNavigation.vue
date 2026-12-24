@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
         ><button
           v-if="index === 2"
           type="button"
-          class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold text-sky-700 disabled:opacity-50 dark:text-sky-300"
+          class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-semibold text-sky-700 disabled:opacity-50 dark:text-sky-300"
           :disabled="busy || !ready"
           aria-haspopup="dialog"
           @click="emit('create')"
@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
           >{{ t("tasks.create") }}</button
         ><NuxtLink
           :to="{ path, query: { view: item.key } }"
-          class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"
+          class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[12px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"
           :class="
             view === item.key
               ? 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200'
@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
       >
       <details ref="menu" class="relative" @keydown.esc.stop.prevent="close">
         <summary
-          class="flex min-h-14 cursor-pointer list-none flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-white/60 [&::-webkit-details-marker]:hidden"
+          class="flex min-h-14 cursor-pointer list-none flex-col items-center justify-center gap-1 rounded-xl px-1 text-[12px] font-semibold text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-white/60 [&::-webkit-details-marker]:hidden"
         >
           <MoreHorizontal class="size-5" aria-hidden="true" />{{ t("ui.more") }}
         </summary>

@@ -307,7 +307,7 @@ async function copyImageToClipboard() {
           <!-- Modal Top Bar -->
           <div class="export-toolbar relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 pr-14 dark:border-zinc-800">
             <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-zinc-100">
+              <h2 class="text-base font-semibold text-slate-900 dark:text-zinc-100">
                 {{ khmer ? "នាំចេញតារាងវេនការងារ" : "Export Monthly Roster" }}
               </h2>
               <p class="text-xs text-slate-500 dark:text-zinc-400">
@@ -338,7 +338,7 @@ async function copyImageToClipboard() {
               </button>
               <button
                 type="button"
-                class="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-teal-700 disabled:opacity-50"
+                class="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-50"
                 :disabled="exporting"
                 @click="exportPNG"
               >
@@ -480,12 +480,12 @@ async function copyImageToClipboard() {
                     <div class="flex items-start justify-between border-b-2 border-slate-800 pb-4">
                       <div>
                         <div class="flex items-center gap-2">
-                          <span class="rounded bg-teal-600 px-2 py-0.5 text-xs font-extrabold text-white tracking-wider">
+                          <span class="rounded bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white tracking-wider">
                             CHLATWORK
                           </span>
                           <span class="text-xs font-semibold text-slate-500">CALENDAR</span>
                         </div>
-                        <h1 class="mt-2 text-2xl font-black text-slate-900">
+                        <h1 class="mt-2 text-2xl font-semibold text-slate-900">
                           {{ monthTitle }}
                         </h1>
                         <p class="text-xs text-slate-500">
@@ -493,7 +493,7 @@ async function copyImageToClipboard() {
                         </p>
                       </div>
                       <div class="text-right">
-                        <div v-if="preferences.displayName" class="text-sm font-bold text-slate-900">
+                        <div v-if="preferences.displayName" class="text-sm font-semibold text-slate-900">
                           {{ preferences.displayName }}
                         </div>
                         <div class="text-xs text-slate-500">
@@ -506,28 +506,28 @@ async function copyImageToClipboard() {
                     <div class="my-4 grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
                       <div>
                         <span class="block text-[11px] text-slate-500">{{ khmer ? "ថ្ងៃធ្វើការ" : "Working Days" }}</span>
-                        <strong class="font-mono text-base font-bold text-slate-900">{{ d(summary.workingDays) }}</strong>
+                        <strong class="font-mono text-base font-semibold text-slate-900">{{ d(summary.workingDays) }}</strong>
                       </div>
                       <div>
                         <span class="block text-[11px] text-red-600">PRD ({{ khmer ? "បានប្រើ/កូតា" : "Used/Quota" }})</span>
-                        <strong class="font-mono text-base font-bold text-red-700">{{ d(summary.prdUsed) }} / {{ d(summary.prdAllowance) }}</strong>
+                        <strong class="font-mono text-base font-semibold text-red-700">{{ d(summary.prdUsed) }} / {{ d(summary.prdAllowance) }}</strong>
                       </div>
                       <div>
                         <span class="block text-[11px] text-amber-600">PHL · {{ d(year) }} ({{ khmer ? "បានប្រើ" : "Used"
                             }})</span>
-                        <strong class="font-mono text-base font-bold text-amber-700">{{ d(summary.phlUsed) }}</strong>
+                        <strong class="font-mono text-base font-semibold text-amber-700">{{ d(summary.phlUsed) }}</strong>
                       </div>
                       <div>
                         <span class="block text-[11px] text-purple-600">AL · {{ d(year) }} ({{ khmer ? "បានប្រើ" : "Used"
                             }})</span>
-                        <strong class="font-mono text-base font-bold text-purple-700">{{ d(summary.alUsed) }}</strong>
+                        <strong class="font-mono text-base font-semibold text-purple-700">{{ d(summary.alUsed) }}</strong>
                       </div>
                     </div>
 
                     <!-- Calendar Grid Table -->
                     <table class="w-full table-fixed border-collapse border border-slate-200 text-xs">
                       <thead>
-                        <tr class="bg-slate-100 text-center font-bold text-slate-700">
+                        <tr class="bg-slate-100 text-center font-semibold text-slate-700">
                           <th
                             v-for="(w, idx) in weekdays"
                             :key="idx"
@@ -555,7 +555,7 @@ async function copyImageToClipboard() {
                           >
                             <template v-if="cell.dayNumber !== null">
                               <div class="flex items-center justify-between">
-                                <span class="font-bold text-slate-900" :class="{ 'text-red-600': cell.weekday === 0 }">
+                                <span class="font-semibold text-slate-900" :class="{ 'text-red-600': cell.weekday === 0 }">
                                   {{ d(cell.dayNumber) }}
                                 </span>
                               </div>

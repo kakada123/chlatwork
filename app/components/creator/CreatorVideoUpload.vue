@@ -288,7 +288,7 @@ function handleDrop(event: DragEvent) {
         />
         <span
           v-else
-          class="grid size-4 shrink-0 place-items-center rounded-full border border-current text-[9px]"
+          class="grid size-4 shrink-0 place-items-center rounded-full border border-current text-[12px]"
           aria-hidden="true"
           >{{ index + 1 }}</span
         >

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mx-auto w-full min-w-0 max-w-[1280px] space-y-5 pb-4 text-slate-950 dark:text-white"
+    class="flex w-full min-w-0 flex-col gap-5 pb-4 text-slate-950 dark:text-white"
   >
     <VaultGate v-if="vaultClosed" :protected-page="secureDocument" @retry="connectVault" />
     <template v-else>
@@ -12,7 +12,7 @@
         <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{ t("tools.expenseVault.encryptedNotice") }}
       </p>
       <div class="flex gap-1">
-        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-white/5" @click="vault.lockNow()">
+        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-white/5" @click="vault.lockNow()">
           <LockKeyhole class="size-3.5" aria-hidden="true" />{{ t("tools.expenseVault.lock") }}
         </button>
         <button type="button" aria-haspopup="dialog" :aria-label="t('tools.expenseVault.settings')" class="grid size-10 place-items-center rounded-lg hover:bg-emerald-100 dark:hover:bg-white/5" @click="vaultSettingsOpen = true">
@@ -25,7 +25,7 @@
       class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-[#101214] dark:ring-white/[0.08]"
     >
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-bold">{{ t("tools.expenseVault.bannerTitle") }}</p>
+        <p class="text-sm font-semibold">{{ t("tools.expenseVault.bannerTitle") }}</p>
         <p class="mt-0.5 text-xs leading-5 text-slate-500 dark:text-white/55">{{ t("tools.expenseVault.bannerDescription") }}</p>
       </div>
       <button type="button" :disabled="entryBusy" aria-haspopup="dialog" class="vault-secondary" @click="startVaultSetup">
@@ -43,18 +43,18 @@
         :aria-label="
           route.query.from === 'account' ? (t(&quot;tools.expenseTracker.backToAccount&quot;)) : (t(&quot;tools.expenseTracker.backToTools&quot;))
         "
-        class="grid size-8 place-items-center rounded-full ring-1 ring-slate-200 dark:ring-white/15"
-        ><ChevronLeft class="size-5" aria-hidden="true"
+        class="app-bar-button -ml-2.5"
+        ><ChevronLeft class="size-6" aria-hidden="true"
       /></NuxtLink>
       <div class="min-w-0">
         <h1
-          class="truncate text-[clamp(0.875rem,4.4vw,1.125rem)] font-black tracking-tight"
+          class="truncate text-[clamp(0.875rem,4.4vw,1.125rem)] font-semibold tracking-tight"
         >
           {{ isExpenseProduct ? (t("tools.expenseTracker.overview")) : (t("tools.expenseTracker.expenseTracker")) }}
         </h1>
         <p
           v-if="!isExpenseProduct"
-          class="mt-0.5 truncate text-[10px] text-slate-500 dark:text-white/50"
+          class="mt-0.5 truncate text-[12px] text-slate-500 dark:text-white/50"
         >
           {{ t("tools.expenseTracker.trackSpendingStayOnBudget") }}
         </p>
@@ -64,7 +64,7 @@
         :aria-expanded="mobileFiltersOpen"
         aria-controls="expense-period-controls"
         :aria-label="(t(&quot;tools.expenseTracker.changeSummaryPeriod&quot;)) + rangeLabel"
-        class="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ring-1 ring-slate-200 dark:ring-white/15"
+        class="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold ring-1 ring-slate-200 dark:ring-white/15"
         @click="mobileFiltersOpen = !mobileFiltersOpen"
       >
         <CalendarDays class="size-3.5" aria-hidden="true" />{{
@@ -92,14 +92,14 @@
       /></NuxtLink>
     </header>
     <div v-if="signedIn" class="flex gap-2 sm:hidden" :class="isExpenseProduct ? 'justify-stretch' : 'justify-end'">
-      <button v-if="isExpenseProduct" type="button" :disabled="entryBusy" aria-haspopup="dialog" class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 text-sm font-bold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950" @click="openQuickExpense">
+      <button v-if="isExpenseProduct" type="button" :disabled="entryBusy" aria-haspopup="dialog" class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 text-sm font-semibold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950" @click="openQuickExpense">
         <Plus class="size-4" aria-hidden="true" />{{ t("tools.expenseTracker.addExpense") }}
       </button>
       <button
         type="button"
         :disabled="entryBusy"
         aria-haspopup="dialog"
-        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700 disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-300"
+        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-300"
         :class="isExpenseProduct ? 'min-h-11 flex-1' : undefined"
         @click="openQuickIncome"
       >
@@ -108,12 +108,9 @@
     </div>
     <header class="hidden flex-wrap items-center justify-between gap-4 sm:flex">
       <div class="flex min-w-0 items-center gap-3">
-        <span
-          class="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:bg-cyan-200/10 dark:text-cyan-200 sm:flex"
-          ><BarChart3 class="h-7 w-7" aria-hidden="true"
-        /></span>
+        <IconTile name="expense" app size="lg" />
         <div class="min-w-0">
-          <h1 class="text-2xl font-black tracking-tight sm:text-3xl">
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
             {{ t("tools.expenseTracker.expenseDashboard") }}
           </h1>
           <p class="mt-1 text-xs text-slate-500 dark:text-white/50 sm:text-sm">
@@ -156,7 +153,7 @@
           type="button"
           :disabled="entryBusy"
           aria-haspopup="dialog"
-          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700 disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-300"
+          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-300"
           @click="openQuickIncome"
         >
           <Plus class="h-4 w-4" aria-hidden="true" />{{ t("tools.expenseTracker.addIncome") }}
@@ -166,7 +163,7 @@
           type="button"
           :disabled="entryBusy"
           aria-haspopup="dialog"
-          class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white transition hover:bg-sky-700 disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100 sm:flex-none"
+          class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100 sm:flex-none"
           @click="openQuickExpense"
         >
           <Plus class="h-4 w-4" aria-hidden="true" />{{ t("tools.expenseTracker.addExpense") }}
@@ -199,7 +196,7 @@
           />
           <span class="min-w-0 flex-1"
             ><span
-              class="block text-[10px] font-medium text-slate-400 dark:text-white/40"
+              class="block text-[12px] font-medium text-slate-400 dark:text-white/40"
               >{{ t("tools.expenseTracker.summaryPeriod") }}</span
             ><span
               class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold sm:text-sm"
@@ -240,7 +237,7 @@
             </div>
             <button
               type="submit"
-              class="col-span-2 min-h-10 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950"
+              class="col-span-2 min-h-10 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950"
             >
               {{ loading ? (t("tools.expenseTracker.loading")) : (t("tools.expenseTracker.applyDates")) }}
             </button>
@@ -320,7 +317,7 @@
       <button
         type="button"
         :disabled="saving"
-        class="min-h-10 rounded-lg px-3 font-bold ring-1 ring-current disabled:opacity-50"
+        class="min-h-10 rounded-lg px-3 font-semibold ring-1 ring-current disabled:opacity-50"
         @click="retrySave"
       >{{ t("tools.expenseTracker.retrySave") }}</button>
     </div>
@@ -412,7 +409,7 @@
     />
     <p
       role="status"
-      class="text-right text-[11px] text-slate-400 dark:text-white/35"
+      class="text-right text-[12px] text-slate-400 dark:text-white/35"
     >
       {{ persistenceMessage }}
     </p>
@@ -435,7 +432,7 @@
       <div
         v-if="quickSaveNotice"
         role="status"
-        class="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[115] max-w-[calc(100vw-2rem)] rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-xl sm:bottom-6 sm:max-w-sm"
+        class="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[115] max-w-[calc(100vw-2rem)] rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xl sm:bottom-6 sm:max-w-sm"
       >
         <span class="block">
           {{ t("tools.expenseTracker.expenseSavedToYourAccount") }}
@@ -465,6 +462,7 @@
 </template>
 
 <script setup lang="ts">
+import IconTile from "~/components/icons/IconTile.vue";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useLanguage } from "~/composables/useLanguage";
 import { localizeToolError } from "~/data/tool-ui-km";
@@ -477,7 +475,6 @@ import { useExpenseVault } from "~/composables/useExpenseVault";
 import { SECURE_DOCUMENT_QUERY } from "~/lib/secure-document";
 import {
   ArrowRight,
-  BarChart3,
   CalendarDays,
   ChevronDown,
   ChevronLeft,

@@ -153,7 +153,7 @@ const allText = computed(() => {
       <p>{{ productText(CREATOR_OUTPUT_BLOCKED_MESSAGE) }}</p>
       <button
         type="button"
-        class="mt-3 min-h-11 rounded-xl bg-violet-600 px-4 font-semibold text-white"
+        class="mt-3 min-h-11 rounded-xl bg-sky-600 px-4 font-semibold text-white"
         @click="emit('regenerate')"
       >
         {{ t("products.creator.generate_a_new_result") }}
@@ -170,7 +170,7 @@ const allText = computed(() => {
       >
         <div>
           <p
-            class="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-300"
+            class="text-[12px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-300"
           >
             {{ t("products.creator.ready") }}
           </p>
@@ -254,7 +254,7 @@ const allText = computed(() => {
                 >
                   <button
                     type="button"
-                    class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#082552] px-3 text-xs font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
+                    class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-950 px-3 text-xs font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
                     @click="emit('useIdea', 'script', item.content)"
                   >
                     {{ t("products.creator.create_script") }}
@@ -363,7 +363,7 @@ const allText = computed(() => {
           <button
             v-if="!historyView && tool.id === 'khmer-grammar'"
             type="button"
-            class="min-h-11 rounded-xl bg-[#082552] px-3.5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
+            class="min-h-11 rounded-xl bg-slate-950 px-3.5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
             @click="emit('replace')"
           >
             {{ t("products.creator.replace_original") }}
@@ -371,7 +371,7 @@ const allText = computed(() => {
           <button
             v-if="result.srt"
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#082552] px-3.5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
+            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-3.5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-cyan-300 dark:text-slate-950"
             @click="emit('downloadSrt')"
           >
             <Download class="size-4" aria-hidden="true" />{{ t("products.creator.download_srt") }}

@@ -49,7 +49,7 @@ useHead(() => ({
 <template>
   <main class="mx-auto w-full max-w-[1440px] space-y-8">
     <header class="space-y-2">
-      <h1 class="text-2xl font-bold">{{ t("shared.pages_privacy_policy.privacy_policy") }}</h1>
+      <h1 class="text-2xl font-semibold">{{ t("shared.pages_privacy_policy.privacy_policy") }}</h1>
       <p class="max-w-3xl text-gray-600 dark:text-white/70">
         {{
           t("shared.pages_privacy_policy.chlat_work_aims_to_collect_as_little_data_as")

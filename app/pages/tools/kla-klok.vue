@@ -43,7 +43,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <main class="kla-klok-page -mx-4 -my-6 overflow-hidden bg-[#071426] text-white sm:mx-0 sm:my-0 sm:rounded-3xl sm:border sm:border-white/10" :class="{ 'games-product-mobile': product === 'games' }">
+  <main class="kla-klok-page -mx-4 -my-6 overflow-hidden bg-[#151618] text-white sm:mx-0 sm:my-0 sm:rounded-3xl sm:border sm:border-white/10" :class="{ 'games-product-mobile': product === 'games' }">
     <KlaKlokHero class="games-product-hero" :compact-mobile="product === 'games'" />
 
     <div class="games-product-divider mx-5 h-px bg-white/10 sm:mx-10 lg:mx-16" />
@@ -53,22 +53,22 @@ useSeoMeta({
     <KlaKlokBoard class="games-product-board" />
     <button v-if="product === 'games'" type="button" class="games-product-help-toggle mx-4 my-4 flex min-h-12 items-center justify-between rounded-xl border border-white/15 px-4 text-sm font-semibold text-amber-200 sm:hidden" :aria-expanded="mobileRulesOpen" aria-controls="kla-klok-rules" @click="toggleMobileRules">{{ t("tools.klaKlok.howToPlayRules") }} <span aria-hidden="true">{{ mobileRulesOpen ? '−' : '+' }}</span></button>
 
-    <section class="games-product-benefits px-5 py-14 sm:px-10 lg:px-16">
+    <section class="games-product-benefits px-5 py-8 sm:px-10 lg:px-16">
       <div class="mx-auto max-w-6xl">
         <div class="max-w-2xl">
-          <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">{{ t("tools.klaKlok.whyPlay") }}</p>
-          <h2 class="mt-3 text-2xl font-bold text-white sm:text-3xl">{{ t("tools.klaKlok.everywhere") }}</h2>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">{{ t("tools.klaKlok.whyPlay") }}</p>
+          <h2 class="mt-3 text-2xl font-semibold text-white sm:text-3xl">{{ t("tools.klaKlok.everywhere") }}</h2>
         </div>
         <div class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <article
             v-for="benefit in benefits"
             :key="benefit.titleKey"
-            class="rounded-2xl border border-white/10 bg-[#0e2138] p-4 sm:p-5"
+            class="rounded-2xl border border-white/10 bg-[#1e1f22] p-4 sm:p-5"
           >
-            <span class="grid size-9 place-items-center rounded-xl bg-[#d64c4c]/15 text-sm font-black text-[#ef7777]" aria-hidden="true">
+            <span class="grid size-9 place-items-center rounded-xl bg-[#d64c4c]/15 text-sm font-semibold text-[#ef7777]" aria-hidden="true">
               {{ benefit.icon }}
             </span>
-            <h3 class="mt-4 text-sm font-bold leading-6 text-white sm:text-base">{{ t(benefit.titleKey) }}</h3>
+            <h3 class="mt-4 text-sm font-semibold leading-6 text-white sm:text-base">{{ t(benefit.titleKey) }}</h3>
             <p class="mt-1 text-xs leading-5 text-white/45 sm:text-sm">{{ benefit.titleEn }}</p>
           </article>
         </div>
@@ -79,15 +79,15 @@ useSeoMeta({
     <KlaKlokRules class="games-product-rules" :class="product === 'games' && !mobileRulesOpen ? 'hidden sm:block' : undefined" />
 
     <section class="games-product-cta px-5 pb-16 pt-6 sm:px-10 sm:pb-20 lg:px-16">
-      <div class="mx-auto max-w-6xl rounded-3xl border border-amber-300/25 bg-[#0e2138] px-5 py-10 text-center sm:px-10 sm:py-12">
-        <p class="text-sm font-bold uppercase tracking-[0.16em] text-amber-300">{{ t("tools.klaKlok.ready") }}</p>
-        <h2 class="mt-3 text-2xl font-bold text-white sm:text-3xl">{{ t("tools.klaKlok.readyToPlay") }}</h2>
+      <div class="mx-auto max-w-6xl rounded-3xl border border-amber-300/25 bg-[#1e1f22] px-5 py-10 text-center sm:px-10 sm:py-12">
+        <p class="text-sm font-semibold uppercase tracking-[0.16em] text-amber-300">{{ t("tools.klaKlok.ready") }}</p>
+        <h2 class="mt-3 text-2xl font-semibold text-white sm:text-3xl">{{ t("tools.klaKlok.readyToPlay") }}</h2>
         <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/50">
           {{ t("tools.klaKlok.virtualPointsOnly") }}
         </p>
         <a
           href="#kla-klok-game"
-          class="mt-7 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d64c4c] px-7 text-sm font-bold text-white transition hover:bg-[#bd3e3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          class="mt-7 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d64c4c] px-7 text-sm font-semibold text-white transition hover:bg-[#bd3e3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         >
           {{ t("tools.klaKlok.startPlaying") }}
         </a>

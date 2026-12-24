@@ -124,7 +124,7 @@ const commit = () =>
       >
         {{ done }}
       </p>
-      <label class="flex items-center justify-between gap-4 text-sm font-bold">
+      <label class="flex items-center justify-between gap-4 text-sm font-semibold">
         {{ t("tools.expenseVault.autoLock") }}
         <select
           :value="vault.autoLockMinutes.value"

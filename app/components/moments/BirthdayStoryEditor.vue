@@ -87,8 +87,8 @@ function setCandles(event: Event) {
 </template>
 
 <style scoped>
-.birthday-editor { --birthday-border: #d9dce5; --birthday-selected-bg: #fff0f5; --birthday-selected-ink: #831843; --birthday-selected-border: #e05287; --birthday-muted: #667085; --birthday-field-bg: #fff; color: inherit; min-width: 0; }
-.birthday-editor legend, h3, h4 { font-weight: 700; }
+.birthday-editor { --birthday-border: #d9dce5; --birthday-selected-bg: #fff0f5; --birthday-selected-ink: #831843; --birthday-selected-border: #e05287; --birthday-muted: #565960; --birthday-field-bg: #fff; color: inherit; min-width: 0; }
+.birthday-editor legend, h3, h4 { font-weight: min(700, var(--weight-cap)); }
 .mode-editor { margin-top: 1.75rem; }
 .mode-grid, .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .75rem; }
 .mode-grid > label, .theme-grid > label { display: flex; align-items: flex-start; gap: .65rem; padding: 1rem; border: 1px solid var(--birthday-border); border-radius: 1rem; cursor: pointer; }
@@ -110,7 +110,7 @@ textarea { resize: vertical; }
 .scene-list li { display: flex; justify-content: space-between; align-items: center; min-height: 2.8rem; gap: .5rem; border: 1px solid var(--birthday-border); border-radius: .7rem; padding: .4rem .65rem; }
 .scene-list label, .option, .cake-designs label { display: flex; align-items: baseline; gap: .6rem; font-size: .85rem; }
 .move-actions { display: flex; gap: .35rem; }
-button { border: 1px solid var(--birthday-border); border-radius: .5rem; min-height: 2.25rem; min-width: 2.25rem; font-weight: 700; }
+button { border: 1px solid var(--birthday-border); border-radius: .5rem; min-height: 2.25rem; min-width: 2.25rem; font-weight: min(700, var(--weight-cap)); }
 button:disabled { opacity: .35; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #be185d; outline-offset: 3px; }
 .option { margin-top: 1rem; }

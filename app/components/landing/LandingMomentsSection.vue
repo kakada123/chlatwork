@@ -17,7 +17,7 @@ const { isKhmer } = useLanguage();
     >
       <div>
         <p
-          class="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-rose-600 dark:text-rose-300"
+          class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-rose-600 dark:text-rose-300"
         >
           <Sparkles class="h-4 w-4" aria-hidden="true" /> ChlatWork Moments
         </p>
@@ -50,7 +50,7 @@ const { isKhmer } = useLanguage();
         </div>
         <NuxtLink
           to="/moments/create"
-          class="mt-7 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-600/15 transition hover:-translate-y-0.5 hover:bg-rose-700"
+          class="mt-7 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-600/15 transition hover:-translate-y-0.5 hover:bg-rose-700"
         >
           {{ t("shared.components_layout_product_navigation.create_a_moment") }} <ArrowRight class="h-4 w-4" aria-hidden="true" />
         </NuxtLink>
@@ -59,11 +59,11 @@ const { isKhmer } = useLanguage();
         class="relative mx-auto w-full max-w-sm rounded-[1.6rem] border border-rose-100 bg-white p-5 shadow-2xl shadow-rose-900/10 dark:border-white/10 dark:bg-[#131116]"
       >
         <div
-          class="absolute -right-4 -top-4 grid h-12 w-12 rotate-6 place-items-center rounded-2xl bg-rose-500 text-white shadow-lg"
+          class="tool-icon-tone tool-icon-tone-rose absolute -right-4 -top-4 grid h-12 w-12 rotate-6 place-items-center rounded-2xl"
         >
           <Gift class="h-6 w-6" aria-hidden="true" />
         </div>
-        <p class="text-xs font-bold uppercase tracking-[.15em] text-rose-500">
+        <p class="text-xs font-semibold uppercase tracking-[.15em] text-rose-500">
           {{ t("shared.components_landing_landing_moments_section.happy_birthday") }}
         </p>
         <p class="mt-2 font-serif text-3xl leading-tight">

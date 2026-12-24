@@ -15,7 +15,7 @@ const products = computed(() => Object.entries(PRODUCTS).filter(([key]) => !feat
   <section class="mt-2 mb-8 w-full sm:mb-10" aria-labelledby="product-directory-title">
     <h2
       id="product-directory-title"
-      class="mb-4 text-lg font-semibold tracking-tight text-[#082552] dark:text-white sm:text-xl"
+      class="mb-4 text-lg font-semibold tracking-tight text-slate-950 dark:text-white sm:text-xl"
     >
       <button
         type="button"

@@ -146,7 +146,7 @@ function downloadSrt() {
       </p>
       <button
         type="button"
-        class="mt-3 min-h-11 rounded-xl bg-violet-600 px-4 font-semibold text-white"
+        class="mt-3 min-h-11 rounded-xl bg-sky-600 px-4 font-semibold text-white"
         @click="load"
       >
         {{ t("products.moments.try_again") }}

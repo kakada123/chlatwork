@@ -93,7 +93,7 @@ async function save() {
       </button>
       <div
         v-if="file || removing"
-        class="space-y-3 rounded-xl bg-violet-50 p-4 text-sm dark:bg-violet-400/10"
+        class="space-y-3 rounded-xl bg-sky-50 p-4 text-sm dark:bg-sky-400/10"
       >
         <p>
           {{
@@ -104,7 +104,7 @@ async function save() {
         </p>
         <button
           type="button"
-          class="rounded-lg bg-violet-600 px-3 py-2 font-semibold text-white"
+          class="rounded-lg bg-sky-600 px-3 py-2 font-semibold text-white"
           @click="save"
         >
           {{ saving ? t("shared.common.saving") : t("shared.common.confirm") }}

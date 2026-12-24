@@ -111,10 +111,10 @@ onBeforeUnmount(() => {
     <template v-if="state === 'ready'"
       ><BotGroupSwitcher :groups="groups" :selected="group?.workspaceId" />
       <div class="flex items-center justify-between gap-4">
-        <h1 class="text-2xl font-bold">{{ group?.title ?? t("shared.pages_bot_groups_id.group_settings") }}</h1>
+        <h1 class="text-2xl font-semibold">{{ group?.title ?? t("shared.pages_bot_groups_id.group_settings") }}</h1>
         <button
           :disabled="loading"
-          class="text-sm text-violet-600 disabled:opacity-50"
+          class="text-sm text-sky-600 disabled:opacity-50"
           @click="load()"
         >
           {{ t("shared.common.refresh") }}
@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
       <p
         v-if="voteNotice"
         role="status"
-        class="text-sm text-violet-600 dark:text-violet-300"
+        class="text-sm text-sky-600 dark:text-sky-300"
       >
         {{ voteNotice }}
       </p>

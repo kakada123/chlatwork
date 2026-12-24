@@ -7,33 +7,33 @@ defineProps<{ compactMobile?: boolean }>();
 </script>
 
 <template>
-  <section class="relative overflow-hidden px-5 pb-16 pt-12 sm:px-10 sm:pb-20 sm:pt-16 lg:px-16" :class="{ 'compact-mobile': compactMobile }">
-    <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_0.9fr]">
+  <section class="relative overflow-hidden px-5 pb-10 pt-8 sm:px-10 sm:pb-10 sm:pt-10 lg:px-16" :class="{ 'compact-mobile': compactMobile }">
+    <div class="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1fr_0.9fr]">
       <div class="text-center lg:text-left">
-        <p class="text-sm font-bold uppercase tracking-[0.18em] text-amber-300">
+        <p class="text-sm font-semibold uppercase tracking-[0.18em] text-amber-300">
           {{ t("products.games.virtual_play") }}
         </p>
-        <h1 class="mt-4 text-4xl font-black leading-tight text-white sm:text-5xl">
+        <h1 lang="km" class="mt-4 text-4xl font-semibold leading-tight text-white sm:text-5xl">
           {{ t("products.games.kla_klok") }}
         </h1>
         <p v-if="compactMobile" class="game-mobile-notice sm:hidden">{{ t("products.games.virtual_points") }}</p>
         <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-white/70 lg:mx-0">
           {{ t("products.games.hero.intro") }}
         </p>
-        <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-white/45 lg:mx-0">
+        <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-white/60 lg:mx-0">
           {{ t("products.games.pick_your_symbols_roll_three_dice_and_collect_virtual_points") }}
         </p>
 
         <div class="mt-8 hidden flex-wrap justify-center gap-3 sm:flex lg:justify-start">
           <a
             href="#kla-klok-game"
-            class="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d64c4c] px-6 text-sm font-bold text-white transition hover:bg-[#bd3e3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            class="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#bd3636] px-6 text-sm font-semibold text-white transition hover:bg-[#a92f2f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             {{ t("products.games.hero.play_now") }}
           </a>
           <a
             href="#kla-klok-rules"
-            class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.04] px-6 text-sm font-bold text-white transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.04] px-6 text-sm font-semibold text-white transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             {{ t("products.games.hero.how_to_play") }}
           </a>
@@ -52,7 +52,7 @@ defineProps<{ compactMobile?: boolean }>();
     <div class="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mt-6 grid gap-2 sm:hidden">
       <a
         href="#kla-klok-game"
-        class="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d64c4c] px-6 text-sm font-bold text-white shadow-[0_12px_30px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        class="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#bd3636] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
       >
         {{ t("products.games.hero.play_now") }}
       </a>

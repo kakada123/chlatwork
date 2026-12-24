@@ -16,7 +16,7 @@ const inputId = useId();
 
 <template>
   <div>
-    <label :for="inputId" class="block text-sm font-bold">{{ label }}</label>
+    <label :for="inputId" class="block text-sm font-semibold">{{ label }}</label>
     <div class="relative mt-1.5">
       <input
         :id="inputId"

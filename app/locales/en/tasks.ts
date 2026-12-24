@@ -179,7 +179,4 @@ export default {
     "Archived completed work remains available in accomplishments and reports.",
   "tasks.general": "General",
   "tasks.exporting": "Preparing export…",
-  "catalog.products.tasks.name": "ChlatWork Tasks",
-  "catalog.products.prep.name": "PrepHub",
-  "catalog.product_navigation.prep.home": "PrepHub",
 } as const;

@@ -31,8 +31,8 @@ gtag("config", "${googleMeasurementId}", { send_page_view: false });
 const colorModeScript = `
 (() => {
   const storageKey = "chlatwork-color-mode";
-  const lightThemeColor = "#f9fafb";
-  const darkThemeColor = "#1c1c1e";
+  const lightThemeColor = "#ffffff";
+  const darkThemeColor = "#151618";
 
   try {
     const root = document.documentElement;
@@ -114,6 +114,10 @@ export default defineNuxtConfig({
   buildDir: nodeEnv.CHLATWORK_NUXT_BUILD_DIR || undefined,
   compatibilityDate: "2026-05-07",
   hooks: {
+    "pages:extend"(pages) {
+      // The character gallery is a workshop for developers and must never ship.
+      if (!isProduction) pages.push({ name: "dev-chlat", path: "/dev/chlat", file: "~/dev/chlat.vue" });
+    },
     "prepare:types"(options) {
       options.tsConfig.compilerOptions ||= {};
       options.tsConfig.compilerOptions.allowImportingTsExtensions = true;
@@ -200,7 +204,7 @@ export default defineNuxtConfig({
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "color-scheme", content: "dark light" },
-        { name: "theme-color", content: "#f9fafb" },
+        { name: "theme-color", content: "#ffffff" },
         {
           name: "description",
           content:
@@ -227,18 +231,18 @@ export default defineNuxtConfig({
         },
       ],
       link: [
-        { rel: "icon", href: "/favicon.ico?v=3" },
-        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=3" },
+        { rel: "icon", href: "/favicon.ico?v=4" },
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=4" },
         {
           rel: "icon",
           type: "image/png",
           sizes: "512x512",
-          href: "/favicon.png?v=3",
+          href: "/favicon.png?v=4",
         },
         {
           rel: "apple-touch-icon",
           sizes: "180x180",
-          href: "/apple-touch-icon.png?v=3",
+          href: "/apple-touch-icon.png?v=4",
         },
       ],
       script: [

@@ -98,7 +98,7 @@ useHead(() => ({
     class="group mx-auto mt-8 w-full max-w-[1180px] overflow-hidden rounded-2xl border border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/[0.04]"
   >
     <summary
-      class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400 dark:text-white/75 dark:hover:bg-white/[0.05] [&::-webkit-details-marker]:hidden sm:px-5"
+      class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400 dark:text-white/75 dark:hover:bg-white/[0.05] [&::-webkit-details-marker]:hidden sm:px-5"
     >
       <span class="min-w-0 flex-1">{{ t("shared.components_tools_tool_page_details.about", { toolName: localizedTool.name }) }}</span>
       <span

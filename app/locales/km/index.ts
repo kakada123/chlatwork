@@ -1,14 +1,6 @@
-import shared from "./shared.ts";
-import products from "./products.ts";
-import tools from "./tools.ts";
+import core from "./core.ts";
+import features from "./features.ts";
 import developerCommands from "./developerCommands.ts";
-import catalogs from "./catalogs.ts";
-import native from "./native.ts";
 
-import prephub from "./prephub.ts";
-
-import tasks from "./tasks.ts";
-
-import ui from "./ui.ts";
-
-export default { ...ui, ...tasks, ...prephub, ...shared, ...products, ...tools, ...developerCommands, ...catalogs, ...native } as const;
+/** Complete catalog for the server, tests and audits. The browser loads its parts through `lib/i18n.ts`. */
+export default { ...core, ...features, ...developerCommands } as const;

@@ -39,8 +39,9 @@ function preset(
     id,
     icon,
     labelKey,
-    labelKm: translateMessage("km", labelKey),
-    labelEn: translateMessage("en", labelKey),
+    // Getters, because the browser downloads languages after this module runs.
+    get labelKm() { return translateMessage("km", labelKey); },
+    get labelEn() { return translateMessage("en", labelKey); },
     peopleCount,
     totalBudget: peopleCount * cap,
     mode,

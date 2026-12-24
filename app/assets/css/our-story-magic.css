@@ -358,7 +358,7 @@ button.story-sticker { border-radius: 50%; cursor: pointer; }
 .story-calendar-day { position: relative; display: grid; place-items: center; aspect-ratio: 1.2; border-radius: 7px; transition: background-color .6s ease 1s, color .6s ease 1s; }
 .story-chapter[data-active="true"] .story-calendar-day { animation: story-day-in .45s calc(.55s + var(--d) * 14ms) ease both; }
 @keyframes story-day-in { from { opacity: 0; transform: translateY(4px); } }
-.story-calendar--circled .story-calendar-day--start { color: #fff; background: var(--rose); font-weight: 700; }
+.story-calendar--circled .story-calendar-day--start { color: #fff; background: var(--rose); font-weight: min(700, var(--weight-cap)); }
 .story-calendar-circle { position: absolute; z-index: 1; inset: -45% -55%; width: 210%; height: 190%; overflow: visible; pointer-events: none; }
 .story-calendar-circle path {
   fill: none;

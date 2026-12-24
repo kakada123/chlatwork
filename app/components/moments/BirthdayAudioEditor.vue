@@ -200,12 +200,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.birthday-audio-editor { --audio-text: #172033; --audio-muted: #475569; --audio-border: #cbd5e1; --audio-surface: #f8fafc; --audio-field: #fff; --audio-hover: #f1f5f9; --audio-error: #be123c; display: grid; gap: 1rem; border: 1px solid var(--audio-border); border-radius: 1.2rem; padding: 1rem; background: var(--audio-surface); color: var(--audio-text); }
-h3 { margin: 0 0 .3rem; font-size: 1rem; font-weight: 800; }
+.birthday-audio-editor { --audio-text: #171717; --audio-muted: #525252; --audio-border: #d4d4d4; --audio-surface: #f7f7f7; --audio-field: #fff; --audio-hover: #f0f0f0; --audio-error: #be123c; display: grid; gap: 1rem; border: 1px solid var(--audio-border); border-radius: 1.2rem; padding: 1rem; background: var(--audio-surface); color: var(--audio-text); }
+h3 { margin: 0 0 .3rem; font-size: 1rem; font-weight: min(800, var(--weight-cap)); }
 p { margin: 0; }
 .audio-help, .audio-selection, .audio-status { font-size: .78rem; line-height: 1.6; color: var(--audio-muted); }
 .audio-search, .audio-boundary { display: grid; gap: .45rem; font-size: .78rem; }
-input[type="search"], input[type="number"] { width: 100%; min-height: 2.75rem; border: 1px solid #64748b; border-radius: .65rem; background: var(--audio-field); color: var(--audio-text); padding: .55rem .7rem; }
+input[type="search"], input[type="number"] { width: 100%; min-height: 2.75rem; border: 1px solid #737373; border-radius: .65rem; background: var(--audio-field); color: var(--audio-text); padding: .55rem .7rem; }
 input[type="search"]::placeholder { color: var(--audio-muted); }
 .audio-tracks { display: grid; gap: .5rem; margin: 0; padding: .15rem; list-style: none; }
 .audio-tracks li { display: flex; align-items: center; justify-content: space-between; gap: .7rem; border: 1px solid var(--audio-border); border-radius: .75rem; padding: .6rem; }
@@ -214,17 +214,17 @@ input[type="search"]::placeholder { color: var(--audio-muted); }
 .audio-track-title small { color: var(--audio-muted); }
 .audio-track-actions, .audio-apply-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .audio-track-actions { flex-shrink: 0; }
-button { min-height: 2.75rem; border: 1px solid #64748b; border-radius: .6rem; padding: .4rem .65rem; color: var(--audio-text); font-size: .76rem; font-weight: 700; }
+button { min-height: 2.75rem; border: 1px solid #737373; border-radius: .6rem; padding: .4rem .65rem; color: var(--audio-text); font-size: .76rem; font-weight: min(700, var(--weight-cap)); }
 button:hover:not(:disabled) { background: var(--audio-hover); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button:focus-visible, input:focus-visible { outline: 2px solid #fda4af; outline-offset: 3px; }
 .audio-trim { display: grid; gap: .8rem; }
-.audio-candidate { font-size: .85rem; font-weight: 700; }
+.audio-candidate { font-size: .85rem; font-weight: min(700, var(--weight-cap)); }
 .audio-boundaries { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .9rem; }
 input[type="range"] { width: 100%; min-height: 2rem; accent-color: #fb7185; }
 .audio-apply, .audio-apply:hover:not(:disabled) { background: #be185d; border-color: #f472b6; color: #fff; }
 .audio-error { color: var(--audio-error); font-size: .8rem; }
 .audio-selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--audio-border); padding-top: .8rem; }
-:global(html.dark .birthday-audio-editor) { --audio-text: #f8fafc; --audio-muted: #cbd5e1; --audio-border: rgba(255,255,255,.16); --audio-surface: rgba(255,255,255,.035); --audio-field: #151b29; --audio-hover: rgba(255,255,255,.12); --audio-error: #fda4af; }
+:global(html.dark .birthday-audio-editor) { --audio-text: #f7f7f7; --audio-muted: #d4d4d4; --audio-border: rgba(255,255,255,.16); --audio-surface: rgba(255,255,255,.035); --audio-field: #262626; --audio-hover: rgba(255,255,255,.12); --audio-error: #fda4af; }
 @media (max-width: 420px) { .audio-tracks li { align-items: stretch; flex-direction: column; } .audio-track-actions button { flex: 1; } }
 </style>

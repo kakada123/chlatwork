@@ -119,7 +119,7 @@ watch(
 <template>
   <section class="space-y-4">
     <header class="flex items-center justify-between gap-2">
-      <h1 class="text-xl font-bold">{{ t(`tasks.${kind}`) }}</h1>
+      <h1 class="text-xl font-semibold">{{ t(`tasks.${kind}`) }}</h1>
       <button
         type="button"
         class="task-primary"

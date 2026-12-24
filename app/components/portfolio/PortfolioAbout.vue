@@ -1,11 +1,11 @@
 <template>
-  <section id="about" class="px-5 py-14 sm:px-8 lg:px-12">
+  <section id="about" class="px-5 py-6 sm:px-8 lg:px-12">
     <div class="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr]">
       <div data-reveal>
-        <p class="text-sm font-bold uppercase text-cyan-700 dark:text-cyan-200/90">
+        <p class="text-sm font-semibold uppercase text-sky-700 dark:text-cyan-200/90">
           {{ t("shared.common.about") }}
         </p>
-        <h2 class="mt-3 text-3xl font-black text-slate-950 sm:text-4xl dark:text-white">
+        <h2 class="mt-3 text-3xl font-semibold text-slate-950 sm:text-4xl dark:text-white">
           {{ t("shared.components_portfolio_portfolio_about.practical_software_for_real_operations") }}
         </h2>
       </div>

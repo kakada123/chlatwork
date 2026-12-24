@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
+import * as i18n from "../../app/lib/i18n.ts";
 import ts from "../../api/node_modules/typescript/lib/typescript.js";
 
 const root = new URL("../../", import.meta.url).pathname;
-const modules = new Map<string, { exports: any }>();
+// i18n loads its languages with import(), which transpiled CommonJS cannot evaluate, so the real module is shared.
+const modules = new Map<string, { exports: any }>([[resolve(root, "app/lib/i18n.ts"), { exports: i18n }]]);
 const requirePackage = createRequire(import.meta.url);
 
 /** Evaluate only source data modules; Nuxt aliases are resolved without booting the app or reading configuration. */

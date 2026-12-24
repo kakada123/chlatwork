@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
     <div
       v-if="isVisible"
       class="fixed inset-x-0 z-30 overflow-hidden bg-[var(--app-color-page-bg)] sm:hidden"
-      :class="props.hasSharedHeader ? 'top-16' : 'top-0'"
+      :class="props.hasSharedHeader ? 'top-[var(--app-header-height)]' : 'top-0'"
       style="bottom: calc(4.75rem + env(safe-area-inset-bottom))"
       role="status"
       aria-live="polite"

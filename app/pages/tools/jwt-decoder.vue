@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.jwtDecoder.jwtDecoder") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -37,7 +37,7 @@
           </button>
         </div>
 
-        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100">
           {{ t("tools.jwtDecoder.warning") }}
         </div>
 

@@ -17,7 +17,7 @@ const qrLink = computed(() =>
     v-if="session && ['ready', 'pending'].includes(state)"
     class="space-y-5 rounded-2xl bg-white p-6 shadow-sm dark:bg-slate-900"
   >
-    <h1 class="text-2xl font-bold">{{ t("shared.pages_bot_account.my_account") }}</h1>
+    <h1 class="text-2xl font-semibold">{{ t("shared.pages_bot_account.my_account") }}</h1>
     <p>{{ user?.name || t("shared.pages_bot_account.telegram_member") }}</p>
     <dl class="grid grid-cols-2 gap-4 text-sm">
       <div>
@@ -37,7 +37,7 @@ const qrLink = computed(() =>
     <a
       v-if="qrLink"
       :href="qrLink"
-      class="inline-block rounded-xl bg-violet-600 px-4 py-2 text-white"
+      class="inline-block rounded-xl bg-sky-600 px-4 py-2 text-white"
       >{{ t("shared.pages_bot_account.manage_my_khqr_privately") }}</a
     >
     <p class="text-sm text-slate-500">
@@ -45,7 +45,7 @@ const qrLink = computed(() =>
     </p>
     <NuxtLink
       :to="{ path: '/bot/groups', query: { bot } }"
-      class="block text-sm text-violet-600"
+      class="block text-sm text-sky-600"
       >{{ t("shared.pages_bot_account.back_to_my_groups") }}</NuxtLink
     >
   </section>

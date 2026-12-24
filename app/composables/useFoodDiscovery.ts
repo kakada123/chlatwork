@@ -1,4 +1,6 @@
 import { useAppI18n } from "~/composables/useAppI18n";
+import { useLanguage } from "~/composables/useLanguage";
+import { withSocialLanguage } from "~/lib/social-preview";
 import { ref, computed } from "vue";
 import { foodDirectionsUrl } from "~/lib/food-maps";
 import { useFoodResults } from "~/composables/useFoodResults";
@@ -123,6 +125,7 @@ export interface RandomFoodSuggestion {
 
 export function useFoodDiscovery(options: { waitForAccount?: boolean } = {}) {
   const { t } = useAppI18n();
+  const { isKhmer } = useLanguage();
   const mode = ref<DiscoveryMode>("dine-out");
   const mealTime = ref<MealTime>("lunch");
   const occasion = ref<Occasion>("friends");
@@ -403,7 +406,8 @@ export function useFoodDiscovery(options: { waitForAccount?: boolean } = {}) {
         await navigator.share({
           title: place.name,
           text,
-          url: window.location.href,
+          // The page itself, without the filters and location someone searched with.
+          url: withSocialLanguage(`${window.location.origin}/food`, isKhmer.value ? "km" : "en"),
         });
         return;
       } catch {

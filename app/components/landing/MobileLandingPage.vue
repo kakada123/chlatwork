@@ -177,7 +177,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
   <div class="min-w-0">
     <header class="flex items-center justify-between gap-4 sm:hidden">
       <div class="min-w-0">
-        <h1 class="truncate text-3xl font-semibold tracking-tight text-[#082552] dark:text-white">
+        <h1 class="truncate text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
           ChlatWork
         </h1>
         <p class="mt-1 truncate text-sm text-slate-500 dark:text-white/55">
@@ -188,7 +188,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
       <div class="flex shrink-0 items-center gap-2">
         <button
           type="button"
-          class="mobile-pressable grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-xs font-bold text-[#082552] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+          class="mobile-pressable grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-950 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
           :aria-label="languageLabel"
           :title="languageLabel"
           @click="switchLanguage"
@@ -198,7 +198,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
 
         <button
           type="button"
-          class="mobile-pressable grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-[#082552] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+          class="mobile-pressable grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-950 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
           :aria-label="nextColorModeLabel"
           :title="nextColorModeLabel"
           @click="toggleColorMode"
@@ -215,7 +215,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
         <NuxtLink
           v-else
           :to="visibleUser ? '/account' : '/login'"
-          class="mobile-pressable grid size-11 place-items-center overflow-hidden rounded-full bg-[#082552] text-sm font-semibold text-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          class="mobile-pressable grid size-11 place-items-center overflow-hidden rounded-full bg-slate-950 text-sm font-semibold text-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           :aria-label="visibleUser ? t(&quot;shared.components_landing_mobile_landing_page.open_account&quot;) : t(&quot;shared.common.sign_in&quot;)"
         >
           <img
@@ -241,7 +241,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
     >
       <NuxtLink
         to="/tools"
-        class="mobile-pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#082552] px-4 text-sm font-semibold text-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+        class="mobile-pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
       >
         <Shapes class="size-4" aria-hidden="true" /> {{ t("shared.components_landing_mobile_landing_page.all") }}
       </NuxtLink>
@@ -249,7 +249,7 @@ watch(() => visibleUser.value?.avatarUrl, () => {
         v-for="category in mobileCategories"
         :key="category.key"
         :to="category.route"
-        class="mobile-pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-[#082552] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.05] dark:text-white"
+        class="mobile-pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-950 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.05] dark:text-white"
       >
         <span class="grid size-6 place-items-center rounded-lg" :class="getToolIconTone(category.key)" aria-hidden="true">
           <ToolIcon :name="category.key" class="size-4" />
@@ -268,10 +268,10 @@ watch(() => visibleUser.value?.avatarUrl, () => {
       />
       <div class="relative z-10">
         <div class="max-w-[58%] sm:max-w-[60%] lg:max-w-xl">
-          <p class="inline-flex rounded-lg bg-rose-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-700 dark:bg-rose-300/15 dark:text-rose-200">
+          <p class="inline-flex rounded-lg bg-rose-100 px-2 py-1 text-[12px] font-semibold uppercase tracking-wide text-rose-700 dark:bg-rose-300/15 dark:text-rose-200">
             {{ t("shared.components_landing_mobile_landing_page.featured") }}
           </p>
-          <h2 id="mobile-featured-item-title" class="mt-3 line-clamp-2 h-14 text-2xl font-semibold leading-7 text-[#082552] dark:text-white">
+          <h2 id="mobile-featured-item-title" class="mt-3 line-clamp-2 h-14 text-2xl font-semibold leading-7 text-slate-950 dark:text-white">
             {{ featuredItem.name }}
           </h2>
           <p class="mt-2 line-clamp-2 h-10 text-sm leading-5 text-slate-600 dark:text-white/60">
@@ -318,10 +318,10 @@ watch(() => visibleUser.value?.avatarUrl, () => {
       aria-labelledby="mobile-resume-tools-title"
     >
       <div class="flex items-center justify-between gap-3">
-        <h2 id="mobile-resume-tools-title" class="text-lg font-semibold tracking-tight text-[#082552] dark:text-white">
+        <h2 id="mobile-resume-tools-title" class="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">
           {{ t("shared.components_landing_mobile_landing_page.continue_where_you_left_off") }}
         </h2>
-        <NuxtLink to="/account" class="shrink-0 text-xs font-semibold text-[#082552] dark:text-cyan-300">
+        <NuxtLink to="/account" class="shrink-0 text-xs font-semibold text-slate-950 dark:text-cyan-300">
           {{ t("shared.components_landing_mobile_landing_page.view_all") }}
         </NuxtLink>
       </div>
@@ -342,10 +342,10 @@ watch(() => visibleUser.value?.avatarUrl, () => {
       aria-labelledby="mobile-favorite-tools-title"
     >
       <div class="flex items-center justify-between gap-3">
-        <h2 id="mobile-favorite-tools-title" class="text-lg font-semibold tracking-tight text-[#082552] dark:text-white">
+        <h2 id="mobile-favorite-tools-title" class="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">
           {{ t("shared.components_landing_mobile_landing_page.favorite_tools") }}
         </h2>
-        <NuxtLink to="/account" class="shrink-0 text-xs font-semibold text-[#082552] dark:text-cyan-300">
+        <NuxtLink to="/account" class="shrink-0 text-xs font-semibold text-slate-950 dark:text-cyan-300">
           {{ t("shared.components_landing_mobile_landing_page.manage") }}
         </NuxtLink>
       </div>
@@ -358,10 +358,10 @@ watch(() => visibleUser.value?.avatarUrl, () => {
 
     <section class="mt-7" aria-labelledby="mobile-popular-tools-title">
       <div class="flex items-center justify-between gap-3">
-        <h2 id="mobile-popular-tools-title" class="text-lg font-semibold tracking-tight text-[#082552] dark:text-white">
+        <h2 id="mobile-popular-tools-title" class="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">
           {{ t("shared.components_landing_hero_section.popular_tools") }}
         </h2>
-        <NuxtLink to="/tools" class="text-xs font-semibold text-[#082552] dark:text-cyan-300">
+        <NuxtLink to="/tools" class="text-xs font-semibold text-slate-950 dark:text-cyan-300">
           {{ t("shared.components_landing_mobile_landing_page.see_all") }}
         </NuxtLink>
       </div>

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">{{ t("tools.barcode.barcodeGenerator") }}</h1>
+      <h1 class="text-xl font-semibold">{{ t("tools.barcode.barcodeGenerator") }}</h1>
       <p class="text-sm text-gray-500">
         {{ t("tools.barcode.generateCode128Ean13UpcAndCode39BarcodesFromNumbers") }}
       </p>
@@ -107,6 +107,7 @@ const previewRef = ref<InstanceType<typeof BarcodeGeneratorPreviewCard> | null>(
 const JsBarcode = ref<JsBarcodeFn | null>(null);
 const isMounted = ref(false);
 const state = reactive<BarcodeGeneratorState>(createBarcodeGeneratorState());
+useReportToolActivity({ failed: () => Boolean(state.error) });
 const generatedItems = ref<GeneratedBarcodeItem[]>([]);
 
 onMounted(async () => {

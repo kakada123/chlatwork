@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { compileScript, parse } from "@vue/compiler-sfc";
 import { createRenderer, createSSRApp, nextTick } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -27,7 +28,8 @@ function moduleUrl(filename: string): string {
       if (specifier.startsWith("~/") || specifier.startsWith(".")) {
         let resolved = specifier.startsWith("~/") ? path.resolve("app", specifier.slice(2)) : path.resolve(path.dirname(filename), specifier);
         if (!path.extname(resolved)) resolved += ".ts";
-        target = moduleUrl(resolved);
+        // i18n loads its languages with relative import(), which a data: URL cannot resolve.
+        target = resolved.endsWith(path.join("app", "lib", "i18n.ts")) ? pathToFileURL(resolved).href : moduleUrl(resolved);
       } else target = import.meta.resolve(specifier);
       return `from ${JSON.stringify(target)}`;
     });
@@ -193,7 +195,7 @@ test("sharing happens only on tap and recovers from missing clipboard with a sel
     assert.equal(view.action("replay"), undefined);
     await view.click("share");
     assert.equal(shared, 1);
-    assert.equal(view.nodes().find((node) => node.tag === "input")?.props.value, "https://example.test/m/test-birthday");
+    assert.equal(view.nodes().find((node) => node.tag === "input")?.props.value, "https://example.test/m/test-birthday?lang=en");
     assert.match(view.root.textContent, /Copy the link/);
   } finally {
     view.unmount();

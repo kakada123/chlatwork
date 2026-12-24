@@ -87,18 +87,18 @@ const description = computed(() => props.days.map((day) =>
 
 <style scoped>
 .activity-trend { display: flex; min-height: 0; height: 100%; flex-direction: column; gap: 8px; }
-.trend-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 11px; color: var(--dashboard-muted, #64748b); }
+.trend-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 11px; color: var(--dashboard-muted, #737373); }
 .trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .trend-legend i { height: 8px; width: 8px; border-radius: 3px; }
-.legend-opens { background: var(--dashboard-opens, #0284c7); }
-.legend-completions { background: var(--dashboard-completions, #8b5cf6); }
+.legend-opens { background: var(--dashboard-opens, #171717); }
+.legend-completions { background: var(--dashboard-completions, #16a34a); }
 .trend-timezone { margin-left: auto; }
 .trend-svg { width: 100%; height: 100%; flex: 1; min-height: 0; overflow: visible; }
-.trend-axis line { stroke: var(--dashboard-border, #e2e8f0); stroke-dasharray: 3 5; }
-.trend-axis text, .trend-date { fill: var(--dashboard-muted, #64748b); font-size: 11px; }
-.trend-bar { fill: var(--dashboard-opens, #0284c7); opacity: 0.8; }
+.trend-axis line { stroke: var(--dashboard-border, #e5e5e5); stroke-dasharray: 3 5; }
+.trend-axis text, .trend-date { fill: var(--dashboard-muted, #737373); font-size: 11px; }
+.trend-bar { fill: var(--dashboard-opens, #171717); opacity: 0.8; }
 .trend-bar:hover { opacity: 1; }
-.trend-line { stroke: var(--dashboard-completions, #8b5cf6); }
-.trend-point { fill: var(--dashboard-completions, #8b5cf6); }
-.trend-empty { display: grid; flex: 1; min-height: 0; place-items: center; color: var(--dashboard-muted, #64748b); font-size: 14px; }
+.trend-line { stroke: var(--dashboard-completions, #16a34a); }
+.trend-point { fill: var(--dashboard-completions, #16a34a); }
+.trend-empty { display: grid; flex: 1; min-height: 0; place-items: center; color: var(--dashboard-muted, #737373); font-size: 14px; }
 </style>

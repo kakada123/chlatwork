@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.uuidGenerator.uuidGenerator") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">

@@ -14,7 +14,7 @@ defineProps<{
 
 <template>
   <section class="space-y-3">
-    <h2 class="text-lg font-black text-slate-950 dark:text-white">{{ t("tools.pdf.relatedTools") }}</h2>
+    <h2 class="text-lg font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.relatedTools") }}</h2>
     <div class="grid gap-3 sm:grid-cols-3">
       <ToolDirectoryCard
         v-for="tool in tools"

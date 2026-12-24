@@ -177,11 +177,11 @@ function toggleShiftActive(shift: RosterShift) {
           <!-- Header -->
           <div class="flex items-start justify-between border-b border-slate-100 pb-4 dark:border-zinc-800">
             <div class="flex items-center gap-3">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300">
+              <div class="tool-icon-tone tool-icon-tone-blue flex h-10 w-10 items-center justify-center rounded-xl">
                 <Settings :size="20" />
               </div>
               <div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-zinc-100">
+                <h2 class="text-lg font-semibold text-slate-900 dark:text-zinc-100">
                   {{ khmer ? "ការកំណត់តារាងវេនការងារ" : "My Roster Settings" }}
                   · {{ d(year) }}
                 </h2>
@@ -258,16 +258,16 @@ function toggleShiftActive(shift: RosterShift) {
             <div v-if="activeTab === 'balances'" class="space-y-4">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="font-bold text-slate-900 dark:text-zinc-100">
+                  <h3 class="font-semibold text-slate-900 dark:text-zinc-100">
                     {{ khmer ? "តារាងសមតុល្យច្បាប់សម្រាកប្រចាំឆ្នាំ" : "Annual Leave Balances" }}
                   </h3>
-                  <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+                  <p class="text-[12px] text-slate-500 dark:text-zinc-400">
                     {{ khmer ? "តាមដានសមតុល្យ AL និង PHL ដោយឡែកពីគ្នា" : "Track AL and PHL balances independently" }}
                   </p>
                 </div>
                 <button
                   type="button"
-                  class="flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 font-bold text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
+                  class="flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 font-semibold text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
                   @click="showAdjustmentForm = !showAdjustmentForm"
                 >
                   <Plus :size="14" />
@@ -280,12 +280,12 @@ function toggleShiftActive(shift: RosterShift) {
                 v-if="showAdjustmentForm"
                 class="rounded-xl border border-teal-200 bg-teal-50/50 p-4 dark:border-teal-900/60 dark:bg-teal-950/20"
               >
-                <h4 class="font-bold text-teal-900 dark:text-teal-200">
+                <h4 class="font-semibold text-teal-900 dark:text-teal-200">
                   {{ khmer ? "កត់ត្រាការកែតម្រូវសមតុល្យច្បាប់:" : "Record Balance Adjustment:" }}
                 </h4>
                 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "ប្រភេទច្បាប់" : "Leave Code" }}
                     </label>
                     <ModernSelect
@@ -297,7 +297,7 @@ function toggleShiftActive(shift: RosterShift) {
                     </ModernSelect>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "ប្រភេទប្រតិបត្តិការ" : "Transaction Kind" }}
                     </label>
                     <ModernSelect
@@ -310,7 +310,7 @@ function toggleShiftActive(shift: RosterShift) {
                     </ModernSelect>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "ចំនួន (ថ្ងៃ)" : "Amount (Days)" }}
                     </label>
                     <input
@@ -323,7 +323,7 @@ function toggleShiftActive(shift: RosterShift) {
                     />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "កំណត់ចំណាំ" : "Note" }}
                     </label>
                     <input
@@ -344,7 +344,7 @@ function toggleShiftActive(shift: RosterShift) {
                   </button>
                   <button
                     type="button"
-                    class="rounded bg-teal-600 px-3 py-1 text-xs font-bold text-white hover:bg-teal-700"
+                    class="rounded bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
                     @click="submitAdjustment"
                     :disabled="busy"
                   >
@@ -356,7 +356,7 @@ function toggleShiftActive(shift: RosterShift) {
               <!-- Balances summary table -->
               <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800">
                 <table class="w-full text-left">
-                  <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">
+                  <thead class="border-b border-slate-200 bg-slate-50 text-[12px] font-semibold text-slate-600 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">
                     <tr>
                       <th class="p-3">{{ khmer ? "កូដ" : "Code" }}</th>
                       <th class="p-3">{{ khmer ? "ដើមគ្រា" : "Opening" }}</th>
@@ -364,12 +364,12 @@ function toggleShiftActive(shift: RosterShift) {
                       <th class="p-3">{{ khmer ? "កែតម្រូវ" : "Adjustments" }}</th>
                       <th class="p-3">{{ khmer ? "បានប្រើ (បញ្ជាក់)" : "Confirmed Used" }}</th>
                       <th class="p-3">{{ khmer ? "រង់ចាំ (Pending)" : "Pending" }}</th>
-                      <th class="p-3 font-extrabold text-teal-700 dark:text-teal-400">{{ khmer ? "សមតុល្យនៅសល់" : "Available" }}</th>
+                      <th class="p-3 font-semibold text-teal-700 dark:text-teal-400">{{ khmer ? "សមតុល្យនៅសល់" : "Available" }}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 font-mono text-xs dark:divide-zinc-800">
                     <tr v-for="b in balances" :key="b.leaveCode">
-                      <td class="p-3 font-sans font-bold">
+                      <td class="p-3 font-sans font-semibold">
                         <span
                           class="rounded px-2 py-0.5"
                           :class="
@@ -386,7 +386,7 @@ function toggleShiftActive(shift: RosterShift) {
                       <td class="p-3">{{ d(b.adjustmentHalfDays / 2) }}</td>
                       <td class="p-3 text-red-600 dark:text-red-400">{{ d(b.confirmedUsedHalfDays / 2) }}</td>
                       <td class="p-3 text-amber-600 dark:text-amber-400">{{ d(b.pendingHalfDays / 2) }}</td>
-                      <td class="p-3 font-bold text-teal-700 dark:text-teal-400">{{ d(b.availableHalfDays / 2) }}</td>
+                      <td class="p-3 font-semibold text-teal-700 dark:text-teal-400">{{ d(b.availableHalfDays / 2) }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -394,17 +394,17 @@ function toggleShiftActive(shift: RosterShift) {
 
               <!-- Transactions History -->
               <div v-if="transactions.length" class="mt-4">
-                <h4 class="mb-2 font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                <h4 class="mb-2 font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   {{ khmer ? "ប្រវត្តិប្រតិបត្តិការសមតុល្យ (Audit Log)" : "Transaction History" }}
                 </h4>
-                <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 text-[11px] dark:border-zinc-800 dark:divide-zinc-800">
+                <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 text-[12px] dark:border-zinc-800 dark:divide-zinc-800">
                   <div v-for="tx in transactions" :key="tx.id" class="flex items-center justify-between p-2">
                     <div>
-                      <span class="font-bold">{{ tx.leaveCode }}</span> ·
+                      <span class="font-semibold">{{ tx.leaveCode }}</span> ·
                       <span class="text-slate-500">{{ tx.kind }}</span>
                       <p v-if="tx.note" class="text-slate-400">{{ tx.note }}</p>
                     </div>
-                    <div class="font-mono font-bold" :class="tx.halfDays > 0 ? 'text-emerald-600' : 'text-red-600'">
+                    <div class="font-mono font-semibold" :class="tx.halfDays > 0 ? 'text-emerald-600' : 'text-red-600'">
                       {{ tx.halfDays > 0 ? `+${tx.halfDays / 2}` : `${tx.halfDays / 2}` }} {{ khmer ? "ថ្ងៃ" : "days" }}
                     </div>
                   </div>
@@ -416,16 +416,16 @@ function toggleShiftActive(shift: RosterShift) {
             <div v-else-if="activeTab === 'shifts'" class="space-y-4">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="font-bold text-slate-900 dark:text-zinc-100">
+                  <h3 class="font-semibold text-slate-900 dark:text-zinc-100">
                     {{ khmer ? "បញ្ជីវេនការងារ" : "Working Shifts" }}
                   </h3>
-                  <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+                  <p class="text-[12px] text-slate-500 dark:text-zinc-400">
                     {{ khmer ? "បង្កើតកូដវេនផ្ទាល់ខ្លួន ឬកែសម្រួលម៉ោងវេនដែលមានស្រាប់" : "Configure standard and custom shifts (including overnight shifts)" }}
                   </p>
                 </div>
                 <button
                   type="button"
-                  class="flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 font-bold text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
+                  class="flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 font-semibold text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
                   @click="showNewShiftForm = !showNewShiftForm"
                 >
                   <Plus :size="14" />
@@ -438,12 +438,12 @@ function toggleShiftActive(shift: RosterShift) {
                 v-if="showNewShiftForm"
                 class="rounded-xl border border-teal-200 bg-teal-50/50 p-4 dark:border-teal-900/60 dark:bg-teal-950/20"
               >
-                <h4 class="font-bold text-teal-900 dark:text-teal-200">
+                <h4 class="font-semibold text-teal-900 dark:text-teal-200">
                   {{ khmer ? "បន្ថែមវេនការងារថ្មី (e.g. STKL):" : "Add New Shift Code:" }}
                 </h4>
                 <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "កូដវេន" : "Shift Code" }}
                     </label>
                     <input
@@ -455,7 +455,7 @@ function toggleShiftActive(shift: RosterShift) {
                     />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "ម៉ោងចូល" : "Start Time" }}
                     </label>
                     <input
@@ -465,7 +465,7 @@ function toggleShiftActive(shift: RosterShift) {
                     />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                    <label class="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300">
                       {{ khmer ? "ម៉ោងចេញ" : "End Time" }}
                     </label>
                     <input
@@ -475,11 +475,11 @@ function toggleShiftActive(shift: RosterShift) {
                     />
                   </div>
                   <div class="flex flex-col justify-center space-y-1">
-                    <label class="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-zinc-300">
+                    <label class="flex items-center gap-1.5 text-[12px] text-slate-700 dark:text-zinc-300">
                       <input v-model="newShiftOvernight" type="checkbox" class="rounded" />
                       {{ khmer ? "ឆ្លងអធ្រាត្រ (Overnight)" : "Overnight" }}
                     </label>
-                    <label class="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-zinc-300">
+                    <label class="flex items-center gap-1.5 text-[12px] text-slate-700 dark:text-zinc-300">
                       <input v-model="newShiftDefault" type="checkbox" class="rounded" />
                       {{ khmer ? "វេនលំនាំដើម" : "Default" }}
                     </label>
@@ -495,7 +495,7 @@ function toggleShiftActive(shift: RosterShift) {
                   </button>
                   <button
                     type="button"
-                    class="rounded bg-teal-600 px-3 py-1 text-xs font-bold text-white hover:bg-teal-700"
+                    class="rounded bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
                     @click="submitNewShift"
                     :disabled="busy"
                   >
@@ -507,7 +507,7 @@ function toggleShiftActive(shift: RosterShift) {
               <!-- Shifts list table -->
               <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800">
                 <table class="w-full text-left">
-                  <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">
+                  <thead class="border-b border-slate-200 bg-slate-50 text-[12px] font-semibold text-slate-600 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">
                     <tr>
                       <th class="p-3">{{ khmer ? "កូដវេន" : "Shift Code" }}</th>
                       <th class="p-3">{{ khmer ? "ម៉ោងការងារ" : "Hours" }}</th>
@@ -518,10 +518,10 @@ function toggleShiftActive(shift: RosterShift) {
                   </thead>
                   <tbody class="divide-y divide-slate-100 font-mono text-xs dark:divide-zinc-800">
                     <tr v-for="s in shifts" :key="s.id">
-                      <td class="p-3 font-bold text-slate-900 dark:text-zinc-100">{{ s.code }}</td>
+                      <td class="p-3 font-semibold text-slate-900 dark:text-zinc-100">{{ s.code }}</td>
                       <td class="p-3 font-sans">{{ s.startTime }} - {{ s.endTime }}</td>
                       <td class="p-3 font-sans">
-                        <span v-if="s.isOvernight" class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span v-if="s.isOvernight" class="rounded bg-amber-50 px-1.5 py-0.5 text-[12px] text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                           {{ khmer ? "បាទ/ចាស" : "Yes" }}
                         </span>
                         <span v-else class="text-slate-400">-</span>
@@ -529,14 +529,14 @@ function toggleShiftActive(shift: RosterShift) {
                       <td class="p-3">
                         <span
                           v-if="s.isDefault"
-                          class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          class="rounded bg-emerald-100 px-2 py-0.5 text-[12px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                         >
                           {{ khmer ? "លំនាំដើម" : "Default" }}
                         </span>
                         <button
                           v-else
                           type="button"
-                          class="text-[11px] text-slate-500 hover:text-teal-600 underline font-sans"
+                          class="text-[12px] text-slate-500 hover:text-teal-600 underline font-sans"
                           @click="toggleShiftDefault(s)"
                           :disabled="busy"
                         >
@@ -546,7 +546,7 @@ function toggleShiftActive(shift: RosterShift) {
                       <td class="p-3 font-sans">
                         <button
                           type="button"
-                          class="rounded px-2 py-0.5 text-[10px] font-bold transition-colors"
+                          class="rounded px-2 py-0.5 text-[12px] font-semibold transition-colors"
                           :class="s.isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-zinc-800'"
                           @click="toggleShiftActive(s)"
                           :disabled="busy"
@@ -563,10 +563,10 @@ function toggleShiftActive(shift: RosterShift) {
             <!-- TAB C: ROSTER PREFERENCES -->
             <div v-else-if="activeTab === 'preferences'" class="space-y-4">
               <div>
-                <h3 class="font-bold text-slate-900 dark:text-zinc-100">
+                <h3 class="font-semibold text-slate-900 dark:text-zinc-100">
                   {{ khmer ? "ចំណង់ចំណូលចិត្តនៃការបង្កើតតារាងវេន" : "Auto-Roster Preferences" }}
                 </h3>
-                <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+                <p class="text-[12px] text-slate-500 dark:text-zinc-400">
                   {{ khmer ? "កំណត់ថ្ងៃឈប់សម្រាកដែលអ្នកពេញចិត្ត និងលំដាប់អាទិភាពកាត់ច្បាប់" : "Configure preferred off days and leave consumption order" }}
                 </p>
               </div>
@@ -624,8 +624,8 @@ function toggleShiftActive(shift: RosterShift) {
                   </ModernSelect>
                 </div>
 
-                <div class="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-zinc-800/60 dark:text-zinc-300">
-                  <span class="font-bold">{{ khmer ? "លំដាប់អាទិភាពនៃការបែងចែក:" : "Allocation Priority Order:" }}</span>
+                <div class="rounded-lg bg-slate-50 p-3 text-[12px] text-slate-600 dark:bg-zinc-800/60 dark:text-zinc-300">
+                  <span class="font-semibold">{{ khmer ? "លំដាប់អាទិភាពនៃការបែងចែក:" : "Allocation Priority Order:" }}</span>
                   PRD → PHL → AL
                 </div>
               </div>
@@ -633,7 +633,7 @@ function toggleShiftActive(shift: RosterShift) {
               <div class="flex justify-end">
                 <button
                   type="button"
-                  class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
+                  class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
                   @click="handleSavePreferences"
                   :disabled="busy"
                 >
@@ -645,10 +645,10 @@ function toggleShiftActive(shift: RosterShift) {
             <!-- TAB D: GENERAL -->
             <div v-else-if="activeTab === 'general'" class="space-y-4">
               <div>
-                <h3 class="font-bold text-slate-900 dark:text-zinc-100">
+                <h3 class="font-semibold text-slate-900 dark:text-zinc-100">
                   {{ khmer ? "ព័ត៌មានទូទៅ" : "General Information" }}
                 </h3>
-                <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+                <p class="text-[12px] text-slate-500 dark:text-zinc-400">
                   {{ khmer ? "ឈ្មោះបង្ហាញ និងតំបន់ពេលវេលា" : "Display options and metadata" }}
                 </p>
               </div>
@@ -676,7 +676,7 @@ function toggleShiftActive(shift: RosterShift) {
               <div class="flex justify-end">
                 <button
                   type="button"
-                  class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
+                  class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
                   @click="handleSavePreferences"
                   :disabled="busy"
                 >

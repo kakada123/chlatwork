@@ -12,6 +12,7 @@ import * as icons from "lucide-vue-next";
 import { compileScript, parse } from "@vue/compiler-sfc";
 import ts from "../api/node_modules/typescript/lib/typescript.js";
 import * as calendar from "../app/lib/khmer-calendar.ts";
+import * as season from "../app/lib/calendar-season.ts";
 import * as holidays from "../app/data/cambodia-holidays.ts";
 import * as celebrations from "../app/data/calendar-celebrations.ts";
 import { ModernSelect } from "./helpers/load-modern-select.ts";
@@ -53,6 +54,9 @@ function loadPage(
     "~/lib/i18n": { translateMessage },
     "lucide-vue-next": icons,
     "~/lib/khmer-calendar": calendar,
+    "~/lib/calendar-season": season,
+    // The robot draws itself in the browser only.
+    "~/components/khmer-calendar/CalendarRobot.vue": { __esModule: true, default: { props: ["scene"], template: "<i :data-scene=\"scene\" />" } },
     "~/lib/calendar-sharing": sharing,
     "~/data/cambodia-holidays": holidays,
     "~/data/calendar-celebrations": celebrations,
@@ -474,3 +478,22 @@ test("roster mode SSR renders successfully with ?mode=roster and hides khae khme
   const linked = loadPage(false, undefined, undefined, { lang: "km" }, undefined, locale).setup({}, { expose() {} });
   assert.equal(linked.khmer.value, true);
  });
+
+test("the month grid ends with its last date instead of an empty week", () => {
+  for (const [month, rows] of [[2, 5], [11, 6], [12, 5]] as const) {
+    const page = loadPage(false, { year: 2026, month, day: 1 }).setup({}, { expose() {} });
+    assert.equal(page.weeks.value.length, rows, `month ${month}`);
+    assert.ok(page.weeks.value.at(-1).some(Boolean));
+  }
+  assert.equal(loadPage(false, { year: 2027, month: 2, day: 1 }).setup({}, { expose() {} }).weeks.value.length, 4);
+});
+
+test("the calendar robot dresses for the chosen day and stays plain in mourning", () => {
+  const scene = (year: number, month: number, day: number) => season.calendarSeason(calendar.getDayDetails({ year, month, day }));
+  assert.equal(scene(2026, 12, 25), "season-christmas");
+  assert.equal(scene(2026, 4, 14), "season-khmer-new-year");
+  assert.equal(scene(2026, 11, 24), "season-water-festival");
+  assert.equal(scene(2026, 10, 15), "season-remembrance");
+  assert.equal(scene(2026, 8, 6), "season-holy");
+  assert.equal(scene(2026, 8, 7), "season-day");
+});

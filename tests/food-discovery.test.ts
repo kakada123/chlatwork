@@ -35,6 +35,8 @@ function discovery(
       (name: string) => {
         if (name === "~/composables/useAppI18n") return appI18nStub;
         if (name === "vue") return vue;
+        if (name === "~/composables/useLanguage") return { useLanguage: () => ({ isKhmer: { value: true } }) };
+        if (name === "~/lib/social-preview") return { withSocialLanguage: (address: string) => address };
         if (name === "~/lib/food-maps") return maps;
         if (name === "~/lib/food-history") return history;
         if (name === "~/lib/food-quick-presets") return presets;

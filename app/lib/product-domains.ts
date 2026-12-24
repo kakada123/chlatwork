@@ -1,7 +1,7 @@
 // Pure policy shared by the Nuxt router, server proxy, and deployment tests.
 export const PRODUCTS = {
   tasks: { nameKey: "catalog.products.tasks.name", name: "ChlatWork Tasks", nameKm: "ChlatWork កិច្ចការ", entry: "/tasks", home: "/", host: "tasks" },
-  prep: { nameKey: "catalog.products.prep.name", name: "PrepHub", nameKm: "PrepHub", entry: "/prephub", home: "/", host: "prep" },
+  prep: { nameKey: "catalog.products.prep.name", name: "PrepHub", nameKm: "ត្រៀមការងារ", entry: "/prephub", home: "/", host: "prep" },
   creator: { nameKey: "catalog.products.creator.name", name: "ChlatWork Creator", nameKm: "ChlatWork បង្កើតមាតិកា", entry: "/creator", home: "/", host: "creator" },
   link: { nameKey: "catalog.products.link.name", name: "ChlatWork Link", nameKm: "ChlatWork តំណភ្ជាប់", entry: "/link", home: "/", host: "link" },
   moment: { nameKey: "catalog.products.moment.name", name: "ChlatWork Moments", nameKm: "ChlatWork អនុស្សាវរីយ៍", entry: "/moments/create", home: "/", host: "moment" },

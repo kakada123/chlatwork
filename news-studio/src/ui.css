@@ -27,15 +27,18 @@
     "Noto Sans Khmer",
     sans-serif;
 }
-.dark {
-  --bg: #0e1723;
-  --paper: #162231;
-  --border: #304054;
-  --ink: #eff6ff;
-  --muted: #a2b3c7;
-  --tint: #113d3c;
-  --accent: #7be4cb;
-  color-scheme: dark;
+/* The theme always follows the operating system. */
+@media (prefers-color-scheme: dark) {
+  .shell {
+    --bg: #0e1723;
+    --paper: #162231;
+    --border: #304054;
+    --ink: #eff6ff;
+    --muted: #a2b3c7;
+    --tint: #113d3c;
+    --accent: #7be4cb;
+    color-scheme: dark;
+  }
 }
 .sidebar {
   position: sticky;
@@ -221,15 +224,163 @@ textarea {
   display: block;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: 10px;
+  padding: 10px 12px;
   width: 100%;
   color: var(--ink);
   margin-top: 4px;
 }
 input[type="checkbox"] {
-  accent-color: #08766b;
-  margin-right: 9px;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  vertical-align: -1px;
+  border: 1.5px solid var(--muted);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: white;
+  clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 97% 22%, 85% 11%, 37% 68%);
+  transform: scale(0);
+  transition: transform 0.15s;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--accent);
+}
+input[type="checkbox"]:is(:checked, :indeterminate) {
+  background: #08766b;
+  border-color: #08766b;
+}
+input[type="checkbox"]:is(:checked, :indeterminate)::before {
+  transform: none;
+}
+input[type="checkbox"]:indeterminate::before {
+  clip-path: inset(41% 6% round 2px);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:is(input, select, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+/* The base-select mode lets the open menu follow the theme as well. */
+select,
+select::picker(select) {
+  appearance: base-select;
+}
+select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+select:hover,
+select:open {
+  border-color: var(--accent);
+}
+select:disabled {
+  cursor: not-allowed;
+}
+select::picker-icon {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 3px 0 auto;
+  flex-shrink: 0;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate 0.15s;
+}
+select:open::picker-icon {
+  rotate: 225deg;
+  margin-top: 4px;
+}
+select::picker(select) {
+  max-height: 320px;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 32px #0b182633;
+}
+option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+option:is(:hover, :focus-visible) {
+  background: var(--bg);
+  outline: none;
+}
+option:checked {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+option::checkmark {
+  order: 1;
+  margin-left: auto;
+}
+.select-all {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.select-all .chip {
+  margin-left: auto;
+  max-width: none;
+}
+.row {
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.row + .row {
+  margin-top: 4px;
+}
+.row .line {
+  background: none;
+  border: none;
+}
+.row.picked {
+  background: var(--tint);
+}
+.row.picked .chip {
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"],
+  input[type="checkbox"]::before,
+  select,
+  select::picker-icon {
+    transition: none;
+  }
 }
 .overlay {
   position: fixed;
@@ -260,9 +411,11 @@ input[type="checkbox"] {
   color: var(--ink);
   border: 1px solid var(--border);
 }
-.dark .telegram {
-  background: #303030;
-  color: #fff;
+@media (prefers-color-scheme: dark) {
+  .telegram {
+    background: #303030;
+    color: #fff;
+  }
 }
 .telegram img {
   width: 100%;

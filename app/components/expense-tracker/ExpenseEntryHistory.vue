@@ -102,7 +102,7 @@ const totalIncome = computed(() => {
     <div class="flex items-center justify-between gap-2">
       <h2
         id="expense-entries-heading"
-        class="flex items-center gap-2 text-base font-bold text-slate-950 dark:text-white"
+        class="flex items-center gap-2 text-base font-semibold text-slate-950 dark:text-white"
       >
         <CalendarDays
           class="h-5 w-5 text-sky-600 dark:text-cyan-200"
@@ -141,7 +141,7 @@ const totalIncome = computed(() => {
         />
         <button
           type="submit"
-          class="h-11 rounded-xl bg-sky-600 px-3 text-xs font-bold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950"
+          class="h-11 rounded-xl bg-sky-600 px-3 text-xs font-semibold text-white disabled:opacity-50 dark:bg-cyan-200 dark:text-slate-950"
         >
           {{ loading ? t("products.expenses.searching") : t("products.expenses.search_entries") }}
         </button>
@@ -204,7 +204,7 @@ const totalIncome = computed(() => {
           >
             <span
               v-if="!canDelete"
-              class="grid size-8 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600 dark:bg-cyan-200/10 dark:text-cyan-200 sm:hidden"
+              class="tool-icon-tone tool-icon-tone-blue grid size-8 shrink-0 place-items-center rounded-xl sm:hidden"
               aria-hidden="true"
               ><ReceiptText class="size-4"
             /></span>
@@ -222,7 +222,7 @@ const totalIncome = computed(() => {
               </p>
             </div>
             <div
-              class="min-w-0 max-w-[35%] break-words text-right text-sm font-bold tabular-nums"
+              class="min-w-0 max-w-[35%] break-words text-right text-sm font-semibold tabular-nums"
               :class="
                 row.type === 'income'
                   ? 'text-emerald-600 dark:text-emerald-300'
@@ -242,14 +242,14 @@ const totalIncome = computed(() => {
                 :aria-label="t(&quot;products.common.income_amount_hidden&quot;)"
                 >••••</span
               >
-              <span v-else>—</span>
+              <span v-else class="text-slate-500 dark:text-zinc-400">—</span>
             </div>
             <div class="flex shrink-0 items-center">
               <button
                 type="button"
                 :disabled="busy || loading"
                 :aria-label="`${t(&quot;products.common.edit&quot;)} ${categoryLabel(row)} ${t(&quot;products.common.entry_for&quot;)} ${row.date}`"
-                class="min-h-11 rounded-lg px-2 text-xs font-bold text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-cyan-200 dark:hover:bg-white/5"
+                class="min-h-11 rounded-lg px-2 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-cyan-200 dark:hover:bg-white/5"
                 @click="emit('edit', row)"
               >
                 {{ t("products.common.edit") }}
@@ -273,18 +273,18 @@ const totalIncome = computed(() => {
         >
           <span
             v-if="!canDelete"
-            class="grid size-8 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-white/70 sm:hidden"
+            class="tool-icon-tone tool-icon-tone-blue grid size-8 shrink-0 place-items-center rounded-xl sm:hidden"
             aria-hidden="true"
           >
             <ReceiptText class="size-4" />
           </span>
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-slate-950 dark:text-white">
+            <p class="text-sm font-semibold text-slate-950 dark:text-white">
               {{ hasIncome && hasExpenses ? t("products.expenses.total_spent") : t("products.expenses.total") }}
             </p>
           </div>
           <div
-            class="min-w-0 max-w-[35%] text-right text-sm font-bold tabular-nums"
+            class="min-w-0 max-w-[35%] text-right text-sm font-semibold tabular-nums"
             :class="
               hasExpenses || !hasIncome
                 ? 'text-red-500 dark:text-red-300'
@@ -310,7 +310,7 @@ const totalIncome = computed(() => {
             </template>
           </div>
           <span
-            class="invisible min-h-11 shrink-0 px-2 text-xs font-bold select-none"
+            class="invisible min-h-11 shrink-0 px-2 text-xs font-semibold select-none"
             :class="{ 'mr-11': canDelete }"
             aria-hidden="true"
           >
@@ -323,12 +323,12 @@ const totalIncome = computed(() => {
         >
           <span v-if="!canDelete" class="size-8 shrink-0 sm:hidden" aria-hidden="true" />
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-slate-950 dark:text-white">
+            <p class="text-sm font-semibold text-slate-950 dark:text-white">
               {{ t("products.expenses.income_alternative") }}
             </p>
           </div>
           <div
-            class="min-w-0 max-w-[35%] text-right text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-300"
+            class="min-w-0 max-w-[35%] text-right text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-300"
           >
             <MoneyAmount
               v-if="incomeVisible"
@@ -342,7 +342,7 @@ const totalIncome = computed(() => {
             >
           </div>
           <span
-            class="invisible min-h-11 shrink-0 px-2 text-xs font-bold select-none"
+            class="invisible min-h-11 shrink-0 px-2 text-xs font-semibold select-none"
             :class="{ 'mr-11': canDelete }"
             aria-hidden="true"
           >

@@ -716,7 +716,7 @@ async function saveRename() {
             aria-hidden="true"
           />
           <span
-            class="pointer-events-none absolute left-3 top-3 rounded-md border border-white/20 bg-white/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600 shadow-sm dark:bg-neutral-950/85 dark:text-white/70"
+            class="pointer-events-none absolute left-3 top-3 rounded-md border border-white/20 bg-white/90 px-2 py-1 text-[12px] font-semibold uppercase tracking-wide text-slate-600 shadow-sm dark:bg-neutral-950/85 dark:text-white/70"
             aria-hidden="true"
             >{{ file.extension }}</span
           >

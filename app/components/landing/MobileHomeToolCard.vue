@@ -36,7 +36,7 @@ const props = withDefaults(defineProps<{
       <span class="mt-3 line-clamp-2 text-sm font-semibold leading-5 text-slate-950 dark:text-white">
         {{ tool.name }}
       </span>
-      <span class="mt-auto pt-2 text-[11px] text-slate-500 dark:text-white/45">
+      <span class="mt-auto pt-2 text-[12px] text-slate-500 dark:text-white/45">
         {{ meta }}
       </span>
     </NuxtLink>
@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<{
     >
       <ToolIcon :name="tool.key" class="size-5" />
     </span>
-    <span class="mt-2 line-clamp-2 text-[11px] font-semibold leading-4 text-slate-950 dark:text-white">
+    <span class="mt-2 line-clamp-2 text-[12px] font-semibold leading-4 text-slate-950 dark:text-white">
       {{ tool.name }}
     </span>
   </NuxtLink>

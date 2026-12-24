@@ -297,7 +297,7 @@ onBeforeUnmount(() => {
     <div
       v-if="savedNotice"
       role="status"
-      class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[115] inline-flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-bold text-white shadow-2xl dark:bg-white dark:text-slate-950 sm:right-6 sm:max-w-sm"
+      class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[115] inline-flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-2xl dark:bg-white dark:text-slate-950 sm:right-6 sm:max-w-sm"
     >
       <CheckCircle2 class="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
       <span>
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
       v-if="shouldShowTrigger"
       ref="trigger"
       type="button"
-      class="fixed inline-flex items-center bg-sky-600 font-black text-white shadow-[0_14px_35px_rgba(2,132,199,0.38)] transition hover:-translate-y-0.5 hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-[0_14px_35px_rgba(103,232,249,0.2)] dark:hover:bg-cyan-100"
+      class="fixed inline-flex items-center bg-sky-600 font-semibold text-white shadow-[0_14px_35px_rgba(2,132,199,0.38)] transition hover:-translate-y-0.5 hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-[0_14px_35px_rgba(103,232,249,0.2)] dark:hover:bg-cyan-100"
       :class="[
         props.productNavigation ? 'hidden sm:inline-flex' : undefined,
         props.overlayActive ? 'z-[110]' : 'z-[90]',
@@ -356,8 +356,8 @@ onBeforeUnmount(() => {
           <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 dark:bg-white/15 sm:hidden" aria-hidden="true" />
           <div class="mb-5 flex items-start justify-between gap-4">
             <div>
-              <p class="text-xs font-black uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200">{{ t("products.expenses.stay_on_track") }}</p>
-              <h2 id="quick-expense-dialog-title" class="mt-1 text-2xl font-black text-slate-950 dark:text-white">{{ entryType === "income" ? t("products.expenses.add_income") : t("products.expenses.add_an_expense") }}</h2>
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200">{{ t("products.expenses.stay_on_track") }}</p>
+              <h2 id="quick-expense-dialog-title" class="mt-1 text-2xl font-semibold text-slate-950 dark:text-white">{{ entryType === "income" ? t("products.expenses.add_income") : t("products.expenses.add_an_expense") }}</h2>
               <p class="mt-1 text-sm text-slate-500 dark:text-white/50">{{ t("products.expenses.a_quick_entry_now_keeps_your_money_clear_later") }}</p>
             </div>
             <button

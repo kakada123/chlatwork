@@ -49,11 +49,11 @@ function formatTotal(item: PaybackHistoryItem) {
 <template>
   <section class="payback-card mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="payback-history-title">
     <div class="flex items-start gap-3">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200">
+      <div class="tool-icon-tone tool-icon-tone-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
         <History class="h-5 w-5" aria-hidden="true" />
       </div>
       <div>
-        <h2 id="payback-history-title" class="font-bold">
+        <h2 id="payback-history-title" class="font-semibold">
           {{ t("products.payback.calculation_history") }}
         </h2>
         <p class="mt-1 text-sm text-slate-500 dark:text-white/50">
@@ -76,7 +76,7 @@ function formatTotal(item: PaybackHistoryItem) {
             <span class="text-xs text-slate-500 dark:text-white/45">
               {{ t("products.payback.participant_count_people", { participant_count: item.participantCount }) }}
             </span>
-            <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-white/55">{{ item.currency }}</span>
+            <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[12px] font-semibold text-slate-600 dark:bg-white/10 dark:text-white/55">{{ item.currency }}</span>
           </div>
           <p class="mt-1 truncate text-xs text-slate-500 dark:text-white/45">
             {{ item.rows.map((row) => row.name).join(', ') }} · {{ formatCreatedAt(item.createdAt) }}

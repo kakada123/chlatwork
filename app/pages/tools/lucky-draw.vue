@@ -58,7 +58,7 @@
         <div class="wheel-stage-content relative z-10 flex h-full min-h-0 flex-col">
           <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-black">{{ t("tools.luckyDraw.luckyDraw") }}</h1>
+              <h1 class="text-2xl font-semibold">{{ t("tools.luckyDraw.luckyDraw") }}</h1>
               <p class="draw-intro mt-1 text-sm text-slate-600 dark:text-white/60">{{ t("tools.luckyDraw.tryASpinOrAddYourNames") }}</p>
 
               <div class="mt-1 text-sm text-slate-500 dark:text-white/50">
@@ -69,7 +69,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="inline-flex h-10 items-center justify-center rounded-xl bg-sky-700 px-4 text-sm font-bold text-white transition hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200"
+                class="inline-flex h-10 items-center justify-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white transition hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200"
                 :aria-expanded="isEditingNames"
                 aria-controls="lucky-draw-sidebar"
                 :disabled="isSpinning"
@@ -246,7 +246,7 @@
                         cy="50"
                         r="15"
                         fill="rgba(255,255,255,0.96)"
-                        stroke="#e5e7eb"
+                        stroke="#e5e5e5"
                         stroke-width="1"
                       />
                     </g>
@@ -256,7 +256,7 @@
                     class="absolute inset-0 flex items-center justify-center"
                   >
                     <button
-                      class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-sky-700 text-sm font-black tracking-wide text-white shadow-lg ring-4 ring-sky-200/70 transition hover:scale-105 hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 dark:bg-cyan-300 dark:text-slate-950 dark:ring-cyan-300/20 dark:hover:bg-cyan-200"
+                      class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-sky-700 text-sm font-semibold tracking-wide text-white shadow-lg ring-4 ring-sky-200/70 transition hover:scale-105 hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 dark:bg-cyan-300 dark:text-slate-950 dark:ring-cyan-300/20 dark:hover:bg-cyan-200"
                       :disabled="!canSpin"
                       @click="runLuckyDraw"
                     >
@@ -282,7 +282,7 @@
               <div v-if="isEditingNames" id="lucky-draw-names" class="mb-4">
                 <div class="mb-2 flex items-center justify-between gap-3">
                   <div>
-                    <h2 class="text-lg font-bold">{{ t("tools.luckyDraw.yourNames") }}</h2>
+                    <h2 class="text-lg font-semibold">{{ t("tools.luckyDraw.yourNames") }}</h2>
                   </div>
 
                   <div class="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200">
@@ -303,7 +303,7 @@
                 />
                 <button
                   type="button"
-                  class="mt-2 inline-flex h-10 items-center justify-center rounded-xl bg-sky-700 px-4 text-sm font-bold text-white transition hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  class="mt-2 inline-flex h-10 items-center justify-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white transition hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
                   :disabled="isSpinning || !raw.trim()"
                   @click="applyRawToRows"
                 >
@@ -315,7 +315,7 @@
                   class="mt-3 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span>{{ t("tools.luckyDraw.duplicateFound", { duplicateNamesLength: duplicateNames.length, nameNames: duplicateNames.length === 1 ? "name" : "names" }) }}</span>
-                  <button type="button" class="font-bold underline underline-offset-4" :disabled="isSpinning" @click="removeDuplicates">
+                  <button type="button" class="font-semibold underline underline-offset-4" :disabled="isSpinning" @click="removeDuplicates">
                     {{ t("tools.luckyDraw.removeDuplicates") }}
                   </button>
                 </div>
@@ -411,25 +411,25 @@
 
               <div v-if="winnerHistory.length" class="mt-4 rounded-xl border border-slate-200 p-3 dark:border-white/10">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="font-bold">{{ t("tools.luckyDraw.winnerHistory") }}</h2>
+                  <h2 class="font-semibold">{{ t("tools.luckyDraw.winnerHistory") }}</h2>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-sky-700 transition hover:bg-sky-50 dark:border-white/15 dark:text-cyan-200 dark:hover:bg-white/[0.06]"
+                      class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-white/15 dark:text-cyan-200 dark:hover:bg-white/[0.06]"
                       @click="copyWinnerList"
                     >
                       {{ winnerListCopied ? (t("tools.luckyDraw.listCopied")) : (t("tools.luckyDraw.copyList")) }}
                     </button>
                     <button
                       type="button"
-                      class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-sky-700 transition hover:bg-sky-50 dark:border-white/15 dark:text-cyan-200 dark:hover:bg-white/[0.06]"
+                      class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-white/15 dark:text-cyan-200 dark:hover:bg-white/[0.06]"
                       @click="exportWinnerList"
                     >
                       {{ t("tools.luckyDraw.exportCsv") }}
                     </button>
                     <button
                       type="button"
-                      class="px-1.5 py-1.5 text-xs font-bold text-slate-500 underline underline-offset-4 hover:text-red-600 dark:text-white/45 dark:hover:text-red-300"
+                      class="px-1.5 py-1.5 text-xs font-semibold text-slate-500 underline underline-offset-4 hover:text-red-600 dark:text-white/45 dark:hover:text-red-300"
                       @click="clearWinnerHistory"
                     >
                       {{ t("tools.luckyDraw.clear") }}
@@ -441,7 +441,7 @@
                   class="mt-2 space-y-2 overflow-auto pr-1"
                 >
                   <li v-for="(winner, index) in winnerHistory" :key="`${winner.name}-${index}`" class="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-white/[0.04]">
-                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-100 text-xs font-black text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200">{{ index + 1 }}</span>
+                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-100 text-xs font-semibold text-sky-700 dark:bg-cyan-300/10 dark:text-cyan-200">{{ index + 1 }}</span>
                     <div class="min-w-0 flex-1">
                       <span class="block truncate font-semibold">{{ winner.name }}</span>
                       <span v-if="winner.note" class="mt-1 block break-words text-xs text-slate-600 dark:text-white/55">
@@ -457,7 +457,7 @@
                   <h2 class="font-semibold">{{ t("tools.luckyDraw.onThisWheel") }}</h2>
                   <button
                     type="button"
-                    class="text-sm font-bold text-sky-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-40 dark:text-cyan-200"
+                    class="text-sm font-semibold text-sky-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-40 dark:text-cyan-200"
                     :disabled="isSpinning"
                     @click="toggleNameEditor"
                   >

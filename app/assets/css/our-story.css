@@ -5,7 +5,7 @@
   --cream: #fff4e8;
   --lavender: #b9a4e3;
   --muted: #c9bacd;
-  --story-font: "Google Sans", system-ui, sans-serif;
+  --story-font: var(--khmer-font), system-ui, sans-serif;
   position: relative;
   isolation: isolate;
   color-scheme: dark;
@@ -138,7 +138,7 @@
   color: #210e1d;
   box-shadow: 0 6px 35px #e887ab35, inset 0 1px #fff4e861;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   transition: transform .22s ease, background-color .22s ease;
 }
 .story-primary:hover { background: var(--blush); transform: translateY(-2px); }

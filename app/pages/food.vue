@@ -224,7 +224,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
             <Sparkles class="size-3.5 text-orange-500" />
             <span>{{ t("products.food.page.eyebrow") }}</span>
           </div>
-          <h2 class="text-2xl font-black tracking-tight text-stone-900 dark:text-stone-50 sm:text-3xl">
+          <h2 class="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50 sm:text-3xl">
             {{ t("products.food.page.title") }}
           </h2>
           <p class="max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">
@@ -235,7 +235,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
         <!-- Quick Random Food Button -->
         <button
           type="button"
-          class="flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          class="flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-700 to-orange-700 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
           :disabled="isRandomLoading || isLoading || isLoadingMore"
           @click="fetchRandomPick"
         >
@@ -250,7 +250,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           type="button"
           class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition"
           :class="mode === 'dine-out'
-            ? 'bg-orange-500 text-white shadow'
+            ? 'bg-orange-700 text-white shadow'
             : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'"
           @click="changeDiscoveryMode('dine-out')"
         >
@@ -261,7 +261,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           type="button"
           class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition"
           :class="mode === 'cook-at-home'
-            ? 'bg-orange-500 text-white shadow'
+            ? 'bg-orange-700 text-white shadow'
             : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'"
           @click="changeDiscoveryMode('cook-at-home')"
         >
@@ -289,11 +289,11 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
                   type="number"
                   min="1"
                   max="50"
-                  class="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-8 pr-2 text-xs font-bold text-stone-800 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-100"
+                  class="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-8 pr-2 text-xs font-semibold text-stone-800 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-100"
                   :placeholder="t(&quot;products.food.page.three_people&quot;)"
                 />
               </div>
-              <span class="mt-0.5 block text-[10px] text-stone-400">{{ t("products.food.page.group_size") }}</span>
+              <span class="mt-0.5 block text-[12px] text-stone-400">{{ t("products.food.page.group_size") }}</span>
             </div>
             <div>
               <div class="relative">
@@ -305,15 +305,15 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
                   min="0"
                   max="10000"
                   step="1"
-                  class="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-8 pr-2 text-xs font-bold text-stone-800 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-100"
+                  class="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-8 pr-2 text-xs font-semibold text-stone-800 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-100"
                   placeholder="10"
                 />
                 <div v-else class="min-h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm dark:border-stone-800 dark:bg-stone-800/40">{{ flexibleBudget ? t("products.food.no_fixed_budget") : budgetRangeLabel }}</div>
               </div>
-              <span class="mt-0.5 block text-[10px] text-stone-400">{{ filters.budgetType === 'per-person' || filters.budgetRange ? t("products.food.page.person_budget") : t("products.food.page.group_budget") }}</span>
+              <span class="mt-0.5 block text-[12px] text-stone-400">{{ filters.budgetType === 'per-person' || filters.budgetRange ? t("products.food.page.person_budget") : t("products.food.page.group_budget") }}</span>
             </div>
           </div>
-          <div v-if="budgetPerPerson !== null && budgetPerPerson > 0" class="text-[11px] font-medium text-orange-600 dark:text-orange-400">
+          <div v-if="budgetPerPerson !== null && budgetPerPerson > 0" class="text-[12px] font-medium text-orange-700 dark:text-orange-400">
             {{ filters.budgetRange ? '≤' : '≈' }} ${{ budgetPerPerson }}{{ t("products.food.labels.per_person_suffix") }}
           </div>
         </div>
@@ -341,8 +341,8 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
             <button
               type="button"
-              class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition hover:border-orange-400 hover:text-orange-600 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-300"
-              :class="{ 'border-orange-500 text-orange-600 animate-pulse': isLocating }"
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition hover:border-orange-400 hover:text-orange-700 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-300"
+              :class="{ 'border-orange-500 text-orange-700 animate-pulse': isLocating }"
               :title="t(&quot;products.food.page.use_gps&quot;)"
               :disabled="isLocating"
               @click="isMobile ? requestMobileLocation() : requestGeolocation()"
@@ -350,19 +350,19 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               <Compass class="size-4" />
             </button>
           </div>
-          <div class="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <div class="flex items-center gap-1 text-[12px] text-stone-500 dark:text-stone-400">
             <MapPin class="size-3 text-orange-500" />
             <span class="truncate">{{ t(locationLabel) }}</span>
           </div>
-          <button v-if="locationError && selectedDistrictId && !userCoords" type="button" class="min-h-11 text-left text-xs font-semibold text-orange-600 underline underline-offset-4 dark:text-orange-400" @click="isMobile ? chooseMobileDistrict(selectedDistrictId) : onDistrictChange(selectedDistrictId)">{{ t("products.food.discovery.area_instead_gps") }}</button>
+          <button v-if="locationError && selectedDistrictId && !userCoords" type="button" class="min-h-11 text-left text-xs font-semibold text-orange-700 underline underline-offset-4 dark:text-orange-400" @click="isMobile ? chooseMobileDistrict(selectedDistrictId) : onDistrictChange(selectedDistrictId)">{{ t("products.food.discovery.area_instead_gps") }}</button>
         </div>
       </div>
 
       <details class="mt-5 min-w-0 rounded-2xl border border-stone-200 p-4 dark:border-stone-700">
-        <summary class="cursor-pointer text-sm font-bold text-stone-800 dark:text-stone-100">{{ t("products.food.food_place_filters") }}</summary>
+        <summary class="cursor-pointer text-sm font-semibold text-stone-800 dark:text-stone-100">{{ t("products.food.food_place_filters") }}</summary>
         <div class="mt-4 space-y-4">
           <FoodDiscoveryFilters v-if="filterDefinitions.length" v-model="filters" :definitions="filterDefinitions" />
-          <p v-else class="text-sm text-stone-500">{{ filtersError ? t("products.food.page.filters_error") : t("products.food.page.loading_filters") }} <button v-if="filtersError" type="button" class="font-semibold text-orange-600 underline" @click="fetchFilters">{{ t("products.food.actions.retry") }}</button></p>
+          <p v-else class="text-sm text-stone-500">{{ filtersError ? t("products.food.page.filters_error") : t("products.food.page.loading_filters") }} <button v-if="filtersError" type="button" class="font-semibold text-orange-700 underline" @click="fetchFilters">{{ t("products.food.actions.retry") }}</button></p>
           <label v-if="['near-home', 'near-workplace', 'near-university'].includes(String(filters.locationDiscovery)) || filters.city === 'other-cambodian-provinces'" class="block space-y-1 text-sm">
             <span>{{ t("products.food.address_landmark_or_province") }}</span>
             <input v-model="locationQuery" maxlength="300" type="text" class="w-full rounded-xl border border-stone-200 bg-transparent px-3 py-2 text-base dark:border-stone-700" />
@@ -391,7 +391,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
         <button
           type="button"
-          class="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-600/20 transition hover:bg-orange-700 active:scale-[0.99] sm:w-auto"
+          class="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-700 px-6 py-2.5 text-xs font-semibold text-white shadow-md shadow-orange-600/20 transition hover:bg-orange-700 active:scale-[0.99] sm:w-auto"
           :disabled="isLoading || isLoadingMore || isRandomLoading"
           @click="submitDiscovery"
         >
@@ -401,7 +401,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
         </button>
       </div>
 
-      <button v-if="hasSuggestionHistory" type="button" class="mt-4 text-xs font-semibold text-orange-600 underline underline-offset-4 disabled:opacity-50" :disabled="isLoading || isLoadingMore || isRandomLoading" @click="clearSuggestionHistory(); submitDiscovery()">{{ t("products.food.reset_recent_choices") }}</button>
+      <button v-if="hasSuggestionHistory" type="button" class="mt-4 text-xs font-semibold text-orange-700 underline underline-offset-4 disabled:opacity-50" :disabled="isLoading || isLoadingMore || isRandomLoading" @click="clearSuggestionHistory(); submitDiscovery()">{{ t("products.food.reset_recent_choices") }}</button>
 
       <!-- Geolocation / Error Alert -->
       <div v-if="errorMessage" class="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
@@ -428,14 +428,14 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
     <FoodSavedRecipes v-if="isMobile && mobilePanel === 'saved'" :refresh-key="savedRecipesVersion" initially-expanded @open="openRecipeDetail" />
     <div v-if="mobilePanel === 'results' && !hasSearched && !isLoading" class="rounded-2xl border border-stone-200 bg-white p-5 text-center text-sm dark:border-stone-700 dark:bg-stone-900 md:hidden">
       {{ t("products.food.page.empty") }}
-      <button type="button" class="mt-3 block min-h-11 w-full font-semibold text-orange-600" @click="mobilePanel = 'steps'">{{ t("products.food.page.start") }}</button>
+      <button type="button" class="mt-3 block min-h-11 w-full font-semibold text-orange-700" @click="mobilePanel = 'steps'">{{ t("products.food.page.start") }}</button>
     </div>
 
     <!-- Dine-Out Results Section -->
     <section v-if="mode === 'dine-out'" id="food-discovery-results" class="scroll-mt-24 space-y-6" :class="{ 'hidden md:block': mobilePanel !== 'results' }">
       <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 class="text-lg font-bold text-stone-900 dark:text-stone-100 sm:text-xl">
+          <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-100 sm:text-xl">
             {{ t("products.food.page.matching_places") }}
           </h3>
           <p class="text-xs text-stone-500 dark:text-stone-400">
@@ -445,7 +445,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 hover:text-orange-700 dark:text-orange-400"
           :disabled="isLoading || isLoadingMore || isRandomLoading"
           @click="submitDiscovery"
         >
@@ -455,8 +455,8 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
       </div>
 
       <div class="flex gap-2 md:hidden" :aria-label="t(&quot;products.common.result_display&quot;)">
-        <button type="button" :aria-pressed="mobileResultView === 'list'" class="min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold" :class="mobileResultView === 'list' ? 'border-orange-500 bg-orange-600 text-white' : 'border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900'" @click="mobileResultView = 'list'">{{ t("products.food.page.list") }}</button>
-        <button type="button" :aria-pressed="mobileResultView === 'map'" class="min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold" :class="mobileResultView === 'map' ? 'border-orange-500 bg-orange-600 text-white' : 'border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900'" @click="mobileResultView = 'map'">{{ t("products.food.page.map") }}</button>
+        <button type="button" :aria-pressed="mobileResultView === 'list'" class="min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold" :class="mobileResultView === 'list' ? 'border-orange-500 bg-orange-700 text-white' : 'border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900'" @click="mobileResultView = 'list'">{{ t("products.food.page.list") }}</button>
+        <button type="button" :aria-pressed="mobileResultView === 'map'" class="min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold" :class="mobileResultView === 'map' ? 'border-orange-500 bg-orange-700 text-white' : 'border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900'" @click="mobileResultView = 'map'">{{ t("products.food.page.map") }}</button>
       </div>
 
       <!-- Map & Place Grid Layout -->
@@ -469,7 +469,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
           <div v-else-if="places.length === 0 && hasSearched" class="rounded-2xl border border-stone-200 bg-white p-8 text-center dark:border-stone-800 dark:bg-stone-900">
             <Utensils class="mx-auto size-10 text-stone-400" />
-            <h4 class="mt-3 text-sm font-bold text-stone-800 dark:text-stone-200">
+            <h4 class="mt-3 text-sm font-semibold text-stone-800 dark:text-stone-200">
               {{ t("products.food.page.no_places") }}
             </h4>
             <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">
@@ -491,23 +491,23 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               <div class="flex min-w-0 flex-1 items-start gap-3">
                 <!-- Rank Index Badge -->
                 <div
-                  class="grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black shadow-sm"
+                  class="grid size-8 shrink-0 place-items-center rounded-xl text-xs font-semibold shadow-sm"
                   :class="index === 0
-                    ? 'bg-orange-500 text-white'
+                    ? 'bg-orange-700 text-white'
                     : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'"
                 >
                   #{{ index + 1 }}
                 </div>
 
                 <div class="min-w-0 flex-1">
-                  <h4 class="break-words font-bold text-stone-900 dark:text-stone-100 sm:text-base">
+                  <h4 class="break-words font-semibold text-stone-900 dark:text-stone-100 sm:text-base">
                     {{ place.name }}
                   </h4>
                   <p v-if="place.nameEn && place.nameEn !== place.name" class="text-xs text-stone-400">
                     {{ place.nameEn }}
                   </p>
                   <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
-                    <span v-if="place.distanceMeters" class="inline-flex items-center gap-0.5 text-orange-600 font-semibold dark:text-orange-400">
+                    <span v-if="place.distanceMeters" class="inline-flex items-center gap-0.5 text-orange-700 font-semibold dark:text-orange-400">
                       <MapPin class="size-3" />
                       {{ (place.distanceMeters / 1000).toFixed(1) }} {{ t("products.food.labels.kilometers") }}
                     </span>
@@ -521,7 +521,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               <!-- Price Verification Badge -->
               <div class="max-w-full text-left sm:shrink-0 sm:text-right">
                 <span
-                  class="inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  class="inline-block rounded-full px-2.5 py-1 text-[12px] font-semibold"
                   :class="place.isPriceVerified
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'"
@@ -547,14 +547,14 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
                 <span
                   v-for="(factor, fIndex) in place.matchedFactors"
                   :key="fIndex"
-                  class="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                  class="rounded-md bg-stone-100 px-2 py-0.5 text-[12px] font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300"
                 >
                   ✓ {{ factor }}
                 </span>
               </div>
 
               <!-- Recommended Dishes if available -->
-              <div v-if="place.recommendedDishes && place.recommendedDishes.length > 0" class="pt-1 text-[11px] text-stone-500 dark:text-stone-400">
+              <div v-if="place.recommendedDishes && place.recommendedDishes.length > 0" class="pt-1 text-[12px] text-stone-500 dark:text-stone-400">
                 <span class="font-semibold text-stone-700 dark:text-stone-300">{{ t("products.food.labels.specialties") }} </span>
                 {{ place.recommendedDishes.join(', ') }}
               </div>
@@ -566,7 +566,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
                 :href="getDirectionsUrl(place)"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 font-bold text-orange-600 hover:text-orange-700 hover:underline dark:text-orange-400"
+                class="inline-flex items-center gap-1 font-semibold text-orange-700 hover:text-orange-700 hover:underline dark:text-orange-400"
                 @click.stop
               >
                 <Compass class="size-3.5" />
@@ -602,7 +602,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               :center-lat="mapCenter?.lat"
               :center-lng="mapCenter?.lng"
             />
-            <div class="mt-2 flex items-center justify-between px-1 text-[11px] text-stone-400">
+            <div class="mt-2 flex items-center justify-between px-1 text-[12px] text-stone-400">
               <span>{{ t("products.food.page.map_help") }}</span>
               <span translate="no">Google Maps</span>
             </div>
@@ -615,7 +615,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
     <section v-if="mode === 'cook-at-home'" id="food-discovery-results" class="scroll-mt-24 space-y-6" :class="{ 'hidden md:block': mobilePanel !== 'results' }">
       <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 class="text-lg font-bold text-stone-900 dark:text-stone-100 sm:text-xl">
+          <h3 class="text-lg font-semibold text-stone-900 dark:text-stone-100 sm:text-xl">
             {{ t("products.food.page.recipes_title") }}
           </h3>
           <p class="text-xs text-stone-500 dark:text-stone-400">
@@ -625,7 +625,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 hover:text-orange-700 dark:text-orange-400"
           :disabled="isLoading || isLoadingMore || isRandomLoading"
           @click="submitDiscovery"
         >
@@ -646,7 +646,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
         >
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
-              <span class="rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 uppercase">
+              <span class="rounded-md bg-orange-100 px-2 py-0.5 text-[12px] font-semibold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 uppercase">
                 {{ recipe.category }}
               </span>
               <span class="text-xs font-semibold text-stone-600 dark:text-stone-300">
@@ -654,18 +654,18 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               </span>
             </div>
 
-            <h4 class="text-base font-bold text-stone-900 dark:text-stone-100">
+            <h4 class="text-base font-semibold text-stone-900 dark:text-stone-100">
               {{ recipe.nameKm }}
             </h4>
             <p class="text-xs text-stone-400">
               {{ recipe.nameEn }}
             </p>
-            <p v-if="recipe.savedRecipeId" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">✓ {{ recipe.savedToAccount ? t("products.food.page.saved_to_account") : t("products.food.page.saved_globally") }}</p>
+            <p v-if="recipe.savedRecipeId" class="text-[12px] font-medium text-emerald-600 dark:text-emerald-400">✓ {{ recipe.savedToAccount ? t("products.food.page.saved_to_account") : t("products.food.page.saved_globally") }}</p>
             <p class="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
               {{ recipe.descriptionKm }}
             </p>
 
-            <div class="flex items-center gap-4 text-[11px] text-stone-500 dark:text-stone-400">
+            <div class="flex items-center gap-4 text-[12px] text-stone-500 dark:text-stone-400">
               <span class="flex items-center gap-1">
                 <Clock class="size-3 text-orange-500" />
                 {{ recipe.prepTimeMinutes + recipe.cookTimeMinutes }} {{ t("products.food.labels.minutes") }}
@@ -683,7 +683,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           <div class="mt-4 border-t border-stone-100 pt-3 dark:border-stone-800">
             <button
               type="button"
-              class="w-full rounded-xl bg-orange-50 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-900/60"
+              class="w-full rounded-xl bg-orange-50 py-2 text-xs font-semibold text-orange-700 transition hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-900/60"
               @click="openRecipeDetail(recipe)"
             >
               {{ t("products.food.actions.recipe_details") }}
@@ -702,10 +702,10 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
       <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:bg-stone-900 sm:p-8">
         <div class="flex items-start justify-between gap-4 border-b border-stone-100 pb-4 dark:border-stone-800">
           <div>
-            <div class="inline-block rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 uppercase">
+            <div class="inline-block rounded-md bg-orange-100 px-2 py-0.5 text-[12px] font-semibold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 uppercase">
               {{ selectedRecipe.category }}
             </div>
-            <h3 class="mt-1 text-xl font-black text-stone-900 dark:text-stone-50">
+            <h3 class="mt-1 text-xl font-semibold text-stone-900 dark:text-stone-50">
               {{ selectedRecipe.nameKm }}
             </h3>
             <p class="text-xs text-stone-400">
@@ -725,20 +725,20 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           <!-- Recipe Metadata Summary -->
           <div class="grid grid-cols-3 gap-3 rounded-2xl bg-stone-50 p-4 text-center text-xs dark:bg-stone-800/40">
             <div>
-              <span class="block text-stone-400 text-[10px]">{{ t("products.food.recipe.total_time") }}</span>
-              <span class="font-bold text-stone-800 dark:text-stone-200">
+              <span class="block text-stone-400 text-[12px]">{{ t("products.food.recipe.total_time") }}</span>
+              <span class="font-semibold text-stone-800 dark:text-stone-200">
                 {{ selectedRecipe.prepTimeMinutes + selectedRecipe.cookTimeMinutes }} {{ t("products.food.labels.minutes") }}
               </span>
             </div>
             <div>
-              <span class="block text-stone-400 text-[10px]">{{ t("products.food.recipe.servings") }}</span>
-              <span class="font-bold text-stone-800 dark:text-stone-200">
+              <span class="block text-stone-400 text-[12px]">{{ t("products.food.recipe.servings") }}</span>
+              <span class="font-semibold text-stone-800 dark:text-stone-200">
                 {{ selectedRecipe.servings }} {{ t("products.food.labels.people") }}
               </span>
             </div>
             <div>
-              <span class="block text-stone-400 text-[10px]">{{ t("products.food.recipe.estimated_cost") }}</span>
-              <span class="font-bold text-orange-600 dark:text-orange-400">
+              <span class="block text-stone-400 text-[12px]">{{ t("products.food.recipe.estimated_cost") }}</span>
+              <span class="font-semibold text-orange-700 dark:text-orange-400">
                 ~${{ selectedRecipe.estimatedCostUsd }}
               </span>
             </div>
@@ -746,7 +746,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
           <!-- Ingredients List -->
           <div>
-            <h4 class="text-sm font-bold text-stone-900 dark:text-stone-100">
+            <h4 class="text-sm font-semibold text-stone-900 dark:text-stone-100">
               {{ t("products.food.recipe.ingredients") }}
             </h4>
             <ul class="mt-3 space-y-2">
@@ -757,9 +757,9 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
               >
                 <span class="font-medium text-stone-800 dark:text-stone-200">
                   {{ ing.nameKm }}
-                  <span class="text-[11px] text-stone-400">({{ ing.nameEn }})</span>
+                  <span class="text-[12px] text-stone-400">({{ ing.nameEn }})</span>
                 </span>
-                <span class="font-bold text-orange-600 dark:text-orange-400">
+                <span class="font-semibold text-orange-700 dark:text-orange-400">
                   {{ ing.amount }}
                 </span>
               </li>
@@ -768,7 +768,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
           <!-- Cooking Steps -->
           <div>
-            <h4 class="text-sm font-bold text-stone-900 dark:text-stone-100">
+            <h4 class="text-sm font-semibold text-stone-900 dark:text-stone-100">
               {{ t("products.food.recipe.instructions") }}
             </h4>
             <ol class="mt-3 space-y-3">
@@ -777,14 +777,14 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
                 :key="st.step"
                 class="flex items-start gap-3 rounded-2xl border border-stone-100 bg-stone-50/30 p-3.5 text-xs dark:border-stone-800 dark:bg-stone-800/20"
               >
-                <div class="grid size-6 shrink-0 place-items-center rounded-full bg-orange-600 text-xs font-bold text-white">
+                <div class="grid size-6 shrink-0 place-items-center rounded-full bg-orange-700 text-xs font-semibold text-white">
                   {{ st.step }}
                 </div>
                 <div class="space-y-0.5">
                   <p class="leading-relaxed text-stone-800 dark:text-stone-200">
                     {{ st.textKm }}
                   </p>
-                  <p class="text-[11px] text-stone-400">
+                  <p class="text-[12px] text-stone-400">
                     {{ st.textEn }}
                   </p>
                 </div>
@@ -794,7 +794,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
           <!-- Cooking Tip -->
           <div v-if="selectedRecipe.tips" class="rounded-2xl border border-orange-200 bg-orange-50/50 p-4 text-xs text-orange-900 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-200">
-            <span class="font-bold">{{ t("products.food.recipe.chef_tips") }} </span>
+            <span class="font-semibold">{{ t("products.food.recipe.chef_tips") }} </span>
             <span>{{ selectedRecipe.tips }}</span>
           </div>
         </div>
@@ -812,7 +812,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           <Dices class="size-8" />
         </div>
 
-        <h3 class="mt-4 text-lg font-black text-stone-900 dark:text-stone-50">
+        <h3 class="mt-4 text-lg font-semibold text-stone-900 dark:text-stone-50">
           {{ t("products.food.random.ready") }}
         </h3>
 
@@ -823,26 +823,26 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
         <!-- If suggestion is a Dish -->
         <div v-if="randomSuggestion.type === 'dish' && randomSuggestion.dish" class="mt-4 space-y-2 text-left rounded-2xl border border-stone-200 p-4 dark:border-stone-800">
           <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h4 class="text-base font-bold text-stone-900 dark:text-stone-100">
+            <h4 class="text-base font-semibold text-stone-900 dark:text-stone-100">
               {{ randomSuggestion.dish.nameKm }}
             </h4>
-            <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+            <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[12px] font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
               {{ randomSuggestion.dish.suggestedCuisine }}
             </span>
           </div>
           <p class="text-xs text-stone-500 dark:text-stone-400">
             {{ randomSuggestion.dish.descriptionKm }}
           </p>
-          <button v-if="randomSuggestion.recipe" type="button" class="text-xs font-bold text-orange-600 underline" @click="openPickedRecipe">{{ t("products.food.actions.recipe_details") }}</button>
+          <button v-if="randomSuggestion.recipe" type="button" class="text-xs font-semibold text-orange-700 underline" @click="openPickedRecipe">{{ t("products.food.actions.recipe_details") }}</button>
         </div>
 
         <!-- If suggestion is a Place -->
         <div v-else-if="randomSuggestion.type === 'place' && randomSuggestion.place" class="mt-4 space-y-2 text-left rounded-2xl border border-stone-200 p-4 dark:border-stone-800">
           <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h4 class="text-base font-bold text-stone-900 dark:text-stone-100">
+            <h4 class="text-base font-semibold text-stone-900 dark:text-stone-100">
               {{ randomSuggestion.place.name }}
             </h4>
-            <span class="text-xs text-orange-600 font-semibold dark:text-orange-400">
+            <span class="text-xs text-orange-700 font-semibold dark:text-orange-400">
               {{ randomSuggestion.place.city }}
             </span>
           </div>
@@ -853,7 +853,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
             :href="getDirectionsUrl(randomSuggestion.place)"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:underline dark:text-orange-400"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:underline dark:text-orange-400"
           >
             <Compass class="size-3.5" />
             <span>{{ t("products.food.actions.open_directions") }}</span>
@@ -872,7 +872,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
           </button>
           <button
             type="button"
-            class="flex-1 rounded-2xl bg-orange-600 py-3 text-xs font-bold text-white shadow-md shadow-orange-600/20 hover:bg-orange-700"
+            class="flex-1 rounded-2xl bg-orange-700 py-3 text-xs font-semibold text-white shadow-md shadow-orange-600/20 hover:bg-orange-700"
             :disabled="isRandomLoading || isLoading || isLoadingMore"
             @click="fetchRandomPick"
           >
@@ -895,7 +895,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
 .dark .food-hero {
   background-image:
-    linear-gradient(100deg, rgb(12 15 20 / 97%) 0%, rgb(12 15 20 / 90%) 42%, rgb(12 15 20 / 68%) 100%),
+    linear-gradient(100deg, rgb(0 0 0 / 97%) 0%, rgb(0 0 0 / 90%) 42%, rgb(0 0 0 / 68%) 100%),
     var(--food-background-image);
 }
 
@@ -909,7 +909,7 @@ onBeforeUnmount(() => { pageActive = false; observer?.disconnect(); viewport?.re
 
   .dark .food-hero {
     background-image:
-      linear-gradient(100deg, rgb(12 15 20 / 95%), rgb(12 15 20 / 84%)),
+      linear-gradient(100deg, rgb(0 0 0 / 95%), rgb(0 0 0 / 84%)),
       var(--food-background-image);
   }
 }

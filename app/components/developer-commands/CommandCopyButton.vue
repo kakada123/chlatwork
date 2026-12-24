@@ -37,7 +37,7 @@ onBeforeUnmount(() => resetTimer && clearTimeout(resetTimer));
 <template>
   <button
     type="button"
-    class="h-8 rounded-lg px-3 text-xs font-bold transition focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-400"
+    class="h-8 rounded-lg px-3 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-400"
     :class="subtle
       ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.07] dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-white/[0.12] dark:hover:text-white'
       : 'bg-slate-900 text-white hover:bg-slate-700 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400'"

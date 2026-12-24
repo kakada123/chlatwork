@@ -25,11 +25,11 @@ defineExpose({ resetQuickForm: () => quickForm.value?.resetForm() });
     <div class="mb-5 hidden items-start justify-between gap-3 sm:flex">
       <div>
         <p
-          class="text-xs font-black uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200"
+          class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-600 dark:text-cyan-200"
         >
           {{ t("products.expenses.fast_entry") }}
         </p>
-        <h2 class="mt-1 text-xl font-black text-slate-950 dark:text-white">
+        <h2 class="mt-1 text-xl font-semibold text-slate-950 dark:text-white">
           {{ t("products.expenses.add_an_expense") }}
         </h2>
         <p class="mt-1 text-sm text-slate-500 dark:text-white/50">

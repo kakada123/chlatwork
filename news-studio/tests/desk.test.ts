@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { Desk, Rejected, caption, similar, type Ports } from "../src/engine.ts";
 import {
   command,
+  requiresPhoto,
   type Channel,
   type Source,
   type Draft,
@@ -275,4 +276,85 @@ test("compact post keeps photo and Khmer text together through approval", async 
   await desk.deliver(1);
   assert.deepEqual(receipts, [caption]);
   assert.throws(() => desk.updatePost(1, { caption }));
+});
+
+test("a long photo caption drops extras but keeps the text and source", async () => {
+  const { desk } = await setup();
+  const base = desk.story(1);
+  const post = (length: number) =>
+    caption(
+      {
+        ...base,
+        draft: {
+          ...base.draft!,
+          format: "VIRAL_POST",
+          hook: "Hook line",
+          headline: "Headline line",
+          paragraphs: ["a".repeat(length), "Last caveat."],
+          cta: "Call to action",
+          tags: ["#tag"],
+        },
+      },
+      channel,
+    );
+  const rest = post(100).length - 100;
+  assert.match(post(1024 - rest), /Call to action[^]*#tag/);
+
+  const trimmed = post(1024 - rest + 1);
+  assert.doesNotMatch(trimmed, /Call to action/);
+  assert.match(trimmed, /#tag/);
+
+  const shortest = post(1024 - rest + 30);
+  assert.ok(shortest.length <= 1024);
+  assert.match(shortest, /^Hook line/);
+  assert.doesNotMatch(shortest, /Headline line|#tag/);
+  assert.match(shortest, /Last caveat\./);
+  assert.ok(shortest.includes(base.url));
+
+  assert.throws(() => post(1024), /Telegram limit/);
+});
+
+test("the link can be left out but the source name stays", async () => {
+  const { desk } = await setup();
+  const s = desk.story(1);
+  const quiet = { ...channel, hideLink: true };
+  assert.ok(caption(s, channel).includes(s.url));
+  assert.ok(!caption(s, quiet).includes(s.url));
+  assert.ok(caption(s, quiet).includes(s.publisher));
+  const wiki = caption({ ...s, kind: "wikipedia" }, quiet);
+  assert.doesNotMatch(wiki, /https?:/);
+  assert.match(wiki, /CC BY-SA/);
+
+  for (const format of ["Photo", "Compact"] as const)
+    for (const kind of ["rss", "wikipedia"] as const) {
+      const bare = caption(
+        { ...s, kind },
+        { ...channel, format, hideSource: true },
+      );
+      assert.doesNotMatch(bare, /ប្រភព|https?:/);
+      assert.ok(bare.includes(s.draft!.paragraphs[0]));
+    }
+});
+
+test("only sources with photos are held for a real picture", () => {
+  const strict = { ...channel, realPhoto: true };
+  assert.equal(requiresPhoto(strict, {}), true);
+  assert.equal(requiresPhoto(strict, { kind: "wikipedia" }), true);
+  assert.equal(requiresPhoto(strict, { kind: "trends" }), false);
+  assert.equal(requiresPhoto(strict, { kind: "hackernews" }), false);
+  assert.equal(requiresPhoto(channel, {}), false);
+});
+
+test("Khmer hashtags are left out because Telegram breaks them", async () => {
+  const { desk } = await setup();
+  const base = desk.story(1);
+  const s = {
+    ...base,
+    draft: { ...base.draft!, tags: ["#ជីវិតពិត", "#Cambodia"] },
+  };
+  for (const template of [undefined, "{body}\n\n{hashtags}"]) {
+    const text = caption(s, { ...channel, template });
+    assert.doesNotMatch(text, /#ជី/);
+    assert.match(text, /#Cambodia$/);
+  }
 });

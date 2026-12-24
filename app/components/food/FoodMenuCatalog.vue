@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
     @toggle="toggle"
   >
     <summary
-      class="cursor-pointer text-base font-bold text-stone-900 dark:text-stone-100"
+      class="cursor-pointer text-base font-semibold text-stone-900 dark:text-stone-100"
     >
       {{ t("products.food.catalog.title") }}
       <span class="ml-1 text-xs font-normal text-stone-500"
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
           /><button
             type="submit"
             :disabled="isLoading || isLoadingMore"
-            class="rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            class="rounded-xl bg-orange-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             {{ t("products.food.actions.search") }}
           </button>
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
             >
           </div>
           <h4
-            class="break-words text-base font-bold text-stone-900 dark:text-stone-100"
+            class="break-words text-base font-semibold text-stone-900 dark:text-stone-100"
           >
             {{ item.nameKm }}
           </h4>
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :disabled="disabled"
-              class="rounded-xl bg-orange-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+              class="rounded-xl bg-orange-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
               @click="choose(item, 'dine-out')"
             >
               {{ t("products.food.catalog.find_nearby") }}</button

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RevealToolIcon from "~/components/animated-icons/RevealToolIcon.vue";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useProductCopy } from "~/composables/useProductCopy";
 import { ArrowRight, Clapperboard, Languages, Search, Sparkles, X } from "lucide-vue-next";
@@ -80,7 +81,7 @@ onMounted(() => {
         >
           ChlatWork Creator
         </p>
-        <h1 class="mt-2 text-[#082552] dark:text-white">
+        <h1 class="mt-2 text-slate-950 dark:text-white">
           {{ t("products.creator.what_do_you_want_to_create") }}
         </h1>
         <p
@@ -91,7 +92,7 @@ onMounted(() => {
       </div>
       <NuxtLink
         to="/creator/credits"
-        class="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-violet-700 underline-offset-4 hover:underline dark:text-violet-300 sm:mt-0"
+        class="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-sky-700 underline-offset-4 hover:underline dark:text-sky-300 sm:mt-0"
       >
         <template v-if="creditBalance !== null"
           >{{ creditBalance }} {{ t("products.creator.credits_remaining_alternative") }}</template
@@ -112,7 +113,7 @@ onMounted(() => {
       </div>
       <div class="grid grid-cols-2 gap-3">
         <NuxtLink v-for="tool in mobileTools" :key="tool.id" :to="tool.route" class="mobile-pressable flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-white/10 dark:bg-white/5">
-          <span class="tool-icon-tone tool-icon-tone-blue grid size-9 place-items-center rounded-xl"><CreatorIcon :name="tool.icon" class="size-5" aria-hidden="true" /></span>
+          <RevealToolIcon :name="tool.id" />
           <span class="text-sm font-semibold leading-5">{{ productText(tool.shortTitle) }}</span>
         </NuxtLink>
       </div>
@@ -139,14 +140,10 @@ onMounted(() => {
           :to="tool.route"
           class="mobile-pressable group flex min-h-28 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-sky-300 hover:bg-sky-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.05] dark:hover:border-cyan-300/35 dark:hover:bg-white/[0.08]"
         >
-          <span
-            class="tool-icon-tone tool-icon-tone-blue grid size-10 place-items-center rounded-xl"
-            aria-hidden="true"
-            ><CreatorIcon :name="tool.icon" class="size-5"
-          /></span>
+          <RevealToolIcon :name="tool.id" />
           <span class="mt-4 flex items-end justify-between gap-2">
             <span
-              class="text-sm font-semibold text-[#082552] dark:text-white"
+              class="text-sm font-semibold text-slate-950 dark:text-white"
               >{{ productText(tool.shortTitle) }}</span
             >
             <ArrowRight
@@ -163,7 +160,7 @@ onMounted(() => {
         <div>
           <div class="flex items-center gap-2">
             <Clapperboard
-              class="size-5 text-violet-600 dark:text-violet-300"
+              class="size-5 text-sky-600 dark:text-sky-300"
               aria-hidden="true"
             />
             <h2
@@ -182,23 +179,19 @@ onMounted(() => {
       <NuxtLink
         v-if="creatorEnabled(contentPack.id)"
         :to="contentPack.route"
-        class="mobile-pressable group mt-3 block rounded-3xl border border-violet-200 bg-white p-4 shadow-sm transition hover:border-violet-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-violet-300/20 dark:bg-white/[0.06] dark:hover:border-violet-300/40 sm:p-5"
+        class="mobile-pressable group mt-3 block rounded-3xl border border-sky-200 bg-white p-4 shadow-sm transition hover:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-sky-300/20 dark:bg-white/[0.06] dark:hover:border-sky-300/40 sm:p-5"
       >
         <div class="flex items-start gap-4">
-          <span
-            class="tool-icon-tone tool-icon-tone-violet grid size-12 shrink-0 place-items-center rounded-2xl"
-            aria-hidden="true"
-            ><CreatorIcon :name="contentPack.icon" class="size-6"
-          /></span>
+          <RevealToolIcon :name="contentPack.id" size="lg" />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3
-                class="text-base font-semibold text-[#082552] dark:text-white"
+                class="text-base font-semibold text-slate-950 dark:text-white"
               >
                 {{ t("products.creator.video_to_content_pack") }}
               </h3>
               <span
-                class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-300/15 dark:text-amber-200"
+                class="rounded-full bg-amber-100 px-2 py-1 text-[12px] font-semibold text-amber-800 dark:bg-amber-300/15 dark:text-amber-200"
                 >{{ t("products.creator.flagship") }}</span
               >
             </div>
@@ -206,7 +199,7 @@ onMounted(() => {
               {{ t("products.creator.get_khmer_subtitles_captions_hooks_hashtags_a_title_cta_and_summary_from_one_video") }}
             </p>
             <span
-              class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-violet-700 dark:text-violet-200"
+              class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-700 dark:text-sky-200"
               >{{ t("products.creator.build_a_content_pack") }}
               <ArrowRight
                 class="size-4 transition group-hover:translate-x-0.5"
@@ -221,13 +214,9 @@ onMounted(() => {
           v-for="tool in videoTools.filter((item) => !item.featured)"
           :key="tool.id"
           :to="tool.route"
-          class="mobile-pressable flex min-h-16 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-violet-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-white/10 dark:bg-white/[0.05] dark:hover:border-violet-300/30"
+          class="mobile-pressable flex min-h-16 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.05] dark:hover:border-sky-300/30"
         >
-          <span
-            class="tool-icon-tone tool-icon-tone-violet grid size-10 shrink-0 place-items-center rounded-xl"
-            aria-hidden="true"
-            ><CreatorIcon :name="tool.icon" class="size-5"
-          /></span>
+          <RevealToolIcon :name="tool.id" />
           <span class="min-w-0"
             ><strong
               class="block truncate text-sm text-slate-900 dark:text-white"
@@ -267,11 +256,7 @@ onMounted(() => {
               index ? 'border-t border-slate-200 dark:border-white/10' : ''
             "
           >
-            <span
-              class="tool-icon-tone tool-icon-tone-emerald grid size-10 shrink-0 place-items-center rounded-xl"
-              aria-hidden="true"
-              ><CreatorIcon :name="tool.icon" class="size-5"
-            /></span>
+            <RevealToolIcon :name="tool.id" />
             <span class="min-w-0 flex-1"
               ><strong class="block text-sm text-slate-900 dark:text-white">{{
                 productText(tool.shortTitle)
@@ -306,18 +291,14 @@ onMounted(() => {
             {{ t("products.creator.repurpose") }}
           </h2>
         </div>
-        <div class="mt-3 grid gap-2">
+        <div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
           <NuxtLink
             v-for="tool in repurposeTools"
             :key="tool.id"
             :to="tool.route"
             class="mobile-pressable flex min-h-16 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-amber-300 hover:bg-amber-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:border-white/10 dark:bg-white/[0.05] dark:hover:border-amber-300/30 dark:hover:bg-amber-300/[0.06]"
           >
-            <span
-              class="tool-icon-tone tool-icon-tone-amber grid size-10 shrink-0 place-items-center rounded-xl"
-              aria-hidden="true"
-              ><CreatorIcon :name="tool.icon" class="size-5"
-            /></span>
+            <RevealToolIcon :name="tool.id" />
             <span class="min-w-0 flex-1"
               ><strong class="block text-sm text-slate-900 dark:text-white">{{
                 productText(tool.shortTitle)

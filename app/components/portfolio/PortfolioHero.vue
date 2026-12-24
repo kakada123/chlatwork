@@ -1,16 +1,16 @@
 <template>
   <section
-    class="relative overflow-hidden px-5 py-16 sm:px-8 lg:px-12 lg:py-24"
+    class="relative overflow-hidden pb-8 pt-2 sm:pb-12 sm:pt-0"
   >
     <div
-      class="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center"
+      class="relative z-10 mx-auto grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center"
     >
       <div data-reveal>
-        <p class="text-sm font-bold uppercase text-cyan-700 dark:text-cyan-200/90">
+        <p class="text-sm font-semibold uppercase text-sky-700 dark:text-cyan-200/90">
           {{ profile.title }}
         </p>
         <h1
-          class="mt-5 max-w-3xl text-5xl font-black leading-[1.02] text-slate-950 sm:text-6xl lg:text-7xl dark:text-white"
+          class="mt-5 max-w-3xl text-5xl font-semibold leading-[1.02] text-slate-950 sm:text-6xl lg:text-7xl dark:text-white"
         >
           {{ profile.name }}
         </h1>
@@ -21,13 +21,13 @@
         <div class="mt-9 flex flex-col gap-3 sm:flex-row">
           <a
             href="#projects"
-            class="inline-flex h-12 items-center justify-center rounded-2xl bg-blue-500 px-7 text-sm font-bold text-white shadow-[0_18px_50px_rgba(59,130,246,0.32)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_70px_rgba(168,85,247,0.36)] focus:outline-none focus:ring-2 focus:ring-cyan-200"
+            class="inline-flex h-12 items-center justify-center rounded-2xl bg-sky-500 px-7 text-sm font-semibold text-white shadow-[0_18px_50px_rgba(59,130,246,0.32)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_70px_rgba(168,85,247,0.36)] focus:outline-none focus:ring-2 focus:ring-cyan-200"
           >
             {{ t("shared.components_portfolio_portfolio_hero.view_projects") }}
           </a>
           <a
             href="#contact"
-            class="inline-flex h-12 items-center justify-center rounded-2xl border border-sky-200/80 bg-white/75 px-7 text-sm font-bold text-slate-900 shadow-[0_16px_40px_rgba(14,165,233,0.13),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-sky-300 dark:border-white/20 dark:bg-slate-950/55 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] dark:hover:bg-slate-900/85 dark:focus:ring-white/50"
+            class="inline-flex h-12 items-center justify-center rounded-2xl border border-sky-200/80 bg-white/75 px-7 text-sm font-semibold text-slate-900 shadow-[0_16px_40px_rgba(14,165,233,0.13),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-sky-300 dark:border-white/20 dark:bg-slate-950/55 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] dark:hover:bg-slate-900/85 dark:focus:ring-white/50"
           >
             {{ t("shared.components_portfolio_portfolio_hero.contact_me") }}
           </a>
@@ -49,20 +49,20 @@
 
           <div class="space-y-5 p-5 sm:p-7">
             <div class="rounded-2xl border border-slate-200 bg-white/[0.85] p-5 shadow-sm dark:border-white/10 dark:bg-slate-950/70 dark:shadow-none">
-              <p class="text-sm font-semibold text-cyan-700 dark:text-cyan-200">
+              <p class="text-sm font-semibold text-sky-700 dark:text-cyan-200">
                 developer.profile()
               </p>
               <div class="mt-4 space-y-3 text-sm leading-6 text-slate-700 dark:text-slate-300">
                 <p>
-                  <span class="text-fuchsia-700 dark:text-fuchsia-200">focus:</span>
+                  <span class="text-slate-500 dark:text-white/60">focus:</span>
                   {{ t("shared.components_portfolio_portfolio_hero.backend_architecture_real_business_workflows") }}
                 </p>
                 <p>
-                  <span class="text-fuchsia-700 dark:text-fuchsia-200">ships:</span>
+                  <span class="text-slate-500 dark:text-white/60">ships:</span>
                   {{ t("shared.components_portfolio_portfolio_hero.apis_dashboards_pos_apps_automations") }}
                 </p>
                 <p>
-                  <span class="text-fuchsia-700 dark:text-fuchsia-200">stack:</span>
+                  <span class="text-slate-500 dark:text-white/60">stack:</span>
                   NestJS, Laravel, Vue, Nuxt, Electron
                 </p>
               </div>
@@ -74,7 +74,7 @@
                 :key="metric.value"
                 class="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06] dark:shadow-none"
               >
-                <p class="text-lg font-black text-slate-950 dark:text-white">{{ metric.value }}</p>
+                <p class="text-lg font-semibold text-slate-950 dark:text-white">{{ metric.value }}</p>
                 <p class="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   {{ metric.label }}
                 </p>

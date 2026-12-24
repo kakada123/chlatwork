@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
   >
     <div class="flex justify-between">
       <h2 class="text-lg font-semibold">{{ t("shared.components_admin_bot_group_workspaces.group_workspaces") }}</h2>
-      <button class="text-sm text-violet-600" @click="load(page)">
+      <button class="text-sm text-sky-600" @click="load(page)">
         {{ t("shared.common.refresh") }}
       </button>
     </div>
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
           class="mt-1 w-full rounded-xl border bg-transparent p-2 dark:border-slate-700" /></label
       ><button
         :disabled="busy || reason.trim().length < 3"
-        class="rounded-xl bg-violet-600 px-4 py-2 text-white disabled:opacity-50"
+        class="rounded-xl bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
         @click="review"
       >
         {{ selected.status === "ACTIVE" ? t("shared.components_admin_bot_group_workspaces.suspend_group") : t("shared.components_admin_bot_group_workspaces.restore_group") }}

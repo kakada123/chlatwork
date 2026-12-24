@@ -82,7 +82,7 @@ function selectLink(event: FocusEvent) {
   background: var(--paper, #fff);
   color: var(--red, #a9323a);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
 }
 .share-button:hover {
   background: color-mix(in srgb, var(--red, #a9323a) 7%, var(--paper, #fff));
@@ -93,12 +93,12 @@ function selectLink(event: FocusEvent) {
 }
 .share-button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--gold, #a47926);
+  outline: 2px solid var(--gold, #80590f);
   outline-offset: 3px;
 }
 .share-feedback {
-  color: var(--muted, #6e717b);
-  font-size: 11px;
+  color: var(--muted, #565960);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .share-fallback {

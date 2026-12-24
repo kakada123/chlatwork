@@ -59,6 +59,7 @@ const selectedFile = ref<File | null>(null);
 const loading = ref(false);
 const error = ref("");
 const results = ref<ImageCodeScanResult[]>([]);
+useReportToolActivity({ busy: () => loading.value, failed: () => Boolean(error.value) && !results.value.length });
 const supportsNativeScanner = ref(false);
 const supportsCameraInput = ref(false);
 const activeMode = ref<"upload" | "camera">("upload");
@@ -388,7 +389,7 @@ const cameraFrameStyle = computed(() => ({
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold text-slate-950 dark:text-white">
+      <h1 class="text-xl font-semibold text-slate-950 dark:text-white">
         {{ scannerCopy.title }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-white/60">
@@ -415,7 +416,7 @@ const cameraFrameStyle = computed(() => ({
             class="rounded-xl border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             :class="
               activeMode === 'upload'
-                ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:!bg-white dark:text-slate-950'
+                ? 'border-slate-900 bg-slate-900 text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.12]'
             "
             @click="activeMode = 'upload'"
@@ -428,7 +429,7 @@ const cameraFrameStyle = computed(() => ({
             class="rounded-xl border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             :class="
               activeMode === 'camera'
-                ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:!bg-white dark:text-slate-950'
+                ? 'border-slate-900 bg-slate-900 text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/[0.12]'
             "
             @click="activateCameraMode"
@@ -438,7 +439,7 @@ const cameraFrameStyle = computed(() => ({
 
           <button
             type="button"
-            class="rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:!bg-white dark:text-slate-950 dark:hover:!bg-slate-100"
+            class="rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="
               activeMode === 'upload'
                 ? !previewUrl || loading
@@ -528,13 +529,13 @@ const cameraFrameStyle = computed(() => ({
       >
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition group-hover:scale-105 dark:bg-white/[0.08] dark:ring-white/10"
+            class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
             aria-hidden="true"
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              class="h-6 w-6 text-slate-700 dark:text-white/80"
+              class="h-6 w-6"
               stroke="currentColor"
               stroke-width="2"
             >
@@ -554,7 +555,7 @@ const cameraFrameStyle = computed(() => ({
           </div>
 
           <span
-            class="inline-flex h-10 items-center justify-center rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition group-hover:bg-slate-800 dark:!bg-white dark:text-slate-950 dark:group-hover:!bg-slate-100"
+            class="inline-flex h-10 items-center justify-center rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition group-hover:bg-slate-800"
           >
             {{ t("tools.scanner.chooseImage") }}
           </span>

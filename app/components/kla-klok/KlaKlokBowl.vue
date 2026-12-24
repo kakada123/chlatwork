@@ -193,7 +193,7 @@ defineProps<{
   padding: 0.45rem 1.25rem;
   color: #ffe69a;
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: min(900, var(--weight-cap));
   letter-spacing: 0.05em;
   text-shadow: 0 2px 5px rgb(58 7 13 / 60%);
 }
@@ -217,11 +217,11 @@ defineProps<{
   z-index: 6;
   border: 1px solid rgb(252 211 77 / 24%);
   border-radius: 999px;
-  background: rgb(5 18 35 / 78%);
+  background: rgb(0 0 0 / 78%);
   padding: 0.38rem 0.8rem;
   color: rgb(254 243 199 / 80%);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   white-space: nowrap;
   transform: translateX(-50%);
 }

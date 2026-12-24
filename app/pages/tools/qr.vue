@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">{{ t("tools.qr.qrGenerator") }}</h1>
+      <h1 class="text-xl font-semibold">{{ t("tools.qr.qrGenerator") }}</h1>
       <p class="text-sm text-gray-500">
         {{ t("tools.qr.generateQrCodesForTextUrlAndDownloadAs") }}
       </p>
@@ -113,6 +113,7 @@ const previewRef = ref<InstanceType<typeof QrGeneratorPreviewCard> | null>(
 const isMounted = ref(false);
 const QR = ref<QRCodeLib | null>(null);
 const state = reactive<QrGeneratorState>(createQrGeneratorState());
+useReportToolActivity({ failed: () => Boolean(state.error) });
 const generatedItems = ref<GeneratedQrItem[]>([]);
 
 onMounted(async () => {

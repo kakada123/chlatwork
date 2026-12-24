@@ -4,7 +4,6 @@ import {
   Search,
   Zap,
   CalendarDays,
-  Layers,
   CirclePlay,
   TriangleAlert,
   CircleCheck,
@@ -18,6 +17,7 @@ import {
   type PrepDashboard,
   type PrepList,
 } from "~/lib/prephub";
+import IconTile from "~/components/icons/IconTile.vue";
 import PrepSubjectCard from "~/components/prephub/PrepSubjectCard.vue";
 import PrepCategoryIcon from "~/components/prephub/PrepCategoryIcon.vue";
 import WorkspaceFilters from "~/components/layout/WorkspaceFilters.vue";
@@ -27,8 +27,8 @@ import PrepCapture from "~/components/prephub/PrepCapture.vue";
 import PrepInbox from "~/components/prephub/PrepInbox.vue";
 import "~/assets/css/prephub.css";
 definePageMeta({ middleware: "auth" });
-useSeoMeta({ title: "PrepHub — ChlatWork", robots: "noindex, nofollow" });
 const { t } = useAppI18n();
+useSeoMeta({ title: () => `${t("prephub.name")} — ChlatWork`, robots: "noindex, nofollow" });
 const { linkTo } = useProductDomain();
 const { request, owner, timeZone, error, busy, feedback, fail } = usePrepHub();
 const subjects = ref<PrepSubjectSummary[]>([]),
@@ -237,11 +237,9 @@ function captured() {
   >
     <header class="prep-dashboard-heading">
       <div class="flex min-w-0 items-center gap-3">
-        <span class="prep-dashboard-logo"
-          ><Layers class="size-6 sm:size-7" aria-hidden="true"
-        /></span>
+        <IconTile name="prep" app size="lg" />
         <div class="min-w-0">
-          <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">PrepHub</h1>
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ t("prephub.name") }}</h1>
           <p class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-white/60">
             {{ t("prephub.tagline") }}
           </p>
@@ -286,7 +284,7 @@ function captured() {
             class="size-5 sm:size-6"
             aria-hidden="true" /></span
         ><span class="min-w-0"
-          ><strong class="block text-xl font-bold tabular-nums sm:text-2xl">{{
+          ><strong class="block text-xl font-semibold tabular-nums sm:text-2xl">{{
             dashboard ? stat.count : "—"
           }}</strong
           ><span

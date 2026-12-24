@@ -96,7 +96,7 @@ useHead(() => ({
       </NuxtLink>
 
       <div class="space-y-2">
-        <h1 class="text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">
+        <h1 class="text-3xl font-semibold text-slate-950 dark:text-white sm:text-4xl">
           {{ localizedCategory.title }}
         </h1>
         <p class="max-w-3xl text-sm text-slate-500 dark:text-white/55">

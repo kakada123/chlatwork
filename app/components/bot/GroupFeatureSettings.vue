@@ -73,7 +73,7 @@ async function save() {
         v-model="form.enabled"
         type="checkbox"
         :disabled="busy"
-        class="size-4 accent-violet-600"
+        class="size-4 accent-sky-600"
       />{{ t("shared.components_bot_group_feature_settings.enable_this_bot_in_this_group") }}</label
     ><template v-if="group.bot === 'CHLATWORK'"
       ><label
@@ -89,19 +89,19 @@ async function save() {
           v-model="form[feature]"
           type="checkbox"
           :disabled="busy"
-          class="size-4 accent-violet-600" /></label></template
+          class="size-4 accent-sky-600" /></label></template
     ><label v-else class="flex items-center gap-3"
       ><input
         v-model="form.creator"
         type="checkbox"
         :disabled="busy"
-        class="size-4 accent-violet-600"
+        class="size-4 accent-sky-600"
       />Creator AI</label
     >
     <p v-if="error" role="alert" class="text-sm text-rose-600">{{ error }}</p>
     <button
       :disabled="busy || stale"
-      class="rounded-xl bg-violet-600 px-4 py-2 text-white disabled:opacity-50"
+      class="rounded-xl bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
     >
       {{ busy ? t("shared.common.saving") : t("shared.components_bot_group_feature_settings.save_features") }}
     </button>

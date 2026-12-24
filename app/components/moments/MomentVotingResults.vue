@@ -179,7 +179,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
         <button
           v-if="!editingOptions"
           type="button"
-          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
           @click="startEditingOptions"
         >
           <Pencil class="h-4 w-4" aria-hidden="true" />
@@ -198,7 +198,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
     </header>
 
     <form v-if="editingOptions" class="mt-4 rounded-xl border border-slate-200 p-4 dark:border-white/10" @submit.prevent="saveOptions">
-      <h4 class="text-sm font-bold">{{ managerCopy.editPollOptions }}</h4>
+      <h4 class="text-sm font-semibold">{{ managerCopy.editPollOptions }}</h4>
       <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-white/55">{{ managerCopy.pollOptionsHelp }}</p>
       <div class="mt-3 space-y-2">
         <div v-for="(option, index) in optionDraft" :key="option.key" class="flex items-center gap-2">
@@ -226,10 +226,10 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
       <button v-if="optionDraft.length < 15" type="button" class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10" :disabled="savingOptions" @click="addOption"><Plus class="h-4 w-4" aria-hidden="true" />{{ managerCopy.addPollOption }}</button>
       <p v-if="optionError" class="mt-3 text-xs font-semibold text-red-600 dark:text-red-300" role="alert">{{ optionError }}</p>
       <div class="mt-4 flex flex-wrap gap-2">
-        <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="savingOptions || !optionsChanged">
+        <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="savingOptions || !optionsChanged">
           {{ savingOptions ? managerCopy.savingPollOptions : managerCopy.savePollOptions }}
         </button>
-        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-white/15" :disabled="savingOptions" @click="cancelEditingOptions">
+        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-white/15" :disabled="savingOptions" @click="cancelEditingOptions">
           {{ managerCopy.cancelPollOptions }}
         </button>
       </div>
@@ -354,7 +354,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   gap: 0.4rem;
   color: #be315a;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
 }
 .reset-button {
   display: inline-flex;
@@ -367,7 +367,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   padding: 0.55rem 0.75rem;
   color: #dc2626;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   transition:
     background-color 0.15s ease,
     opacity 0.15s ease;
@@ -382,11 +382,11 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 .vote-results h3 {
   margin-top: 0.35rem;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
 }
 .round-date {
   margin-top: 0.2rem;
-  color: #64748b;
+  color: #565960;
   font-size: 0.75rem;
 }
 .mode {
@@ -403,8 +403,8 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   padding: 0.9rem;
 }
 .daily-card {
-  border: 1px dashed #cbd5e1;
-  color: #475569;
+  border: 1px dashed #d4d4d4;
+  color: #565960;
 }
 .daily-card.active {
   border-style: solid;
@@ -426,7 +426,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   display: inline-block;
   margin-top: 0.4rem;
   border-radius: 0.4rem;
-  background: #0f172a;
+  background: #171717;
   padding: 0.2rem 0.45rem;
   color: white;
   font-size: 0.75rem;
@@ -439,13 +439,13 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 .decision-card span {
   display: block;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 .empty {
   margin-top: 1rem;
-  color: #64748b;
+  color: #565960;
   font-size: 0.85rem;
 }
 .results-grid {
@@ -456,7 +456,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 .results-grid article {
   border: 1px solid transparent;
   border-radius: 0.85rem;
-  background: #f8fafc;
+  background: #f7f7f7;
   padding: 0.9rem;
 }
 .results-grid article.leader {
@@ -475,18 +475,18 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   background: #be315a;
   padding: 0.15rem 0.4rem;
   color: white;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
 }
 .result-heading span,
 .results-grid p {
-  color: #64748b;
+  color: #565960;
 }
 .bar {
   margin-top: 0.55rem;
   height: 0.45rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: #e5e5e5;
 }
 .bar i {
   display: block;
@@ -501,13 +501,13 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 }
 .history-section {
   margin-top: 1.25rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e5e5e5;
   padding-top: 1.25rem;
 }
 .history-section h4 {
   margin-top: 0.35rem;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
 }
 .top-choice {
   display: grid;
@@ -534,7 +534,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 }
 .day-list details {
   border-radius: 0.75rem;
-  background: #f8fafc;
+  background: #f7f7f7;
 }
 .day-list summary {
   display: flex;
@@ -545,7 +545,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   gap: 0.75rem;
   padding: 0.75rem;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
 }
 .day-list summary::-webkit-details-marker {
   display: none;
@@ -554,7 +554,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #64748b;
+  color: #565960;
 }
 .day-list details[open] summary svg {
   transform: rotate(180deg);
@@ -562,7 +562,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 .day-results {
   display: grid;
   gap: 0.5rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e5e5e5;
   padding: 0.75rem;
 }
 .day-results p {
@@ -574,7 +574,7 @@ const votedResults = (results: MomentPollResult[]) => results.filter((result) =>
 .day-results small {
   display: block;
   margin-top: 0.15rem;
-  color: #64748b;
+  color: #565960;
   font-size: 0.7rem;
 }
 .is-khmer {

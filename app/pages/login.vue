@@ -24,9 +24,9 @@ function redirectTarget() {
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-[calc(100dvh-10rem)] max-w-md items-center px-4 py-12">
-    <section class="w-full rounded-3xl border border-black/10 bg-white p-6 shadow-xl dark:border-white/15 dark:bg-neutral-950 sm:p-8">
-      <NuxtLink to="/" class="text-sm font-bold text-sky-600 dark:text-cyan-300">ChlatWork</NuxtLink>
+  <div class="flex items-start justify-center py-4 sm:min-h-[60vh] sm:items-center">
+    <section class="w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-xl dark:border-white/15 dark:bg-neutral-950 sm:p-8">
+      <NuxtLink to="/" class="text-sm font-semibold text-sky-600 dark:text-cyan-300">ChlatWork</NuxtLink>
       <h1 class="mt-4 text-3xl font-semibold">
         {{ t("shared.pages_login.welcome_to_chlat_work") }}
       </h1>

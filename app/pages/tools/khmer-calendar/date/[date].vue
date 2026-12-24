@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { translateMessage } from "~/lib/i18n";
 import { useAppI18n } from "~/composables/useAppI18n";
-import { ArrowLeft, CalendarDays, Flower2, Moon, Sun } from "lucide-vue-next";
+import { ArrowLeft, CalendarDays, Flower2 } from "lucide-vue-next";
 import CalendarShareButton from "~/components/khmer-calendar/CalendarShareButton.vue";
+import CalendarRobot from "~/components/khmer-calendar/CalendarRobot.vue";
+import { calendarSeason } from "~/lib/calendar-season";
 import {
   calendarDateLabel,
   calendarDetailPath,
@@ -14,6 +15,8 @@ import {
   ENGLISH_MONTHS,
   KHMER_MONTHS,
   KHMER_WEEKDAYS,
+  lunarDateText,
+  lunarYearText,
   toKhmerDigits,
 } from "~/lib/khmer-calendar";
 import {
@@ -29,8 +32,6 @@ const route = useRoute();
 const { config, destination } = useProductDomain();
 const khmer = computed(() => route.query.lang !== "en");
 const { t } = useAppI18n(khmer);
-// Lunar notations remain in Khmer as part of the calendar data in either interface language.
-const lunarText = (key: string, params: Record<string, unknown>) => translateMessage("km", key, params);
 const detail = computed(() => {
   const result = getCalendarDetail(route.params.date, route.query.event);
   // Fatal also shows Nuxt's 404 page when an invalid link is followed through client navigation.
@@ -44,6 +45,7 @@ const detail = computed(() => {
 });
 const day = computed(() => detail.value.day);
 const event = computed(() => detail.value.event);
+const season = computed(() => calendarSeason(day.value));
 const schedule = computed(() => getHolidaySchedule(day.value.date.year));
 const meta = computed(() =>
   getCalendarDetailMeta(day.value, event.value, khmer.value),
@@ -122,26 +124,22 @@ useHead(() => ({
       <div class="detail-grid">
         <section
           class="date-card"
+          data-chlat-trigger
           :aria-label="t(&quot;tools.khmerCalendar.dateInformation&quot;)"
         >
           <p class="date-weekday">{{ weekday }}</p>
           <div class="date-number">
             {{ digits(day.date.day)
-            }}<component
-              :is="day.lunar.moonPhase === 0 ? Sun : Moon"
-              :size="34"
-              :stroke-width="1"
-              aria-hidden="true"
-            />
+            }}<CalendarRobot :key="season" :scene="season" />
           </div>
           <p class="date-month">{{ month }} {{ digits(day.date.year) }}</p>
           <div class="lunar-block">
             <h2>{{ t("tools.khmerCalendar.khmerLunarDate") }}</h2>
             <p class="font-khmer" lang="km">
-              {{ lunarText("tools.khmerCalendar.lunarMonth", { lunar: toKhmerDigits(day.lunar.day) + day.lunar.moonPhaseName, month: day.lunar.monthName }) }}
+              {{ lunarDateText(day) }}
             </p>
             <p class="font-khmer" lang="km">
-              {{ lunarText("tools.khmerCalendar.lunarYear", { animalYear: day.lunar.animalYearName, sakName: day.lunar.sakName, beYear: toKhmerDigits(day.lunar.beYear) }) }}
+              {{ lunarYearText(day) }}
             </p>
           </div>
           <p v-if="day.holyDay" class="holy-label">
@@ -193,6 +191,7 @@ useHead(() => ({
                 {{ khmer ? item.noteKm : item.noteEn }}
               </p>
               <CalendarShareButton
+                v-if="events.length > 1"
                 :path="calendarDetailPath(day.date, item.id, khmer)"
                 :title="getCalendarDetailMeta(day, item, khmer).title"
                 :khmer="khmer"
@@ -245,29 +244,28 @@ useHead(() => ({
 
 <style scoped>
 .calendar-detail {
-  --paper: #fffefa;
-  --canvas: #f7f6f2;
-  --ink: #292b31;
-  --muted: #6e717b;
-  --line: #e9e6df;
-  --red: #a9323a;
-  --gold: #a47926;
-  --teal: #32776e;
+  --paper: #fff;
+  --canvas: #f6f7f8;
+  --ink: #202124;
+  --muted: #565960;
+  --line: #e6e8eb;
+  --red: #c9274a;
+  --gold: #80590f;
+  --teal: #0f7257;
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);
-  border-top: 4px solid #9a3038;
   line-height: 1.8;
 }
 .dark .calendar-detail {
-  --paper: #202124;
-  --canvas: #171819;
-  --ink: #eeeae3;
-  --muted: #aaa9a6;
-  --line: #373638;
-  --red: #f18c94;
-  --gold: #d9b46b;
-  --teal: #81c9b5;
+  --paper: #232428;
+  --canvas: #191a1d;
+  --ink: #f5f5f7;
+  --muted: #b4b5bd;
+  --line: #35363b;
+  --red: #ff7d91;
+  --gold: #f5c56b;
+  --teal: #5ed6b3;
 }
 .detail-shell {
   max-width: 1040px;
@@ -285,7 +283,7 @@ useHead(() => ({
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
   min-height: 40px;
 }
 .language-link {
@@ -293,7 +291,7 @@ useHead(() => ({
   border-radius: 9px;
   padding: 5px 13px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   min-height: 36px;
 }
 .detail-hero {
@@ -304,14 +302,14 @@ useHead(() => ({
   align-items: center;
   gap: 8px;
   color: var(--gold);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
 }
 h1 {
   font-size: clamp(23px, 3.8vw, 34px);
   line-height: 1.65;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   margin: 8px 0;
   overflow-wrap: anywhere;
 }
@@ -327,14 +325,14 @@ h1 {
   gap: 22px;
 }
 .date-card {
-  background: #722832;
-  color: #fff6e9;
+  background: var(--paper);
+  border: 1px solid var(--line);
   padding: 24px;
   border-radius: 16px;
 }
 .date-weekday {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
 }
 .date-number {
   display: flex;
@@ -343,39 +341,37 @@ h1 {
   font-size: 76px;
   line-height: 1.3;
   margin: 8px 0;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
 }
-.date-number svg {
-  color: #e8c88d;
-}
+
 .date-month {
   font-size: 16px;
 }
 .lunar-block {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid #ffffff30;
+  border-top: 1px solid var(--line);
 }
 .lunar-block h2 {
-  color: #ecd2b2;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
   margin-bottom: 8px;
 }
 .lunar-block p {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 2;
 }
 .holy-label {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #f8dc9b;
+  color: var(--gold);
   font-size: 12px;
   margin-top: 14px;
 }
 .timezone {
-  font-size: 10px;
-  color: #ecd2b2;
+  font-size: 12px;
+  color: var(--muted);
   margin-top: 18px;
 }
 .events-panel {
@@ -393,7 +389,7 @@ h1 {
 }
 .section-heading h2 {
   font-size: 15px;
-  font-weight: 750;
+  font-weight: min(750, var(--weight-cap));
 }
 .section-heading > span {
   color: var(--muted);
@@ -407,7 +403,7 @@ h1 {
 }
 .event-kind {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--teal);
   background: color-mix(in srgb, var(--teal) 7%, transparent);
   border-radius: 5px;
@@ -419,7 +415,7 @@ h1 {
 }
 h3 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   line-height: 1.9;
   margin: 10px 0 14px;
 }
@@ -467,7 +463,7 @@ h3 a:hover,
   gap: 7px 16px;
   padding-top: 24px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .detail-footer a {
   text-decoration: underline;

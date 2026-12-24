@@ -510,7 +510,7 @@ export const TOOL_ICON_CLASSES: Record<string, string> = {
   "khmer-calendar": "bg-rose-50 text-rose-700 group-hover:bg-rose-700 group-hover:text-white",
   stopwatch: "bg-cyan-50 text-cyan-700 group-hover:bg-cyan-600 group-hover:text-white",
   "youtube-downloader": "bg-red-50 text-red-700 group-hover:bg-red-600 group-hover:text-white",
-  "chlatwork-link": "bg-sky-50 text-sky-700 group-hover:bg-sky-600 group-hover:text-white",
+  "chlatwork-link": "bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white",
   calculator:
     "bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white",
   qr: "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white",
@@ -531,7 +531,7 @@ export const TOOL_ICON_CLASSES: Record<string, string> = {
   "image-to-pdf":
     "bg-amber-50 text-amber-700 group-hover:bg-amber-500 group-hover:text-white",
   "pdf-to-jpg":
-    "bg-sky-50 text-sky-700 group-hover:bg-sky-600 group-hover:text-white",
+    "bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white",
   "merge-pdf":
     "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white",
   "split-pdf":
@@ -565,7 +565,7 @@ export const TOOL_ICON_CLASSES: Record<string, string> = {
   "url-encoder":
     "bg-cyan-50 text-cyan-700 group-hover:bg-cyan-600 group-hover:text-white",
   "uuid-generator":
-    "bg-sky-50 text-sky-700 group-hover:bg-sky-600 group-hover:text-white",
+    "bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white",
   "password-generator":
     "bg-red-50 text-red-700 group-hover:bg-red-600 group-hover:text-white",
   "unix-timestamp":

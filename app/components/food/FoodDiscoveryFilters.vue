@@ -38,7 +38,7 @@ function toggle(key: string, value: string) {
       <details v-for="field in visible" :key="field.key" class="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
         <summary class="cursor-pointer break-words text-sm font-semibold text-stone-800 dark:text-stone-100">
           {{ isKhmer ? field.labelKm : field.label }}
-          <span v-if="selected(field.key).length" class="ml-1 text-orange-600">· {{ selected(field.key).length }}</span>
+          <span v-if="selected(field.key).length" class="ml-1 text-orange-700">· {{ selected(field.key).length }}</span>
         </summary>
         <div class="mt-3 min-w-0">
           <ModernSelect v-if="!field.multiple" :value="modelValue[field.key] || ''" :aria-label="isKhmer ? field.labelKm : field.label" class="w-full min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-2 py-2 text-base text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 sm:text-sm" @change="change(field.key, ($event.target as HTMLSelectElement).value)">
@@ -50,7 +50,7 @@ function toggle(key: string, value: string) {
           <div v-else class="max-h-64 space-y-3 overflow-y-auto overscroll-contain pr-1">
             <p class="text-xs text-stone-500">{{ t("products.food.8_up_to_8") }}</p>
             <fieldset v-for="group in field.groups" :key="group.label" class="space-y-1">
-              <legend class="mb-1 text-xs font-bold text-stone-500">{{ productText(group.label) }}</legend>
+              <legend class="mb-1 text-xs font-semibold text-stone-500">{{ productText(group.label) }}</legend>
               <label v-for="option in group.options" :key="option.value" class="flex min-h-9 cursor-pointer items-start gap-2 rounded-lg px-1 py-1.5 text-sm text-stone-700 dark:text-stone-200">
                 <input type="checkbox" class="mt-1 shrink-0 accent-orange-600" :checked="selected(field.key).includes(option.value)" :disabled="option.disabled || (!selected(field.key).includes(option.value) && selected(field.key).length >= 8)" @change="toggle(field.key, option.value)" />
                 <span class="min-w-0 break-words">{{ productText(option.label) }}</span>

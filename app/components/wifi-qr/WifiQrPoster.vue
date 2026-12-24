@@ -64,7 +64,7 @@ const posterBarClass = computed(() => {
             {{ props.shopName?.trim() || "Wi-Fi" }}
           </p>
 
-          <p class="text-base font-bold leading-tight mt-1">
+          <p class="text-base font-semibold leading-tight mt-1">
             {{ props.theme === "minimal" ? "Wi-Fi" : (t("tools.wifiQr.freeWiFi")) }}
           </p>
 
@@ -75,7 +75,7 @@ const posterBarClass = computed(() => {
 
         <!-- Headlines -->
         <div class="text-center mt-3 space-y-1">
-          <p class="khmer text-sm font-bold text-gray-900">
+          <p class="khmer text-sm font-semibold text-gray-900">
             {{ props.khmerHeadline }}
           </p>
           <p class="text-[11px] text-gray-500">{{ props.enHeadline }}</p>
@@ -163,7 +163,7 @@ const posterBarClass = computed(() => {
 }
 
 .value {
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   color: rgba(0, 0, 0, 0.88);
   max-width: 60%;
   text-align: right;

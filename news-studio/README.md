@@ -82,6 +82,8 @@ separate desktop profile.
    the original, then approve, schedule or publish it.
 6. Resume automation when a private test channel behaves as expected.
 
+The app follows the system's light or dark mode.
+
 Closing or minimizing keeps the app in the tray. Quit from the tray to exit.
 
 **Desktop automation runs only while the app is open and the computer is awake.**
@@ -150,6 +152,15 @@ minimum score, hours, format and caption template. Automatic publishing must als
 be on globally. A channel with its own content format uses one more AI request per
 item. Changing the layout, brand, template or sender returns its waiting posts to
 review. Changing the timing does not.
+
+**Only post with a real picture** stops the headline card from being used. A post
+whose source has no usable or permitted photo waits in Approval Queue until you
+choose one. Google Trends and Hacker News supply no photos, so they use the card.
+**Leave out the article link** keeps the source name but not the address. Wikipedia
+posts then name their license, CC BY-SA. **Leave out the source line** removes the
+publisher as well, which some publishers and the Wikipedia license do not allow.
+Changing any of these options returns waiting
+posts to review.
 
 Telegram limits photo captions to 1,024 characters. Use the Text layout for Long
 content.

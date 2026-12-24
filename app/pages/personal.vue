@@ -100,12 +100,12 @@ async function cancelReminder(id: string) {
 </script>
 
 <template>
-  <main class="mx-auto min-h-screen max-w-4xl px-4 pb-24 pt-6 sm:px-6">
+  <main class="mx-auto w-full">
     <header class="mb-6">
-      <p class="text-sm font-semibold text-violet-600 dark:text-violet-300">
+      <p class="text-sm font-semibold text-sky-600 dark:text-sky-300">
         {{ t("shared.pages_personal.personal") }}
       </p>
-      <h1 class="text-2xl font-bold text-slate-950 dark:text-white">
+      <h1 class="text-2xl font-semibold text-slate-950 dark:text-white">
         {{ t("shared.pages_personal.memory_reminder_assistant") }}
       </h1>
       <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
@@ -128,7 +128,7 @@ async function cancelReminder(id: string) {
         class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition"
         :class="
           tab === item.key
-            ? 'bg-white text-violet-700 shadow-sm dark:bg-slate-800 dark:text-violet-200'
+            ? 'bg-white text-sky-700 shadow-sm dark:bg-slate-800 dark:text-sky-200'
             : 'text-slate-500 dark:text-slate-400'
         "
         @click="tab = item.key as typeof tab"
@@ -223,7 +223,7 @@ async function cancelReminder(id: string) {
           type="search"
           maxlength="300"
           :placeholder="t(&quot;shared.pages_personal.search_memories&quot;)"
-          class="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-sm outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-950"
+          class="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
       /></label>
       <article
         v-for="memory in shownMemories"

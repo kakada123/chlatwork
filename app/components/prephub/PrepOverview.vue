@@ -64,7 +64,7 @@ function date(value: string, timeZone: string) {
             ><slot name="badge" />
           </div>
           <h1
-            class="break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
+            class="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
           >
             {{ subject.title }}
           </h1>
@@ -159,7 +159,7 @@ function date(value: string, timeZone: string) {
         </dl>
         <section v-if="subject.goal" class="prep-panel prep-goal">
           <h2 class="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <span class="prep-detail-icon text-violet-700 dark:text-violet-300"
+            <span class="prep-detail-icon text-sky-700 dark:text-sky-300"
               ><Flag class="size-5" aria-hidden="true" /></span
             >{{ t("prephub.notebook.goal") }}
           </h2>

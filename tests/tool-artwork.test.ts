@@ -13,7 +13,7 @@ test("tool cards use the shared vector icon system instead of artwork images", (
 
   for (const path of cardPaths) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    assert.match(source, /<ToolIcon\b/, `${path} must render ToolIcon`);
+    assert.match(source, /<(?:ToolIcon|RevealToolIcon)\b/, `${path} must render a vector icon`);
     assert.doesNotMatch(
       source,
       /ToolArtworkLink|artworkPath/,

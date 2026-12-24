@@ -149,17 +149,16 @@ onMounted(() => void load());
 
 <template>
   <main
-    class="mx-auto max-w-7xl space-y-7 px-4 py-8 text-slate-900 sm:px-6 dark:text-white"
+    class="space-y-7 text-slate-900 dark:text-white"
   >
-    <AdminBotGroupWorkspaces />
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p
-          class="text-xs font-semibold uppercase tracking-widest text-violet-600 dark:text-violet-300"
+          class="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-300"
         >
           Creator + ChlatWork
         </p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight">{{ t("shared.components_layout_product_navigation.bot_admin") }}</h1>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ t("shared.components_layout_product_navigation.bot_admin") }}</h1>
         <p class="mt-2 text-sm text-slate-500 dark:text-white/55">
           {{ t("shared.pages_admin_bots.one_place_for_approvals_shared_credits_and_personal_khqr") }}
         </p>
@@ -177,19 +176,20 @@ onMounted(() => void load());
         >
       </div>
     </header>
+    <AdminBotGroupWorkspaces />
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <button
         v-for="card in cards"
         :key="card.label"
         type="button"
         :disabled="loading"
-        class="rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-violet-300 dark:border-white/10 dark:bg-white/[0.03]"
+        class="rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-sky-300 dark:border-white/10 dark:bg-white/[0.03]"
         @click="filterStatus(card.status)"
       >
         <p class="text-xs font-medium text-slate-500 dark:text-white/50">
           {{ card.label }}
         </p>
-        <p class="mt-3 text-3xl font-bold">
+        <p class="mt-3 text-3xl font-semibold">
           {{ overview ? card.value.toLocaleString() : "—" }}
         </p>
       </button>
@@ -243,7 +243,7 @@ onMounted(() => void load());
         <button
           type="submit"
           :disabled="loading"
-          class="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
           {{ loading ? t("shared.common.loading") : t("shared.common.search") }}
         </button>
@@ -296,14 +296,14 @@ onMounted(() => void load());
                   <span
                     :class="
                       item.creatorEnabled
-                        ? 'text-violet-600 dark:text-violet-300'
+                        ? 'text-sky-600 dark:text-sky-300'
                         : 'text-slate-400'
                     "
                     >Creator {{ item.creatorEnabled ? "✓" : "—" }}</span
                   ><span
                     :class="
                       item.chlatworkEnabled
-                        ? 'text-violet-600 dark:text-violet-300'
+                        ? 'text-sky-600 dark:text-sky-300'
                         : 'text-slate-400'
                     "
                     >ChlatWork {{ item.chlatworkEnabled ? "✓" : "—" }}</span
@@ -374,7 +374,7 @@ onMounted(() => void load());
       <template v-else-if="details">
         <header class="flex items-start justify-between gap-4">
           <div>
-            <h2 class="text-xl font-bold">
+            <h2 class="text-xl font-semibold">
               {{ details.profile.name || t("shared.pages_admin_bots.telegram_user") }}
             </h2>
             <p class="mt-1 text-xs text-slate-500">
@@ -388,7 +388,7 @@ onMounted(() => void load());
           <div class="flex gap-3 text-sm">
             <button
               type="button"
-              class="text-violet-600 dark:text-violet-300"
+              class="text-sky-600 dark:text-sky-300"
               @click="select(details.profile.userId, true)"
             >
               {{ t("shared.common.refresh") }}</button
@@ -409,7 +409,7 @@ onMounted(() => void load());
             class="rounded-lg px-3 py-2 text-sm font-semibold"
             :class="
               tab === item.id
-                ? 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300'
+                ? 'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300'
                 : 'text-slate-500'
             "
             @click="tab = item.id"

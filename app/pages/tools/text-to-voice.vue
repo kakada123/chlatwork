@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.textToVoice.textToVoice") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -247,8 +247,7 @@ type TextLanguage = "km" | "en";
 
 const DEFAULT_TEXT =
   "សួស្តី! សូមសាកល្បងបញ្ចូលអត្ថបទភាសាខ្មែរ ហើយចុច Speak ដើម្បីស្តាប់សំឡេង។";
-const ENGLISH_FONT_STACK =
-  '"-apple-system-body", "ui-sans-serif", "-apple-system", "system-ui", "Segoe UI", "Helvetica", "Apple Color Emoji", "Arial", "sans-serif", "Segoe UI Emoji", "Segoe UI Symbol"';
+const ENGLISH_FONT_STACK = "var(--app-font)";
 const KHMER_FONT_STACK = "var(--khmer-font)";
 const GOOGLE_TTS_CHUNK_LIMIT = 180;
 const onlineVoiceOptions = [
@@ -283,6 +282,7 @@ const isSpeaking = ref(false);
 const isPaused = ref(false);
 const isDownloading = ref(false);
 const error = ref("");
+useReportToolActivity({ busy: () => isSpeaking.value || isDownloading.value, failed: () => Boolean(error.value) });
 const onlineChunks = ref<string[]>([]);
 const onlineChunkIndex = ref(0);
 const downloadProgress = ref({ current: 0, total: 0 });

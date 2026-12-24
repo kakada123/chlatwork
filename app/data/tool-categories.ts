@@ -58,7 +58,7 @@ export const TOOL_DIRECTORY_CATEGORIES: ToolDirectoryCategory[] = [
       "Compress images and turn common image files into clean PDF documents for upload, sharing, and records.",
     intro:
       "Prepare screenshots, scans, product photos, and document images without opening heavy desktop software.",
-    accent: "from-violet-300 via-sky-300 to-cyan-400",
+    accent: "from-violet-300 via-blue-300 to-cyan-400",
     toolKeys: ["image-compress", "image-to-pdf", "pdf-to-jpg"],
   },
   {
@@ -71,7 +71,7 @@ export const TOOL_DIRECTORY_CATEGORIES: ToolDirectoryCategory[] = [
       "Generate QR codes, Wi-Fi QR posters, and barcode graphics for labels, menus, inventory, and testing.",
     intro:
       "Create scan-friendly codes for shops, offices, events, product labels, Wi-Fi access, and quick links.",
-    accent: "from-emerald-300 via-cyan-300 to-sky-400",
+    accent: "from-emerald-300 via-cyan-300 to-blue-400",
     toolKeys: ["qr", "scan-qr", "wifi-qr", "barcode", "scan-barcode"],
   },
   {
@@ -133,7 +133,7 @@ export const TOOL_DIRECTORY_CATEGORIES: ToolDirectoryCategory[] = [
       "Format data, inspect tokens, test patterns, and handle common developer conversions directly in your browser.",
     intro:
       "Use focused browser-based helpers for JSON, JWTs, encoding, regular expressions, identifiers, timestamps, schedules, and hashes.",
-    accent: "from-cyan-300 via-sky-300 to-blue-500",
+    accent: "from-cyan-300 via-blue-300 to-blue-500",
     toolKeys: [
       "json-formatter",
       "jwt-decoder",

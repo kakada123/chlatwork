@@ -18,8 +18,6 @@ import {
   Play,
   Pause,
   RefreshCw,
-  Moon,
-  Sun,
   ChevronRight,
   X,
   Search,
@@ -29,6 +27,7 @@ import {
   categories,
   categoryLabels,
   factors,
+  requiresPhoto,
   type Automation,
   type Command,
   type Job,
@@ -180,6 +179,25 @@ const listed = computed(() =>
       ? [...visibleJobs.value].sort((a, b) => a.due - b.due)
       : visibleJobs.value,
 );
+const selectable = computed(() =>
+  [P.approval, P.queue].includes(page.value)
+    ? listed.value
+        .filter(
+          (j) =>
+            !j.noPhoto && ["Review", "Approved", "Auto"].includes(j.status),
+        )
+        .map((j) => j.id)
+    : [],
+);
+// A post can leave the list while it is ticked, so never act on it blindly.
+const chosen = computed(() =>
+  picked.value.filter((id) => selectable.value.includes(id)),
+);
+const allChosen = computed({
+  get: () =>
+    !!chosen.value.length && chosen.value.length === selectable.value.length,
+  set: (on) => (picked.value = on ? [...selectable.value] : []),
+});
 const rows = computed(() => {
   const list = stories.value.filter(
     (a) =>
@@ -270,10 +288,18 @@ const metricText = (a: Story) =>
     .join(" · ");
 const shortCaption = ref("");
 const editing = ref(false);
-const compact = computed(
+const target = computed(() =>
+  state.value?.channels.find((c) => c.chat === post.value?.chat),
+);
+const compact = computed(() => target.value?.format === "Compact");
+// Covers a photo that failed to download as well as one that never existed.
+const needsPhoto = computed(
   () =>
-    state.value?.channels.find((c) => c.chat === post.value?.chat)?.format ===
-    "Compact",
+    !!target.value &&
+    requiresPhoto(target.value, current.value) &&
+    !!preview.value &&
+    !photos.value.length &&
+    !["Published", "Dismissed"].includes(post.value!.status),
 );
 const dirty = computed(
   () => compact.value && shortCaption.value !== preview.value,
@@ -389,7 +415,7 @@ async function remove() {
 async function scheduleMany() {
   const reply = await call({
     type: "bulk",
-    ids: [...picked.value],
+    ids: [...chosen.value],
     at: instant(bulkAt.value, zone.value),
     every: bulkEvery.value,
   });
@@ -418,7 +444,7 @@ const vThumb = {
 };
 </script>
 <template>
-  <div v-if="state" :class="{ dark: state.settings.dark }" class="shell">
+  <div v-if="state" class="shell">
     <aside class="sidebar">
       <div class="flex gap-3 items-center pb-7 px-2">
         <span class="logo"><TrendingUp /></span>
@@ -462,11 +488,6 @@ const vThumb = {
           </p>
           <h1>{{ pages[page] }}</h1>
         </div>
-        <Button
-          :title="state.settings.dark ? 'Light theme' : 'Dark theme'"
-          @click="configure({ dark: !state.settings.dark })"
-          ><Sun v-if="state.settings.dark" /><Moon v-else
-        /></Button>
         <Button
           :disabled="busy || state.workers.discovery.status === 'Running'"
           @click="call({ type: 'collect' })"
@@ -712,10 +733,19 @@ const vThumb = {
             @open="(j) => open(article(j.story), j)"
           />
           <template v-else>
-            <div
-              v-if="[P.approval, P.queue].includes(page) && picked.length"
-              class="flex gap-3 items-end my-3"
-            >
+            <label v-if="selectable.length" class="select-all">
+              <input
+                v-model="allChosen"
+                type="checkbox"
+                :indeterminate="!!chosen.length && !allChosen"
+              />Select all
+              <span class="chip">{{
+                chosen.length
+                  ? `${chosen.length} of ${selectable.length} selected`
+                  : `${selectable.length} posts`
+              }}</span>
+            </label>
+            <div v-if="chosen.length" class="flex gap-3 items-end my-3">
               <label
                 >First post<input v-model="bulkAt" type="datetime-local"
               /></label>
@@ -730,15 +760,18 @@ const vThumb = {
                 class="primary"
                 :disabled="busy || !bulkAt"
                 @click="scheduleMany"
-                >Schedule {{ picked.length }} posts</Button
+                >Schedule {{ chosen.length }}
+                {{ chosen.length === 1 ? "post" : "posts" }}</Button
               >
             </div>
-            <div v-for="j in listed" :key="j.id" class="flex items-center">
+            <div
+              v-for="j in listed"
+              :key="j.id"
+              class="row flex items-center"
+              :class="{ picked: chosen.includes(j.id) }"
+            >
               <input
-                v-if="
-                  ['Review', 'Approved', 'Auto'].includes(j.status) &&
-                  [P.approval, P.queue].includes(page)
-                "
+                v-if="selectable.includes(j.id)"
                 v-model="picked"
                 type="checkbox"
                 :value="j.id"
@@ -754,6 +787,13 @@ const vThumb = {
                     }}{{ j.receipt && " · message " + j.receipt }}
                   </p>
                 </div>
+                <span
+                  v-if="
+                    j.noPhoto && !['Published', 'Dismissed'].includes(j.status)
+                  "
+                  class="chip"
+                  >No picture</span
+                >
                 <span class="chip">{{ statusLabels[j.status] }}</span
                 ><ChevronRight />
               </button>
@@ -866,7 +906,11 @@ const vThumb = {
                 {{ compact ? shortCaption : preview }}
               </div>
             </div>
-            <p v-else>
+            <p v-if="needsPhoto" class="warning">
+              No real picture is available, so this post will not be published.
+              Choose a photo to continue.
+            </p>
+            <p v-if="!preview">
               {{
                 busy
                   ? "Preparing Telegram preview…"
@@ -878,14 +922,14 @@ const vThumb = {
             <div
               class="space-y-2"
               v-if="
-                compact &&
+                target?.format !== 'Text' &&
                 preview &&
                 !['Uncertain', 'Published', 'Dismissed', 'Sending'].includes(
                   post.status,
                 )
               "
             >
-              <label
+              <label v-if="compact"
                 >Khmer caption · {{ shortCaption.length }} / 1024<textarea
                   v-model="shortCaption"
                   maxlength="1024"
@@ -897,6 +941,7 @@ const vThumb = {
                   >Choose photo</Button
                 >
                 <Button
+                  v-if="compact"
                   :disabled="busy || !dirty || !shortCaption.trim()"
                   @click="customize('caption')"
                   >Save caption</Button
@@ -927,7 +972,7 @@ const vThumb = {
               <div class="flex gap-3 flex-wrap">
                 <Button
                   v-if="post.status === 'Review'"
-                  :disabled="!preview || busy || dirty"
+                  :disabled="!preview || busy || dirty || needsPhoto"
                   @click="review('approve')"
                   >Approve</Button
                 >
@@ -935,7 +980,10 @@ const vThumb = {
                   v-if="!['Blocked', 'Preparing'].includes(post.status)"
                   class="primary"
                   :disabled="
-                    busy || dirty || (!preview && post.status !== 'Failed')
+                    busy ||
+                    dirty ||
+                    needsPhoto ||
+                    (!preview && post.status !== 'Failed')
                   "
                   @click="
                     review(
@@ -990,7 +1038,7 @@ const vThumb = {
                 class="flex gap-3"
               >
                 <input v-model="at" type="datetime-local" /><Button
-                  :disabled="!at || !preview || busy || dirty"
+                  :disabled="!at || !preview || busy || dirty || needsPhoto"
                   @click="review('schedule')"
                   >{{
                     post.status === "Scheduled" ? "Reschedule" : "Schedule"

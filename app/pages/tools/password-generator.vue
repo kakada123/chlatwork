@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.passwordGenerator.passwordGenerator") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -115,6 +115,7 @@ const optionRows = computed<Array<{ key: PasswordOptionKey; label: string }>>(()
 
 const password = ref("");
 const error = ref("");
+useReportToolActivity({ failed: () => Boolean(error.value) });
 
 onMounted(() => {
   generate();

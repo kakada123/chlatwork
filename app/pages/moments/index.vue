@@ -89,7 +89,7 @@ async function resetVotes() {
     >
       <div>
         <p
-          class="text-xs font-bold uppercase tracking-[.16em] text-rose-600 dark:text-rose-300"
+          class="text-xs font-semibold uppercase tracking-[.16em] text-rose-600 dark:text-rose-300"
         >
           ChlatWork Moments
         </p>
@@ -101,7 +101,7 @@ async function resetVotes() {
       <div class="flex flex-wrap items-center gap-3">
         <NuxtLink
           :to="localizeMomentPath('/moments/create')"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white hover:bg-rose-700"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-700"
           ><Plus class="h-4 w-4" />{{ managerCopy.create }}</NuxtLink
         >
       </div>
@@ -146,7 +146,7 @@ async function resetVotes() {
       </p>
       <NuxtLink
         :to="localizeMomentPath('/moments/create')"
-        class="mt-5 inline-flex rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white"
+        class="mt-5 inline-flex rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white"
         >{{ managerCopy.create }}</NuxtLink
       >
     </section>

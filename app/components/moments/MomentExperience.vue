@@ -809,9 +809,9 @@ onBeforeUnmount(() => {
   background: var(--moment-surface);
   padding: 0.55rem 0.9rem;
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   backdrop-filter: blur(12px);
@@ -819,16 +819,16 @@ onBeforeUnmount(() => {
 .eyebrow,
 .section-kicker {
   color: var(--moment-accent);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 .eyebrow {
   margin-top: 2.5rem;
 }
-.personal-invitation-eyebrow { margin: 1.25rem auto -.25rem; color: var(--moment-accent); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.personal-invitation-eyebrow { margin: 1.25rem auto -.25rem; color: var(--moment-accent); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .78rem; font-weight: min(800, var(--weight-cap)); letter-spacing: .12em; text-transform: uppercase; }
 .moment-experience.is-khmer .personal-invitation-eyebrow { letter-spacing: 0; text-transform: none; }
 .moment-hero h1 {
   margin: 1rem auto 0;
@@ -841,7 +841,7 @@ onBeforeUnmount(() => {
 .scroll-note {
   margin-top: 1.4rem;
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.82rem;
 }
 .hero-photo-wrap {
@@ -887,7 +887,7 @@ onBeforeUnmount(() => {
   border-radius: 1.5rem;
   background: var(--moment-surface);
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
 }
 .moment-section {
   margin: 0 auto;
@@ -911,17 +911,17 @@ onBeforeUnmount(() => {
   line-height: 1.5;
 }
 .event-section h2 { max-width: 48rem; margin-inline: auto; }
-.event-host { margin-top: .75rem; color: var(--moment-muted); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .9rem; font-weight: 700; }
+.event-host { margin-top: .75rem; color: var(--moment-muted); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .9rem; font-weight: min(700, var(--weight-cap)); }
 .event-actions { display: flex; justify-content: center; margin-top: 1.5rem; }
 .event-actions a,
-.event-detail-card a { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; background: var(--moment-accent); padding: .75rem 1rem; color: white; font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .8rem; font-weight: 800; }
+.event-detail-card a { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; background: var(--moment-accent); padding: .75rem 1rem; color: white; font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .8rem; font-weight: min(800, var(--weight-cap)); }
 .event-detail-grid { display: grid; margin-top: 2rem; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .event-detail-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 .event-detail-card,
 .schedule-card { border: 1px solid var(--moment-border); border-radius: 1.5rem; background: var(--moment-surface); padding: 1.5rem; box-shadow: 0 1rem 3rem var(--moment-shadow); backdrop-filter: blur(12px); }
 .event-detail-card { display: flex; flex-direction: column; align-items: center; gap: .7rem; }
 .event-detail-card > svg { color: var(--moment-accent); }
-.event-detail-card span { font-size: 1.25rem; font-weight: 700; }
+.event-detail-card span { font-size: 1.25rem; font-weight: min(700, var(--weight-cap)); }
 .event-detail-card p { color: var(--moment-muted); white-space: pre-line; }
 .schedule-card { margin-top: 1rem; }
 .map-frame { margin-top: 1rem; overflow: hidden; border: 1px solid var(--moment-border); border-radius: 1.5rem; background: var(--moment-surface); box-shadow: 0 1rem 3rem var(--moment-shadow); }
@@ -931,24 +931,24 @@ onBeforeUnmount(() => {
 .schedule-card p { margin-top: 1rem; white-space: pre-line; line-height: 1.9; }
 .rsvp-section { max-width: 760px; }
 .rsvp-form { margin-top: 2rem; }
-.rsvp-choices { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; }
-.rsvp-choices label { cursor: pointer; border: 1px solid var(--moment-border); border-radius: 1rem; background: var(--moment-surface); padding: 1rem .7rem; font-size: .82rem; font-weight: 800; transition: .18s ease; }
+.rsvp-choices { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; }
+.rsvp-choices label { cursor: pointer; border: 1px solid var(--moment-border); border-radius: 1rem; background: var(--moment-surface); padding: 1rem .7rem; font-size: .82rem; font-weight: min(800, var(--weight-cap)); transition: .18s ease; }
 .rsvp-choices label.selected { border-color: var(--moment-accent); background: var(--moment-accent); color: white; transform: translateY(-2px); }
 .rsvp-choices input { position: absolute; opacity: 0; pointer-events: none; }
 .rsvp-fields { display: grid; margin-top: 1rem; gap: .75rem; border: 1px solid var(--moment-border); border-radius: 1.5rem; background: var(--moment-surface); padding: 1rem; text-align: left; }
 .rsvp-fields input,
-.rsvp-fields textarea { width: 100%; border: 1px solid var(--moment-border); border-radius: .8rem; background: color-mix(in srgb, var(--moment-bg) 78%, transparent); padding: .85rem; color: var(--moment-ink); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; }
-.rsvp-fields label { color: var(--moment-muted); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .78rem; font-weight: 700; }
+.rsvp-fields textarea { width: 100%; border: 1px solid var(--moment-border); border-radius: .8rem; background: color-mix(in srgb, var(--moment-bg) 78%, transparent); padding: .85rem; color: var(--moment-ink); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; }
+.rsvp-fields label { color: var(--moment-muted); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .78rem; font-weight: min(700, var(--weight-cap)); }
 .rsvp-fields label input { margin-top: .4rem; }
-.rsvp-fields button { border-radius: .85rem; background: var(--moment-accent); padding: .9rem 1rem; color: white; font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
+.rsvp-fields button { border-radius: .85rem; background: var(--moment-accent); padding: .9rem 1rem; color: white; font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-weight: min(800, var(--weight-cap)); }
 .rsvp-fields button:disabled { cursor: wait; opacity: .6; }
 .rsvp-status,
 .rsvp-success,
-.rsvp-error { margin-top: 1rem; color: var(--moment-muted); font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .85rem; }
+.rsvp-error { margin-top: 1rem; color: var(--moment-muted); font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .85rem; }
 .rsvp-success { color: #15803d; }
 .rsvp-error { color: #dc2626; }
 .poll-section { max-width: 960px; }
-.poll-form { display: grid; margin-top: 1.5rem; gap: .8rem; font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; }
+.poll-form { display: grid; margin-top: 1.5rem; gap: .8rem; font-family: var(--content-khmer-font), var(--latin-font), sans-serif; }
 .poll-options-fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
 .poll-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .poll-option { position: relative; display: block; min-width: 0; overflow: hidden; cursor: pointer; border: 1px solid var(--moment-border); border-radius: 1rem; background: var(--moment-surface); padding: .85rem; text-align: left; }
@@ -961,12 +961,12 @@ onBeforeUnmount(() => {
 .poll-option-name strong { overflow-wrap: anywhere; }
 .poll-option-name img { width: 3rem; height: 3rem; flex: none; border-radius: .6rem; object-fit: cover; }
 .poll-option-copy small { color: var(--moment-muted); }
-.poll-vote-activity { margin-top: 1rem; border: 1px solid var(--moment-border); border-radius: 1rem; background: var(--moment-surface); padding: .85rem 1rem; text-align: left; font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif; font-size: .85rem; }
-.poll-vote-activity p { color: var(--moment-muted); font-weight: 700; }
+.poll-vote-activity { margin-top: 1rem; border: 1px solid var(--moment-border); border-radius: 1rem; background: var(--moment-surface); padding: .85rem 1rem; text-align: left; font-family: var(--content-khmer-font), var(--latin-font), sans-serif; font-size: .85rem; }
+.poll-vote-activity p { color: var(--moment-muted); font-weight: min(700, var(--weight-cap)); }
 .poll-vote-activity ul { margin-top: .4rem; list-style: none; }
 .poll-vote-activity li { overflow-wrap: anywhere; line-height: 1.6; }
 .poll-name { width: 100%; border: 1px solid var(--moment-border); border-radius: .85rem; background: var(--moment-surface); padding: .9rem 1rem; color: var(--moment-ink); }
-.poll-form > button { border-radius: .85rem; background: var(--moment-accent); padding: .95rem 1rem; color: white; font-weight: 800; }
+.poll-form > button { border-radius: .85rem; background: var(--moment-accent); padding: .95rem 1rem; color: white; font-weight: min(800, var(--weight-cap)); }
 .poll-form > button:disabled { cursor: not-allowed; opacity: .55; }
 .poll-form.is-preview .poll-option { cursor: default; }
 .moment-section h2 {
@@ -1005,9 +1005,9 @@ onBeforeUnmount(() => {
   height: 0;
   transform: translateY(0.55rem);
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1031,7 +1031,7 @@ onBeforeUnmount(() => {
 .counter-label {
   margin-top: 1rem;
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
 }
 .secret-section {
   padding-bottom: 7rem;
@@ -1059,8 +1059,8 @@ onBeforeUnmount(() => {
   background: transparent;
   padding: 1rem 1.5rem;
   color: var(--moment-accent);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
+  font-weight: min(800, var(--weight-cap));
   touch-action: none;
 }
 /* Keep mobile long-press selection and callouts from interrupting the reveal. */
@@ -1085,7 +1085,7 @@ onBeforeUnmount(() => {
 .hold-hint {
   margin-top: 0.8rem;
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.75rem;
 }
 .secret-message {
@@ -1129,8 +1129,8 @@ onBeforeUnmount(() => {
 
 .moment-theme-celebration .moment-hero h1 {
   max-width: 900px;
-  font-family: var(--content-khmer-font), ui-rounded, "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800 !important;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
+  font-weight: min(800, var(--weight-cap)) !important;
   line-height: .92;
 }
 .moment-theme-celebration .hero-photo,
@@ -1210,9 +1210,9 @@ onBeforeUnmount(() => {
 .moment-theme-minimal .moment-hero h1 {
   margin-left: 0;
   max-width: 900px;
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: clamp(2.5rem, 7vw, 5rem) !important;
-  font-weight: 700 !important;
+  font-weight: min(700, var(--weight-cap)) !important;
   letter-spacing: -.04em;
 }
 .moment-theme-minimal .hero-photo-wrap { width: 100%; max-width: none; transform: none; }
@@ -1306,9 +1306,9 @@ onBeforeUnmount(() => {
   display: block;
   margin-top: 1rem;
   color: var(--moment-accent);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: .85rem;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   letter-spacing: .35em;
   content: "✦  ✦  ✦";
 }
@@ -1364,7 +1364,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--moment-border);
   padding: 1.5rem;
   color: var(--moment-muted);
-  font-family: var(--content-khmer-font), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--content-khmer-font), var(--latin-font), sans-serif;
   font-size: 0.75rem;
 }
 .secret-swap-enter-active,

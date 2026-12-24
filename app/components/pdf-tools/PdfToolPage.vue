@@ -79,6 +79,7 @@ const files = ref<File[]>([]);
 const results = ref<ResultItem[]>([]);
 const error = ref("");
 const isProcessing = ref(false);
+useReportToolActivity({ busy: () => isProcessing.value, failed: () => Boolean(error.value) });
 const pageCount = ref<number | null>(null);
 const compressionNote = ref("");
 const pageRange = ref("1-3");
@@ -399,10 +400,10 @@ function removeInvoiceItem(index: number) {
       v-if="tool.status === 'soon'"
       class="rounded-2xl border border-sky-200 bg-sky-50 p-5 shadow-sm dark:border-cyan-300/20 dark:bg-cyan-300/10 sm:p-6"
     >
-      <p class="text-xs font-black uppercase tracking-[0.16em] text-sky-700 dark:text-cyan-300">
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700 dark:text-cyan-300">
         {{ t("tools.pdf.betaComingBackSoon") }}
       </p>
-      <h2 class="mt-3 text-xl font-black text-slate-950 dark:text-white">
+      <h2 class="mt-3 text-xl font-semibold text-slate-950 dark:text-white">
         {{ t("tools.pdf.realPdfCompressionIsBeingRebuilt") }}
       </h2>
       <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-white/65">
@@ -416,7 +417,7 @@ function removeInvoiceItem(index: number) {
       </ul>
       <NuxtLink
         to="/tools/pdf"
-        class="mt-5 inline-flex h-11 items-center rounded-xl bg-slate-950 px-4 text-sm font-bold text-white transition hover:bg-slate-800 dark:ring-1 dark:ring-white/15"
+        class="mt-5 inline-flex h-11 items-center rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 dark:ring-1 dark:ring-white/15"
       >
         {{ t("tools.pdf.exploreAvailablePdfTools") }}
       </NuxtLink>
@@ -445,7 +446,7 @@ function removeInvoiceItem(index: number) {
         />
 
         <div class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
-          <h2 class="text-sm font-black text-slate-950 dark:text-white">{{ t("tools.pdf.options") }}</h2>
+          <h2 class="text-sm font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.options") }}</h2>
 
           <div v-if="toolKey === 'pdf-to-jpg'" class="grid gap-3 sm:grid-cols-2">
             <div>
@@ -517,12 +518,12 @@ function removeInvoiceItem(index: number) {
               <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("tools.pdf.preview") }}</h3>
               <ClientOnly>
                 <div
-                  class="mt-2 min-h-[320px] overflow-auto rounded-xl border border-slate-200 bg-[#ffffff] p-4 text-sm leading-6 text-[#111827] shadow-inner shadow-slate-200/50 dark:border-white/10 dark:bg-[#ffffff] dark:text-[#111827] dark:shadow-black/20"
+                  class="mt-2 min-h-[320px] overflow-auto rounded-xl border border-slate-200 bg-[#ffffff] p-4 text-sm leading-6 text-[#171717] shadow-inner shadow-slate-200/50 dark:border-white/10 dark:bg-[#ffffff] dark:text-[#171717] dark:shadow-black/20"
                   v-html="sanitizedHtmlPreview"
                 />
                 <template #fallback>
                   <div
-                    class="mt-2 min-h-[320px] overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-[#ffffff] p-4 font-mono text-sm leading-6 text-[#111827] shadow-inner shadow-slate-200/50 dark:border-white/10 dark:bg-[#ffffff] dark:text-[#111827] dark:shadow-black/20"
+                    class="mt-2 min-h-[320px] overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-[#ffffff] p-4 font-mono text-sm leading-6 text-[#171717] shadow-inner shadow-slate-200/50 dark:border-white/10 dark:bg-[#ffffff] dark:text-[#171717] dark:shadow-black/20"
                   >
                     {{ htmlInput }}
                   </div>
@@ -538,7 +539,7 @@ function removeInvoiceItem(index: number) {
             />
             <div class="grid gap-3 sm:grid-cols-3">
               <div>
-                <label class="text-xs font-bold uppercase text-slate-500 dark:text-white/50">
+                <label class="text-xs font-semibold uppercase text-slate-500 dark:text-white/50">
                   {{ t("tools.pdf.fontSize") }}
                 </label>
                 <input
@@ -550,7 +551,7 @@ function removeInvoiceItem(index: number) {
                 />
               </div>
               <div>
-                <label class="text-xs font-bold uppercase text-slate-500 dark:text-white/50">
+                <label class="text-xs font-semibold uppercase text-slate-500 dark:text-white/50">
                   {{ t("tools.pdf.pageSize") }}
                 </label>
                 <ModernSelect
@@ -562,7 +563,7 @@ function removeInvoiceItem(index: number) {
                 </ModernSelect>
               </div>
               <div>
-                <label class="text-xs font-bold uppercase text-slate-500 dark:text-white/50">
+                <label class="text-xs font-semibold uppercase text-slate-500 dark:text-white/50">
                   {{ t("tools.pdf.margin") }}
                 </label>
                 <input
@@ -622,7 +623,7 @@ function removeInvoiceItem(index: number) {
         <div class="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            class="h-11 rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-slate-950 dark:text-white dark:ring-1 dark:ring-white/15 dark:hover:bg-slate-800 dark:hover:text-white dark:disabled:bg-white/20 dark:disabled:text-white/40"
+            class="h-11 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-slate-950 dark:text-white dark:ring-1 dark:ring-white/15 dark:hover:bg-slate-800 dark:hover:text-white dark:disabled:bg-white/20 dark:disabled:text-white/40"
             :disabled="!canProcess"
             @click="processTool"
           >
@@ -651,14 +652,14 @@ function removeInvoiceItem(index: number) {
 
       <aside class="space-y-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06]">
-          <h2 class="text-sm font-black text-slate-950 dark:text-white">{{ t("tools.pdf.privacyFirst") }}</h2>
+          <h2 class="text-sm font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.privacyFirst") }}</h2>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-white/65">
             {{ t("tools.pdf.forLargerFilesPerformanceDependsOnYourBrowserAnd", { toolPrivacyNote: tool.privacyNote }) }}
           </p>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06]">
-          <h2 class="text-sm font-black text-slate-950 dark:text-white">{{ t("tools.pdf.status") }}</h2>
+          <h2 class="text-sm font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.status") }}</h2>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-white/65">
             {{ results.length ? (t("tools.pdf.resultReadyForDownload")) : (t("tools.pdf.addInputToGenerateAResult")) }}
           </p>

@@ -104,7 +104,7 @@ const moneyLabel = (value: number) =>
   >
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <h3
-        class="flex items-center gap-2 text-base font-bold text-slate-950 dark:text-white"
+        class="flex items-center gap-2 text-base font-semibold text-slate-950 dark:text-white"
       >
         <ChartNoAxesCombined
           class="h-5 w-5 text-sky-600 dark:text-cyan-200"
@@ -267,11 +267,11 @@ const moneyLabel = (value: number) =>
 }
 .expense-trend-interval[aria-pressed="true"] {
   background-color: var(--app-color-control-bg);
-  color: #0369a1;
+  color: var(--app-color-text);
 }
 :global(html.dark .expense-trend-interval[aria-pressed="true"]) {
-  background-color: #a5f3fc;
-  color: #020617;
+  background-color: #ffffff;
+  color: #0d0d0d;
 }
 .trend-axis {
   font-size: 12px;

@@ -71,10 +71,10 @@ function erase() {
 
 <template>
   <section class="mx-auto w-full max-w-md py-6 sm:py-12" aria-labelledby="vault-gate-title">
-    <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-sky-500/10 text-sky-600 dark:bg-cyan-200/10 dark:text-cyan-200">
+    <span class="tool-icon-tone tool-icon-tone-blue mx-auto grid size-14 place-items-center rounded-2xl">
       <LockKeyhole class="size-7" aria-hidden="true" />
     </span>
-    <h1 id="vault-gate-title" class="mt-4 text-center text-2xl font-black tracking-tight">
+    <h1 id="vault-gate-title" class="mt-4 text-center text-2xl font-semibold tracking-tight">
       {{ vault.status.value === "changed" ? t("tools.expenseVault.changedTitle") : migrating ? t("tools.expenseVault.finishSetupTitle") : opening ? t("tools.expenseVault.openingTitle") : t("tools.expenseVault.lockedTitle") }}
     </h1>
 
@@ -185,7 +185,7 @@ function erase() {
 
       <form v-else class="space-y-4" @submit.prevent="erase">
         <p class="vault-alert">{{ t("tools.expenseVault.eraseWarning") }}</p>
-        <label class="block text-sm font-bold">
+        <label class="block text-sm font-semibold">
           {{ t("tools.expenseVault.eraseConfirm", { word: ERASE_WORD }) }}
           <input
             v-model="eraseText"

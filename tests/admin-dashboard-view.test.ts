@@ -22,6 +22,7 @@ async function loadComponent(filename: string): Promise<string> {
     source = source.replace(match[0], `from ${JSON.stringify(await loadComponent(path))}`);
   }
   source = source.replace(/import \{ useAppI18n \} from ["']~\/composables\/useAppI18n["'];/g, `import { createI18nStub as useAppI18n } from ${JSON.stringify(new URL("./helpers/i18n-stubs.ts", import.meta.url).href)};`);
+  source = source.replace(/from ["']~\/lib\/(icon-glyphs|tool-icon-tones)["']/g, (_match, name) => `from ${JSON.stringify(new URL(`../app/lib/${name}.ts`, import.meta.url).href)}`);
   source = source.replace(/from ["'](vue|lucide-vue-next)["']/g, (_match, name) =>
     `from ${JSON.stringify(import.meta.resolve(name))}`);
   const url = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;

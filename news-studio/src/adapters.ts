@@ -86,14 +86,19 @@ export function trends(xml: string, source: Source): Item[] {
   }).parse(xml);
   const geo = new URL(source.url).searchParams.get("geo")!;
   return [doc.rss?.channel?.item ?? []].flat().map((item: any) => {
+    const news = [item["ht:news_item"] ?? []].flat();
+    // Credit the publisher behind the trend. A search page supports no facts.
+    const lead = news.find((n: any) =>
+      /^https:/.test(text(n["ht:news_item_url"])),
+    );
     // The feed repeats one link for every entry, so identify each by its query.
     const url = new URL("https://trends.google.com/trends/explore");
     url.search = new URLSearchParams({ geo, q: text(item.title) }).toString();
     return {
       title: item.title,
-      url: url.href,
-      content: [item["ht:news_item"] ?? []]
-        .flat()
+      url: lead ? text(lead["ht:news_item_url"]) : url.href,
+      publisher: lead?.["ht:news_item_source"],
+      content: news
         .map((n: any) => text(n["ht:news_item_title"]))
         .filter(Boolean)
         .join(" · "),

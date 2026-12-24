@@ -436,7 +436,7 @@ function toDateValue(date: Date) {
       </span>
 
       <span
-        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 transition group-hover:bg-slate-950 group-hover:text-white dark:bg-white/10 dark:text-cyan-200 dark:group-hover:bg-cyan-200 dark:group-hover:text-slate-950"
+        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 transition group-hover:bg-sky-700 group-hover:text-white dark:bg-white/10 dark:text-cyan-200 dark:group-hover:bg-cyan-200 dark:group-hover:text-slate-950"
         aria-hidden="true"
       >
         <svg

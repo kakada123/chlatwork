@@ -43,6 +43,13 @@ type Request = {
   /** Sends a POST request. */
   body?: string;
 };
+/**
+ * RFC 9309 treats an unavailable robots file as no rules. File storage such as
+ * S3 answers 403 for a missing file while its public images stay readable.
+ */
+export function noRules(path: string, status?: number) {
+  return path === "/robots.txt" && [403, 404, 410].includes(status || 0);
+}
 const next = new Map<string, number>();
 export async function download(
   u: URL,
@@ -76,6 +83,7 @@ export async function download(
       },
       (res) => {
         const status = res.statusCode;
+        const absent = noRules(u.pathname, status);
         if (status === 429 || status === 503) {
           const after = res.headers["retry-after"] || "900";
           next.set(
@@ -88,10 +96,7 @@ export async function download(
             ),
           );
         }
-        if (
-          status !== 200 &&
-          !(u.pathname === "/robots.txt" && status === 404)
-        ) {
+        if (status !== 200 && !absent) {
           res.destroy();
           reject(
             status && status > 300 && status < 309 && res.headers.location
@@ -110,7 +115,7 @@ export async function download(
         });
         res.on("end", () =>
           resolve({
-            bytes: status === 404 ? Buffer.alloc(0) : Buffer.concat(chunks),
+            bytes: absent ? Buffer.alloc(0) : Buffer.concat(chunks),
             type: res.headers["content-type"]?.split(";")[0] || "",
           }),
         );
@@ -351,7 +356,12 @@ export async function enrich(a: Article) {
       [...a.images, ...metadata.images.slice(0, 1)],
       a.url,
     );
-    if (!a.content) a.content = metadata.summary?.slice(0, 5000) || "";
+    // Trends arrive with headlines only, so add what the lead article says.
+    if (!a.content || a.kind === "trends")
+      a.content = [a.content, metadata.summary]
+        .filter(Boolean)
+        .join(" · ")
+        .slice(0, 5000);
     if (!a.date) a.date = metadata.date;
   } catch {
     /* RSS remains usable when the publisher forbids page retrieval. */

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.urlEncoder.urlEncoderDecoder") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -112,6 +112,7 @@ useSeoMeta({
 const input = ref("");
 const result = ref("");
 const error = ref("");
+useReportToolActivity({ failed: () => Boolean(error.value) });
 
 const queryRows = computed(() => parseQueryRows(result.value || input.value));
 

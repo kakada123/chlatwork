@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.cronExplainer.cronExpressionExplainer") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -114,6 +114,7 @@ const expression = ref("*/5 * * * *");
 const explanation = ref<string[]>([]);
 const runs = ref<Date[]>([]);
 const error = ref("");
+useReportToolActivity({ failed: () => Boolean(error.value) });
 const examples = computed(() => [
   { label: t("tools.cronExplainer.every5Min"), value: "*/5 * * * *" },
   { label: t("tools.cronExplainer.daily9Am"), value: "0 9 * * *" },

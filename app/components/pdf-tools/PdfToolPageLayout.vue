@@ -1,35 +1,20 @@
 <script setup lang="ts">
-import { useAppI18n } from "~/composables/useAppI18n";
 import type { PdfToolDef } from "~/data/pdf-tools";
-
-const { t } = useAppI18n();
 
 const props = defineProps<{
   tool: PdfToolDef;
 }>();
 
-const { isKhmer, localizeTool } = useLanguage();
+const { localizeTool } = useLanguage();
 const localizedTool = computed(() => localizeTool(props.tool));
 
-const parentDirectory = computed(() =>
-  props.tool.category === "Developer Tools"
-    ? { label: t("tools.pdf.developerTools"), path: "/tools/developer-tools" }
-    : { label: t("tools.pdf.pdfTools"), path: "/tools/pdf" },
-);
 </script>
 
 <template>
   <main class="mx-auto w-full max-w-[1180px] space-y-6">
     <header class="space-y-2">
-      <NuxtLink
-        :to="parentDirectory.path"
-        class="inline-flex text-sm font-semibold text-sky-700 hover:text-sky-900 dark:text-cyan-300 dark:hover:text-cyan-200"
-      >
-        ← {{ parentDirectory.label }}
-      </NuxtLink>
-
       <div class="space-y-2">
-        <h1 class="text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">
+        <h1 class="text-3xl font-semibold text-slate-950 dark:text-white sm:text-4xl">
           {{ localizedTool.name }}
         </h1>
         <p class="max-w-2xl text-sm text-slate-500 dark:text-white/55">

@@ -84,7 +84,25 @@ try {
     await b.click();
     assert.equal(await page.locator("h1").innerText(), title);
   }
+  const background = () =>
+    page
+      .locator(".shell")
+      .evaluate((shell) => getComputedStyle(shell).backgroundColor);
+  await page.emulateMedia({ colorScheme: "light" });
+  const light = await background();
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.notEqual(await background(), light);
+  await page.emulateMedia({ colorScheme: null });
   await page.locator(".nav").nth(4).click();
+  const all = page.getByLabel("Select all");
+  const one = page.getByLabel("Select post 1", { exact: true });
+  await all.check();
+  assert.ok(await one.isChecked());
+  await page.getByText("Schedule 1 post", { exact: true }).waitFor();
+  await page.screenshot({ path: resolve("../.tmp/viral-select.png") });
+  await one.uncheck();
+  assert.equal(await all.isChecked(), false);
+  assert.equal(await page.getByText("Schedule 1 post").count(), 0);
   await page.locator("button.line").first().click();
   await page.locator(".telegram img").waitFor({ timeout: 9000 });
   const data = await page.locator(".telegram img").getAttribute("src");
@@ -178,6 +196,11 @@ try {
   await page.getByText("I checked", { exact: false }).click();
   await page.getByText("Save source").click();
   await page.getByText("Source saved").waitFor({ timeout: 4000 });
+  const terms = page.getByLabel(/I checked the publisher/);
+  if (await terms.isChecked()) throw Error("New source starts confirmed");
+  await page.locator("button.line").first().click();
+  if (!(await terms.isChecked())) throw Error("Saved confirmation is lost");
+  await page.getByText("Cancel", { exact: true }).click();
   await page.locator(".nav").nth(11).click();
   await page
     .getByText("Sign in to ChlatWork", { exact: true })

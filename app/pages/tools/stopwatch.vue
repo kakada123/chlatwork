@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAppI18n } from "~/composables/useAppI18n";
-import { Flag, Pause, Play, RotateCcw, Timer } from "lucide-vue-next";
+import { Flag, Pause, Play, RotateCcw } from "lucide-vue-next";
 import {
   createStopwatch,
   elapsedStopwatchTime,
@@ -105,13 +105,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="mx-auto max-w-3xl space-y-6 text-slate-950 dark:text-white">
     <header>
-      <div class="mb-3 flex items-center gap-2 text-sky-700 dark:text-cyan-200">
-        <Timer class="size-5" aria-hidden="true" />
-        <span class="text-xs font-bold uppercase tracking-widest"
-          >{{ t("tools.stopwatch.dateTime") }}</span
-        >
-      </div>
-      <h1 class="text-2xl font-bold sm:text-3xl">{{ t("tools.stopwatch.stopwatch") }}</h1>
+      <h1 class="text-2xl font-semibold sm:text-3xl">{{ t("tools.stopwatch.stopwatch") }}</h1>
       <p class="mt-2 text-sm text-slate-500 dark:text-white/60">
         {{ t("tools.stopwatch.trackYourTimePauseWhenYouNeedToAnd") }}
       </p>
@@ -123,7 +117,7 @@ onBeforeUnmount(() => {
     >
       <p
         role="status"
-        class="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-white/60"
+        class="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-white/60"
       >
         <span
           class="mr-1.5 inline-block size-2 rounded-full"
@@ -147,7 +141,7 @@ onBeforeUnmount(() => {
       <div class="mx-auto mt-8 grid max-w-md grid-cols-3 gap-2 sm:gap-3">
         <button
           type="button"
-          class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-sm font-bold text-white transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100"
+          class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-sm font-semibold text-white transition hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 dark:bg-cyan-200 dark:text-slate-950 dark:hover:bg-cyan-100"
           @click="toggleStopwatch"
         >
           <component
@@ -188,7 +182,7 @@ onBeforeUnmount(() => {
       <div
         class="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-white/10 sm:px-6"
       >
-        <h2 id="stopwatch-laps-heading" class="text-sm font-bold">{{ t("tools.stopwatch.lapTimes") }}</h2>
+        <h2 id="stopwatch-laps-heading" class="text-sm font-semibold">{{ t("tools.stopwatch.lapTimes") }}</h2>
         <span role="status" class="text-xs text-slate-500 dark:text-white/50"
           >{{ stopwatch.laps.length }} {{ t("tools.stopwatch.recorded") }}</span
         >

@@ -9,12 +9,12 @@ test("tools directory uses a dedicated mobile discovery composition", () => {
   const card = readFileSync("app/components/tools/MobileToolDirectoryCard.vue", "utf8");
 
   assert.match(page, /<MobileToolsDirectory class="sm:hidden"/);
-  assert.match(page, /<div class="hidden space-y-8 sm:block">/);
+  assert.match(page, /<div class="hidden space-y-8 sm:block/);
   assertSourceMessage(mobile, /Explore tools/);
-  assert.match(mobile, /input-id="mobile-tools-global-search"/);
+  assert.match(mobile, /<ShellSearchField/);
   assertTranslatedAttribute(mobile, "Filter tools by category");
   assert.match(mobile, /dark:bg-white\/\[0\.12\]/);
-  assert.match(mobile, /bg-white\/15 text-white/);
+  assert.match(mobile, /:class="getToolIconTone\(category\.key\)"/);
   assert.doesNotMatch(mobile, /dark:bg-cyan-300 dark:text-slate-950/);
   assert.match(mobile, /selectedCategoryKey/);
   assert.match(mobile, /grid grid-cols-2 gap-2/);
@@ -38,7 +38,6 @@ test("the dedicated PDF category uses the shared tool card", () => {
   const card = readFileSync("app/components/tools/ToolDirectoryCard.vue", "utf8");
 
   assert.match(pdfCategory, /<ToolDirectoryCard/);
-  assert.match(card, /getToolIconTone\(toolKey\)/);
-  assert.match(card, /<ToolIcon :name="toolKey"/);
+  assert.match(card, /<RevealToolIcon :name="toolKey"/);
   assert.doesNotMatch(pdfCategory, /getToolIconImagePath/);
 });

@@ -55,7 +55,7 @@ useHead({
         <p class="text-xs font-semibold uppercase text-sky-600 dark:text-cyan-300">
           {{ t("shared.pdf_directory.local_first_document_tools") }}
         </p>
-        <h1 class="text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">
+        <h1 class="text-3xl font-semibold text-slate-950 dark:text-white sm:text-4xl">
           {{ t("shared.pdf_directory.pdf_tools") }}
         </h1>
         <p class="max-w-3xl text-sm leading-6 text-slate-600 dark:text-white/65">

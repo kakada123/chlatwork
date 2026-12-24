@@ -8,7 +8,7 @@ import {
 import { LANDING_TOOLS } from "~/data/tools";
 import ToolDirectoryCard from "~/components/tools/ToolDirectoryCard.vue";
 import ToolIcon from "~/components/icons/ToolIcon.vue";
-import HomeGlobalSearch from "~/components/landing/HomeGlobalSearch.vue";
+import ShellSearchField from "~/components/shell/SearchField.vue";
 import MobileToolsDirectory from "~/components/tools/MobileToolsDirectory.vue";
 import { getToolIconTone } from "~/lib/tool-icon-tones";
 import { ArrowRight, Sparkles } from "lucide-vue-next";
@@ -65,29 +65,29 @@ function groupTools(tools: ToolDef[]) {
     <MobileToolsDirectory class="sm:hidden" :tools="searchableTools" :categories="directoryCategories" />
 
     <div class="hidden space-y-8 sm:block">
-    <header class="sr-only" data-reveal>
+    <header class="text-center" data-reveal>
       <h1>
         {{ copy.toolsPage.title }}
       </h1>
     </header>
 
-    <section class="mx-auto w-full max-w-3xl" data-reveal :aria-label="t(&quot;tools.index.searchTools&quot;)">
-      <HomeGlobalSearch :tools="searchableTools" />
+    <section class="mx-auto w-full max-w-2xl" data-reveal :aria-label="t(&quot;tools.index.searchTools&quot;)">
+      <ShellSearchField />
     </section>
 
     <NuxtLink
       to="/creator"
-      class="group flex min-h-20 items-center gap-4 rounded-2xl border border-violet-200 bg-white p-4 transition hover:border-violet-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-violet-300/20 dark:bg-white/[0.06] dark:hover:border-violet-300/40"
+      class="group flex min-h-20 items-center gap-4 rounded-2xl border border-sky-200 bg-white p-4 transition hover:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-sky-300/20 dark:bg-white/[0.06] dark:hover:border-sky-300/40"
       data-reveal
     >
       <span class="tool-icon-tone tool-icon-tone-violet grid size-12 shrink-0 place-items-center rounded-2xl" aria-hidden="true"><Sparkles class="size-6" /></span>
-      <span class="min-w-0 flex-1"><strong class="block text-base text-[#082552] dark:text-white">ChlatWork Creator</strong><span class="mt-1 block text-sm text-slate-500 dark:text-white/55">{{ t("tools.index.createPostsScriptsHooksKhmerContentAndCompleteVideo") }}</span></span>
-      <span class="inline-flex items-center gap-1 text-sm font-semibold text-violet-700 dark:text-violet-200">{{ t("tools.index.openCreator") }} <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+      <span class="min-w-0 flex-1"><strong class="block text-base text-slate-950 dark:text-white">ChlatWork Creator</strong><span class="mt-1 block text-sm text-slate-500 dark:text-white/55">{{ t("tools.index.createPostsScriptsHooksKhmerContentAndCompleteVideo") }}</span></span>
+      <span class="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 dark:text-sky-200">{{ t("tools.index.openCreator") }} <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
     </NuxtLink>
 
     <section class="space-y-3" data-reveal>
       <div>
-        <h2 class="text-sm font-semibold uppercase text-sky-600 dark:text-cyan-300">
+        <h2 class="section-heading">
           {{ t("tools.index.toolCategories") }}
         </h2>
       </div>
@@ -110,7 +110,7 @@ function groupTools(tools: ToolDef[]) {
               <ToolIcon :name="category.key" class="size-6" />
             </span>
             <div class="min-w-0 flex-1">
-              <h3 class="text-base font-black text-slate-950 dark:text-white">
+              <h3 class="text-base font-semibold text-slate-950 dark:text-white">
                 {{ category.shortTitle }}
               </h3>
               <p class="mt-1 text-xs font-semibold text-slate-500 dark:text-white/50">
@@ -133,7 +133,7 @@ function groupTools(tools: ToolDef[]) {
       <div class="flex items-end justify-between gap-3">
         <div>
           <h2
-            class="text-sm font-semibold uppercase text-slate-500 dark:text-white/45"
+            class="section-heading"
           >
             {{ categoryLabel(group.category) }}
           </h2>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useLanguage } from "~/composables/useLanguage";
+import { withSocialLanguage } from "~/lib/social-preview";
 
 const { t } = useAppI18n();
 
@@ -45,7 +46,7 @@ const showToast = (message: string) => {
 
 const copyLink = async () => {
   if (!process.client) return;
-  await navigator.clipboard.writeText(`${location.origin}/buy-me-coffee`);
+  await navigator.clipboard.writeText(withSocialLanguage(`${location.origin}/buy-me-coffee`, isKhmer.value ? "km" : "en"));
   showToast(t("shared.pages_buy_me_coffee.link_copied"));
 };
 </script>
@@ -54,7 +55,7 @@ const copyLink = async () => {
   <main class="mx-auto w-full max-w-[1440px] space-y-6">
     <header class="flex items-center gap-3">
       <div class="min-w-0">
-        <h1 class="text-xl font-bold">{{ t("shared.layouts_default.support_chlat_work") }}</h1>
+        <h1 class="text-xl font-semibold">{{ t("shared.layouts_default.support_chlat_work") }}</h1>
         <p class="max-w-2xl text-sm text-gray-500 dark:text-white/55">
           {{ t("shared.pages_buy_me_coffee.chlat_work_is_a_small_independent_tool_project_support") }}
         </p>

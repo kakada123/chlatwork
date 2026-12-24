@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">
+      <h1 class="text-xl font-semibold">
         {{ t("tools.hashGenerator.hashGenerator") }}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500">
@@ -88,6 +88,7 @@ const algorithms: HashAlgorithm[] = ["MD5", "SHA-1", "SHA-256", "SHA-512"];
 const input = ref("");
 const isHashing = ref(false);
 const error = ref("");
+useReportToolActivity({ busy: () => isHashing.value, failed: () => Boolean(error.value) });
 const results = reactive<Record<HashAlgorithm, string>>({
   MD5: "",
   "SHA-1": "",

@@ -56,6 +56,7 @@ const busy = ref(false),
   progress = ref(""),
   job = ref(""),
   preview = ref("");
+useReportToolActivity({ busy: () => busy.value, failed: () => Boolean(error.value) });
 const single = computed(() => mode.value === "single");
 const analyzed = ref(false);
 const cooldown = ref(0);
@@ -1223,7 +1224,7 @@ label select {
   margin-top: 0.25rem;
 }
 option {
-  color: #111827;
+  color: #202124;
   background: white;
 }
 button {
@@ -1234,8 +1235,8 @@ button:hover {
   background: #8882;
 }
 button.primary {
-  background: #111827;
-  color: white;
+  background: var(--app-color-brand);
+  color: var(--app-color-on-brand);
 }
 button:disabled {
   opacity: 0.45;

@@ -4,9 +4,8 @@ import { useAppI18n } from "~/composables/useAppI18n";
 const { t } = useAppI18n();
 const { isKhmer } = useLanguage();
 
-const title = "Editorial Policy - ChlatWork";
-const description =
-  "How ChlatWork plans, writes, reviews, and updates tool guides, policy pages, and financial workflow content.";
+const title = computed(() => t("shared.pages_editorial_policy.meta_title"));
+const description = computed(() => t("shared.pages_editorial_policy.meta_description"));
 const reviewedAt = "2026-06-29";
 
 useSeoMeta({
@@ -21,7 +20,7 @@ useSeoMeta({
   twitterDescription: description,
 });
 
-useHead({
+useHead(() => ({
   link: [{ rel: "canonical", href: "https://chlatwork.com/editorial-policy" }],
   script: [
     {
@@ -29,9 +28,9 @@ useHead({
       children: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "WebPage",
-        name: title,
+        name: title.value,
         url: "https://chlatwork.com/editorial-policy",
-        description,
+        description: description.value,
         dateModified: reviewedAt,
         publisher: {
           "@type": "Organization",
@@ -41,13 +40,13 @@ useHead({
       }),
     },
   ],
-});
+}));
 </script>
 
 <template>
   <main class="mx-auto w-full max-w-[1440px] space-y-8">
     <header class="space-y-2">
-      <h1 class="text-2xl font-bold">{{ t("shared.pages_editorial_policy.editorial_policy") }}</h1>
+      <h1 class="text-2xl font-semibold">{{ t("shared.pages_editorial_policy.editorial_policy") }}</h1>
       <p class="max-w-3xl text-gray-600 dark:text-white/70">
         {{
           t("shared.pages_editorial_policy.this_page_explains_how_chlat_work_creates_and_maintains")

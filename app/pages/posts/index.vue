@@ -31,7 +31,7 @@ useHead({
 <template>
   <main class="mx-auto w-full max-w-[1120px] space-y-8">
     <header class="border-b border-slate-200 pb-5 dark:border-white/10">
-      <h1 class="text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">{{ t("shared.pages_posts_index.posts") }}</h1>
+      <h1 class="text-3xl font-semibold text-slate-950 dark:text-white sm:text-4xl">{{ t("shared.pages_posts_index.posts") }}</h1>
       <p class="mt-2 text-xs text-slate-500 dark:text-white/50">{{ POSTS.length }} {{ t("shared.pages_posts_index.briefings") }}</p>
     </header>
 
@@ -57,10 +57,10 @@ useHead({
             <span aria-hidden="true">•</span>
             <span>{{ post.readingMinutes }} {{ t("shared.pages_posts_post_slug.min_read") }}</span>
           </div>
-          <h2 class="mt-2 text-xl font-black text-slate-950 transition group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
+          <h2 class="mt-2 text-xl font-semibold text-slate-950 transition group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
             {{ post.title }}
           </h2>
-          <span class="mt-3 inline-flex text-sm font-bold text-sky-700 dark:text-cyan-300">
+          <span class="mt-3 inline-flex text-sm font-semibold text-sky-700 dark:text-cyan-300">
             {{ t("shared.pages_posts_index.read_briefing") }}
           </span>
         </div>

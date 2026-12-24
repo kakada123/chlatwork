@@ -34,7 +34,7 @@ useSeoMeta({
 
 <template>
   <main
-    class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_360px] lg:py-20"
+    class="mx-auto grid items-center gap-8 py-4 sm:py-6 lg:grid-cols-[1fr_360px]"
     :class="{ 'link-product-mobile': product === 'link' }"
   >
     <section>
@@ -43,10 +43,10 @@ useSeoMeta({
       >
         <Link2 :size="20" /> ChlatWork Link
       </p>
-      <h1 v-if="product === 'link'" class="text-3xl font-bold leading-tight sm:hidden">{{ t("products.links.your_links_your_page") }}</h1>
+      <h1 v-if="product === 'link'" class="text-3xl font-semibold leading-tight sm:hidden">{{ t("products.links.your_links_your_page") }}</h1>
       <h1
         :class="product === 'link' ? 'hidden sm:block' : undefined"
-        class="max-w-xl text-4xl font-bold leading-tight tracking-tight sm:text-6xl"
+        class="max-w-xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl"
       >
         {{ t("products.links.all_your_links") }}<br />{{ t("products.links.one_page") }}<br /><span
           class="text-sky-600 dark:text-cyan-300"
@@ -72,7 +72,7 @@ useSeoMeta({
           <Link2 :size="18" class="text-sky-500" /> {{ t("products.links.any_link_any_platform") }}
         </p>
         <p class="flex items-center gap-2">
-          <Palette :size="18" class="text-violet-500" /> {{ t("products.links.eight_theme_presets") }}
+          <Palette :size="18" class="text-sky-500" /> {{ t("products.links.eight_theme_presets") }}
         </p>
         <p class="flex items-center gap-2">
           <QrCode :size="18" class="text-emerald-500" /> {{ t("products.links.shareable_qr_code") }}

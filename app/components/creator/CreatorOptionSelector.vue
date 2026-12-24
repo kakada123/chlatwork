@@ -31,7 +31,7 @@ const emit = defineEmits<{
         class="mobile-pressable min-h-11 shrink-0 rounded-xl border px-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         :class="
           props.modelValue === option
-            ? 'border-[#082552] bg-[#082552] text-white dark:border-cyan-300 dark:bg-cyan-300 dark:text-slate-950'
+            ? 'border-slate-950 bg-slate-950 text-white dark:border-cyan-300 dark:bg-cyan-300 dark:text-slate-950'
             : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:bg-sky-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-white/65 dark:hover:border-cyan-300/40 dark:hover:bg-white/[0.08]'
         "
         :aria-pressed="props.modelValue === option"

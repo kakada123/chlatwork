@@ -25,10 +25,10 @@ const relatedServices = computed(() =>
 <template>
   <main class="mx-auto w-full max-w-[1180px] space-y-8">
     <section
-      class="overflow-hidden rounded-2xl border border-slate-200 bg-[#ffffff] shadow-sm shadow-sky-100/80 dark:!border-slate-800 dark:!bg-slate-900 dark:shadow-black/20"
+      class="border-b border-[var(--app-color-border)] pb-8"
     >
       <div
-        class="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:p-8"
+        class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
       >
         <div class="space-y-5">
           <div class="space-y-3">
@@ -39,12 +39,12 @@ const relatedServices = computed(() =>
               {{ t("shared.components_business_service_detail_page.view_pricing") }}
             </NuxtLink>
             <p
-              class="text-xs font-bold uppercase text-sky-700 dark:text-cyan-300"
+              class="text-xs font-semibold uppercase text-sky-700 dark:text-cyan-300"
             >
               {{ service.eyebrow }}
             </p>
             <h1
-              class="max-w-4xl text-3xl font-black leading-tight text-slate-950 dark:text-white sm:text-4xl"
+              class="max-w-4xl text-3xl font-semibold leading-tight text-slate-950 dark:text-white sm:text-4xl"
             >
               {{ service.title }}
             </h1>
@@ -57,12 +57,12 @@ const relatedServices = computed(() =>
 
           <div class="flex flex-wrap gap-3">
             <span
-              class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800 dark:!border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
+              class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 dark:!border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
             >
               {{ t("shared.components_business_service_detail_page.from", { serviceStartingPrice: service.startingPrice }) }}
             </span>
             <span
-              class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800 dark:!border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
+              class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 dark:!border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
             >
               {{ service.deliveryTime }}
             </span>
@@ -73,13 +73,13 @@ const relatedServices = computed(() =>
               :href="TELEGRAM_CONTACT.href"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex h-12 items-center justify-center rounded-xl bg-slate-950 px-6 text-sm font-bold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!bg-white dark:text-slate-950 dark:hover:!bg-cyan-100"
+              class="inline-flex h-12 items-center justify-center rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300"
             >
               {{ t("shared.components_business_business_cta.message_on_telegram") }}
             </a>
             <NuxtLink
               to="/pricing"
-              class="inline-flex h-12 items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-6 text-sm font-bold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
+              class="inline-flex h-12 items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-6 text-sm font-semibold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
             >
               {{ t("shared.components_business_service_detail_page.compare_services") }}
             </NuxtLink>
@@ -89,7 +89,7 @@ const relatedServices = computed(() =>
         <aside
           class="rounded-2xl border border-green-100 bg-green-50 p-5 dark:!border-green-900/50 dark:bg-green-950/30"
         >
-          <h2 class="text-sm font-black text-green-950 dark:text-green-300">
+          <h2 class="text-sm font-semibold text-green-950 dark:text-green-300">
             {{ t("shared.components_business_service_detail_page.what_you_get") }}
           </h2>
           <ul class="mt-4 space-y-3">
@@ -118,7 +118,7 @@ const relatedServices = computed(() =>
       <article
         class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 shadow-sm dark:!border-slate-800 dark:!bg-slate-900"
       >
-        <h2 class="text-xl font-black text-slate-950 dark:text-white">
+        <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
           {{ t("shared.components_business_service_detail_page.included_in_this_service") }}
         </h2>
         <ul class="mt-4 space-y-3">
@@ -139,7 +139,7 @@ const relatedServices = computed(() =>
       <article
         class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 shadow-sm dark:!border-slate-800 dark:!bg-slate-900"
       >
-        <h2 class="text-xl font-black text-slate-950 dark:text-white">
+        <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
           {{ t("shared.components_business_service_detail_page.best_fit") }}
         </h2>
         <ul class="mt-4 space-y-3">
@@ -149,7 +149,7 @@ const relatedServices = computed(() =>
             class="flex gap-3 text-sm leading-6 text-slate-600 dark:text-slate-300"
           >
             <span
-              class="mt-2 h-2 w-2 shrink-0 rounded-full bg-fuchsia-500"
+              class="mt-2 h-2 w-2 shrink-0 rounded-full bg-slate-950 dark:bg-white"
               aria-hidden="true"
             />
             <span>{{ item }}</span>
@@ -161,7 +161,7 @@ const relatedServices = computed(() =>
     <section
       class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 shadow-sm dark:!border-slate-800 dark:!bg-slate-900"
     >
-      <h2 class="text-xl font-black text-slate-950 dark:text-white">
+      <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
         {{ t("shared.components_business_service_detail_page.how_the_work_starts") }}
       </h2>
       <ol class="mt-4 grid gap-3 md:grid-cols-2">
@@ -171,7 +171,7 @@ const relatedServices = computed(() =>
           class="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600 dark:!border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
         >
           <span
-            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white dark:bg-white dark:text-slate-950"
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white dark:bg-white dark:text-slate-950"
           >
             {{ index + 1 }}
           </span>
@@ -181,7 +181,7 @@ const relatedServices = computed(() =>
     </section>
 
     <section v-if="relatedServices.length > 0" class="space-y-3">
-      <h2 class="text-xl font-black text-slate-950 dark:text-white">
+      <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
         {{ t("shared.components_business_service_detail_page.other_chlat_work_services") }}
       </h2>
       <div class="grid gap-3 md:grid-cols-2">
@@ -191,7 +191,7 @@ const relatedServices = computed(() =>
           :to="relatedService.route"
           class="rounded-2xl border border-slate-200 bg-[#ffffff] p-4 transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md dark:!border-slate-800 dark:!bg-slate-900 dark:hover:!bg-slate-800"
         >
-          <h3 class="text-sm font-black text-slate-950 dark:text-white">
+          <h3 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ relatedService.name }}
           </h3>
           <p
@@ -199,7 +199,7 @@ const relatedServices = computed(() =>
           >
             {{ relatedService.description }}
           </p>
-          <p class="mt-3 text-xs font-bold text-sky-700 dark:text-cyan-300">
+          <p class="mt-3 text-xs font-semibold text-sky-700 dark:text-cyan-300">
             {{ t("shared.components_business_service_detail_page.from_2", { relatedServiceStartingPrice: relatedService.startingPrice }) }}
           </p>
         </NuxtLink>

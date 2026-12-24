@@ -104,12 +104,13 @@ test("subtitle style appears only on workflows that produce an SRT", () => {
 });
 
 test("Creator UI is discoverable through existing navigation without changing mobile dock slots", () => {
-  const layout = read("app/layouts/default.vue");
+  const layout = read("app/components/layout/AppHeader.vue");
   const mobileTools = read("app/components/tools/MobileToolsDirectory.vue");
   const bottomNav = read("app/components/layout/MobileBottomNav.vue");
 
-  assert.match(layout, /:to="linkTo\('\/creator'\)"/);
-  assert.match(layout, /CREATOR_TOOLS/);
+  assert.match(layout, /to: linkTo\("\/creator"\)/);
+  // Every page searches through the shared window, which lists the Creator features.
+  assert.match(read("app/lib/site-search.ts"), /CREATOR_TOOLS/);
   assert.match(mobileTools, /ChlatWork Creator/);
   assert.doesNotMatch(bottomNav, /Creator/);
 });

@@ -23,7 +23,7 @@ const props = defineProps<{
     class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.06]"
   >
     <div class="mb-3 flex items-center justify-between gap-3">
-      <h2 class="text-sm font-bold text-slate-950 dark:text-white">{{ t("tools.pdf.result") }}</h2>
+      <h2 class="text-sm font-semibold text-slate-950 dark:text-white">{{ t("tools.pdf.result") }}</h2>
       <span class="text-xs text-slate-500 dark:text-white/50">
         {{ t("tools.pdf.fileReady", { resultsLength: props.results.length, resultsLengthS: props.results.length === 1 ? "" : "s" }) }}
       </span>

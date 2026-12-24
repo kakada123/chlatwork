@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { translateMessage } from "~/lib/i18n";
 import { useAppI18n } from "~/composables/useAppI18n";
 import CelebrationBrowser from "~/components/khmer-calendar/CelebrationBrowser.vue";
 import CalendarShareButton from "~/components/khmer-calendar/CalendarShareButton.vue";
+import CalendarRobot from "~/components/khmer-calendar/CalendarRobot.vue";
+import { calendarSeason } from "~/lib/calendar-season";
 import {
   calendarDetailPath,
   getCalendarDetailMeta,
@@ -52,6 +53,8 @@ import {
   getPhnomPenhToday,
   KHMER_MONTHS,
   KHMER_WEEKDAYS,
+  lunarDateText,
+  lunarYearText,
   MAX_CALENDAR_YEAR,
   MIN_CALENDAR_YEAR,
   moveCalendarMonth,
@@ -79,8 +82,6 @@ const khmer = computed({
 });
 const { t } = useAppI18n(khmer);
 useSeoMeta({ title: () => t("tools.khmerCalendar.metaTitle"), description: () => t("tools.khmerCalendar.metaDescription"), ogTitle: () => t("tools.khmerCalendar.metaOgTitle"), ogDescription: () => t("tools.khmerCalendar.metaOgDescription") });
-// Lunar notations remain in Khmer as part of the calendar data in either interface language.
-const lunarText = (key: string, params: Record<string, unknown>) => translateMessage("km", key, params);
 // Nuxt serializes this initial civil date so hydration cannot cross a midnight boundary.
 const today = useState<CalendarDate>("khmer-calendar-today", () =>
   getPhnomPenhToday(),
@@ -273,10 +274,15 @@ const cells = computed(() =>
   getCalendarMonth(selected.value.year, selected.value.month, 1),
 );
 const weeks = computed(() =>
-  Array.from({ length: 6 }, (_, row) =>
+  Array.from({ length: Math.ceil(cells.value.length / 7) }, (_, row) =>
     cells.value.slice(row * 7, row * 7 + 7),
-  ),
+    // A trailing week without dates only shrinks the real ones.
+  ).filter((week) => week.some(Boolean)),
 );
+const monthKey = computed(() => selected.value.year * 12 + selected.value.month);
+// The new month arrives from the side it lies on; the first page load stays still.
+const monthDirection = ref<"" | "next" | "previous">("");
+watch(monthKey, (now, before) => { monthDirection.value = now > before ? "next" : "previous"; }, { flush: "sync" });
 const detail = computed(() => getDayDetails(selected.value));
 const schedule = computed(() => getHolidaySchedule(selected.value.year));
 const previousMonth = computed(() =>
@@ -285,6 +291,7 @@ const previousMonth = computed(() =>
 const nextMonth = computed(() =>
   moveCalendarMonth(selected.value.year, selected.value.month, 1),
 );
+const season = computed(() => calendarSeason(detail.value));
 const todayKey = computed(() => calendarDateKey(today.value));
 const selectedKey = computed(() => calendarDateKey(selected.value));
 const monthTitle = computed(
@@ -313,10 +320,7 @@ const selectedEvents = computed(() => detail.value.events.filter(visibleEvent));
 const monthHolidayCount = computed(
   () => cells.value.filter((day) => day && publicHoliday(day)).length,
 );
-const lunarYear = computed(
-  () =>
-    lunarText("tools.khmerCalendar.lunarYear", { animalYear: detail.value.lunar.animalYearName, sakName: detail.value.lunar.sakName, beYear: toKhmerDigits(detail.value.lunar.beYear) }),
-);
+const lunarYear = computed(() => lunarYearText(detail.value));
 
 function digits(value: number | string) {
   return khmer.value ? toKhmerDigits(value) : String(value);
@@ -337,7 +341,7 @@ function lunarLabel(day: CalendarDay) {
 function dayLabel(day: CalendarDay) {
   return [
     `${weekdays.value[day.weekday]} ${digits(day.date.day)} ${months.value[day.date.month - 1]} ${digits(day.date.year)}`,
-    lunarText("tools.khmerCalendar.lunarMonth", { lunar: lunarLabel(day), month: day.lunar.monthName }),
+    lunarDateText(day),
     day.holyDay ? t("tools.khmerCalendar.buddhistHolyDay") : "",
     ...day.events.filter(visibleEvent).map(eventName),
   ]
@@ -617,31 +621,6 @@ onBeforeUnmount(() => {
                 </span>
               </p>
             </div>
-            <div class="month-controls">
-              <button type="button" class="today-button" @click="goToday">
-                {{ t("tools.khmerCalendar.today") }}
-              </button>
-              <button
-                type="button"
-                class="icon-button"
-                :disabled="!previousMonth"
-                :aria-label="t(&quot;tools.khmerCalendar.previousMonth&quot;)"
-                @click="changeMonth(-1)"
-              >
-                <ChevronLeft :size="19" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                class="icon-button"
-                :disabled="!nextMonth"
-                :aria-label="t(&quot;tools.khmerCalendar.nextMonth&quot;)"
-                @click="changeMonth(1)"
-              >
-                <ChevronRight :size="19" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div class="calendar-options">
             <div class="date-selectors">
               <label class="sr-only" for="calendar-month">{{
                 t("tools.khmerCalendar.month")
@@ -686,10 +665,29 @@ onBeforeUnmount(() => {
                 </option>
               </ModernSelect>
             </div>
-            <label class="observance-toggle"
-              ><input v-model="showObservances" type="checkbox" />
-              {{ t("tools.khmerCalendar.showObservances") }}</label
-            >
+            <div class="month-controls">
+              <button
+                type="button"
+                class="icon-button"
+                :disabled="!previousMonth"
+                :aria-label="t(&quot;tools.khmerCalendar.previousMonth&quot;)"
+                @click="changeMonth(-1)"
+              >
+                <ChevronLeft :size="19" aria-hidden="true" />
+              </button>
+              <button type="button" class="today-button" @click="goToday">
+                {{ t("tools.khmerCalendar.today") }}
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                :disabled="!nextMonth"
+                :aria-label="t(&quot;tools.khmerCalendar.nextMonth&quot;)"
+                @click="changeMonth(1)"
+              >
+                <ChevronRight :size="19" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div v-if="calendarMode === 'roster'" class="roster-summary-container">
@@ -737,7 +735,7 @@ onBeforeUnmount(() => {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody :key="monthKey" :class="monthDirection && `month-enter-${monthDirection}`">
               <tr v-for="(week, row) in weeks" :key="row">
                 <td
                   v-for="(day, column) in week"
@@ -771,21 +769,17 @@ onBeforeUnmount(() => {
                         :size="12"
                         class="text-slate-400"
                         aria-hidden="true"
-                      /><Flower2
-                        v-else-if="calendarMode !== 'roster' && day.holyDay"
-                        :size="14"
+                      /><span v-if="calendarMode !== 'roster'" class="lunar-date font-khmer" lang="km"
+                        >{{ lunarLabel(day)
+                        }}<span class="lunar-month">
+                          {{ day.lunar.monthName }}</span
+                        ></span
+                      ><Flower2
+                        v-if="calendarMode !== 'roster' && day.holyDay"
+                        :size="15"
                         class="holy-icon"
-                        aria-hidden="true" /><span
-                        v-else-if="day.key === todayKey"
-                        class="today-dot"
                         aria-hidden="true"
                     /></span>
-                    <span v-if="calendarMode !== 'roster'" class="lunar-date font-khmer" lang="km"
-                      >{{ lunarLabel(day)
-                      }}<span class="lunar-month">
-                        {{ day.lunar.monthName }}</span
-                      ></span
-                    >
                     <template v-if="calendarMode === 'roster'">
                       <div v-if="roster.daysByDate.value.get(day.key)" class="roster-cell-badge">
                         <RosterEntryBadge
@@ -870,10 +864,10 @@ onBeforeUnmount(() => {
               ><Flower2 :size="13" class="holy-icon" aria-hidden="true" />{{
                 t("tools.khmerCalendar.buddhistHolyDay")
               }}</span
-            ><span
-              ><i class="observance-dot" />{{
-                t("tools.khmerCalendar.observance")
-              }}</span
+            ><label class="observance-toggle"
+              ><input v-model="showObservances" type="checkbox" /><i class="observance-dot" />{{
+                t("tools.khmerCalendar.showObservances")
+              }}</label
             ><small
               >{{ digits(monthHolidayCount) }}
               {{
@@ -941,13 +935,15 @@ onBeforeUnmount(() => {
           "
         >
 
-          <section class="selected-card" aria-live="polite" aria-atomic="true">
+          <section class="selected-card" data-chlat-trigger>
             <div class="selected-card-heading">
             <p class="selected-eyebrow">
               {{ t("tools.khmerCalendar.selectedDate") }}
             </p>
             <button v-if="calendarMode === 'roster'" type="button" class="edit-roster-btn" @click="rosterEditorOpen = true"><Pencil :size="12" aria-hidden="true" />{{ khmer ? "កែសម្រួល" : "Edit" }}</button>
             </div>
+            <CalendarRobot :key="season" class="selected-robot" :scene="season" />
+            <div :key="selectedKey" class="selected-day" aria-live="polite" aria-atomic="true">
             <div class="selected-date">
               <strong>{{ digits(selected.day) }}</strong>
               <div>
@@ -956,25 +952,19 @@ onBeforeUnmount(() => {
                   {{ months[selected.month - 1] }} {{ digits(selected.year) }}
                 </p>
               </div>
-              <component
-                :is="detail.lunar.moonPhase === 0 ? Sun : Moon"
-                :size="30"
-                :stroke-width="1"
-                class="phase-icon"
-                aria-hidden="true"
-              />
             </div>
             <div class="selected-lunar font-khmer" lang="km">
               <p>
-                {{ lunarText("tools.khmerCalendar.lunarSelected", { weekday: KHMER_WEEKDAYS[detail.weekday], lunar: lunarLabel(detail), month: detail.lunar.monthName }) }}
+                ថ្ងៃ{{ KHMER_WEEKDAYS[detail.weekday] }} {{ lunarDateText(detail) }}
               </p>
-              <p>{{ lunarYear }}</p>
+              <p class="selected-lunar-year">{{ lunarYear }}</p>
             </div>
             <span v-if="calendarMode !== 'roster' && detail.holyDay" class="holy-badge"
               ><Flower2 :size="14" aria-hidden="true" />{{
                 t("tools.khmerCalendar.buddhistHolyDay")
               }}</span
             >
+            </div>
             <details class="year-information">
               <summary>
                 {{ t("tools.khmerCalendar.khmerYearDetails") }}
@@ -1006,7 +996,7 @@ onBeforeUnmount(() => {
                 <div v-if="roster.daysByDate.value.get(selectedKey)?.shiftCode" class="roster-detail-row">
                   <span class="label"><CalendarDays :size="14" aria-hidden="true" />{{ khmer ? "វេនការងារ:" : "Shift:" }}</span>
                   <div class="flex items-center gap-1.5">
-                    <span class="font-mono font-bold text-white">{{ roster.daysByDate.value.get(selectedKey)!.shiftCode }}</span>
+                    <span class="font-mono font-semibold">{{ roster.daysByDate.value.get(selectedKey)!.shiftCode }}</span>
                   </div>
                 </div>
                 <div v-if="selectedRosterShift" class="roster-detail-row">
@@ -1032,6 +1022,16 @@ onBeforeUnmount(() => {
                   + {{ khmer ? "កំណត់វេន" : "Set shift" }}
                 </button>
               </div>
+            </div>
+            <div v-if="calendarMode !== 'roster'" class="selected-date-actions">
+              <NuxtLink :to="calendarDetailPath(selected, undefined, khmer)">{{
+                t("tools.khmerCalendar.viewDateDetails")
+              }}</NuxtLink>
+              <CalendarShareButton
+                :path="calendarDetailPath(selected, undefined, khmer)"
+                :title="getCalendarDetailMeta(detail, null, khmer).title"
+                :khmer="khmer"
+              />
             </div>
           </section>
 
@@ -1060,18 +1060,7 @@ onBeforeUnmount(() => {
             </section>
           </template>
           <template v-else>
-            <div class="selected-date-actions">
-              <NuxtLink :to="calendarDetailPath(selected, undefined, khmer)">{{
-                t("tools.khmerCalendar.viewDateDetails")
-              }}</NuxtLink>
-              <CalendarShareButton
-                :path="calendarDetailPath(selected, undefined, khmer)"
-                :title="getCalendarDetailMeta(detail, null, khmer).title"
-                :khmer="khmer"
-              />
-            </div>
-
-            <section class="day-detail-panel">
+            <section :key="selectedKey" class="day-detail-panel selected-day">
               <h3>{{ t("tools.khmerCalendar.holidaysObservances") }}</h3>
               <ul v-if="selectedEvents.length" class="selected-events">
                 <li v-for="event in selectedEvents" :key="event.id">
@@ -1090,11 +1079,6 @@ onBeforeUnmount(() => {
                     >{{ t("tools.khmerCalendar.estimated") }} ·
                     {{ khmer ? event.noteKm : event.noteEn }}</small
                   >
-                  <CalendarShareButton
-                    :path="calendarDetailPath(selected, event.id, khmer)"
-                    :title="getCalendarDetailMeta(detail, event, khmer).title"
-                    :khmer="khmer"
-                  />
                 </li>
               </ul>
               <p v-else class="empty-copy">
@@ -1244,11 +1228,11 @@ onBeforeUnmount(() => {
               @keydown.esc.prevent="rosterResetConfirmOpen = false"
             >
               <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <div class="tool-icon-tone tool-icon-tone-rose flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                   <RotateCcw :size="20" />
                 </div>
                 <div>
-                  <h3 class="text-base font-bold text-slate-900 dark:text-zinc-100">
+                  <h3 class="text-base font-semibold text-slate-900 dark:text-zinc-100">
                     {{ khmer ? "កំណត់ឡើងវិញ?" : "Reset Month Roster?" }}
                   </h3>
                   <p class="text-xs text-slate-500 dark:text-zinc-400">
@@ -1271,7 +1255,7 @@ onBeforeUnmount(() => {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 disabled:opacity-50"
+                  class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 disabled:opacity-50"
                   :disabled="roster.saving.value"
                   @click="executeResetMonth"
                 >
@@ -1346,13 +1330,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .khmer-calendar {
   --paper: #fff;
-  --canvas: #f7f6f2;
-  --ink: #292b31;
-  --muted: #6e717b;
-  --line: #e9e6df;
-  --red: #a9323a;
-  --gold: #a47926;
-  --teal: #32776e;
+  --canvas: #f6f7f8;
+  --hover: #f1f2f4;
+  --ink: #202124;
+  --muted: #565960;
+  --line: #e6e8eb;
+  --red: #c9274a;
+  --today: #d42a50;
+  --on-today: #fff;
+  --gold: #80590f;
+  --teal: #0f7257;
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);
@@ -1360,20 +1347,22 @@ onBeforeUnmount(() => {
   line-height: 1.7;
 }
 .dark .khmer-calendar {
-  --paper: #202124;
-  --canvas: #171819;
-  --ink: #eeeae3;
-  --muted: #aaa9a6;
-  --line: #373638;
-  --red: #f18c94;
-  --gold: #d9b46b;
-  --teal: #81c9b5;
+  --paper: #232428;
+  --canvas: #191a1d;
+  --hover: #303136;
+  --ink: #f5f5f7;
+  --muted: #b4b5bd;
+  --line: #35363b;
+  --red: #ff7d91;
+  --today: #ff647c;
+  --on-today: #1c1012;
+  --gold: #f5c56b;
+  --teal: #5ed6b3;
 }
 .khmer-calendar:fullscreen {
   overflow: auto;
 }
 .calendar-header {
-  border-top: 4px solid #9a3038;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
   padding: 12px 30px 16px;
@@ -1383,7 +1372,6 @@ onBeforeUnmount(() => {
 .header-actions,
 .month-toolbar,
 .month-controls,
-.calendar-options,
 .date-selectors,
 .calendar-legend,
 .section-heading {
@@ -1402,7 +1390,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: min(750, var(--weight-cap));
   text-decoration: none;
 }
 .back-link span {
@@ -1418,7 +1406,7 @@ onBeforeUnmount(() => {
   padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   min-height: 36px;
 }
 .title-row {
@@ -1438,15 +1426,15 @@ onBeforeUnmount(() => {
 }
 .eyebrow {
   color: var(--gold);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.14em;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
   margin-bottom: 2px;
 }
 h1 {
   font-size: 24px;
   line-height: 1.5;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   letter-spacing: -0.025em;
 }
 .header-description {
@@ -1467,7 +1455,7 @@ h1 {
 }
 .today-summary strong {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
 }
 .today-summary small {
   font-size: 10px;
@@ -1505,9 +1493,9 @@ h1 {
 .month-heading .assignment-coverage.is-incomplete { color: var(--gold); }
 .month-toolbar {
   flex-wrap: wrap;
-  padding: 22px 22px 13px;
+  padding: 18px 22px 14px;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
 }
 .month-heading {
   flex: 1;
@@ -1521,7 +1509,7 @@ h1 {
 }
 .month-heading h2 {
   font-size: 22px;
-  font-weight: 750;
+  font-weight: min(750, var(--weight-cap));
   line-height: 1.6;
 }
 .month-heading p {
@@ -1541,36 +1529,30 @@ h1 {
   border: 1px solid var(--line);
   flex-shrink: 0;
 }
-.icon-button:hover,
+.icon-button:hover:not(:disabled),
 .language-button:hover,
 .today-button:hover {
-  background: color-mix(in srgb, var(--muted) 8%, transparent);
+  background: var(--hover);
 }
 .icon-button:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
 .today-button {
-  color: var(--red);
   border: 1px solid var(--line);
-  padding: 4px 15px;
+  padding: 4px 14px;
   height: 36px;
   border-radius: 9px;
-  font-size: 12px;
-  font-weight: 700;
-  margin-right: 3px;
+  font-size: 13px;
+  font-weight: min(650, var(--weight-cap));
+  transition: background 0.15s;
 }
-.calendar-options {
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 22px 17px;
-  flex-wrap: wrap;
-}
+
 .date-selectors {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(95px, 0.7fr);
-  width: min(100%, 330px);
-  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  width: 260px;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
 }
@@ -1582,16 +1564,17 @@ h1 {
   --select-border: var(--line);
 }
 .observance-toggle {
-  font-size: 11px;
   color: var(--muted);
-  display: flex;
+  display: inline-flex;
   gap: 7px;
   align-items: center;
   cursor: pointer;
   min-height: 30px;
 }
 .observance-toggle input {
-  accent-color: #a9323a;
+  accent-color: var(--teal);
+  width: 15px;
+  height: 15px;
 }
 .month-grid {
   width: 100%;
@@ -1600,12 +1583,9 @@ h1 {
 }
 .month-grid th {
   height: 40px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 600;
-  background: color-mix(in srgb, var(--gold) 5%, var(--paper));
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .month-grid th abbr {
   text-decoration: none;
@@ -1614,19 +1594,11 @@ h1 {
   color: var(--red);
 }
 .month-grid td {
-  border: 1px solid var(--line);
+  border: 0;
+  border-top: 1px solid var(--line);
   padding: 0;
   vertical-align: top;
-  height: clamp(88px, calc((100dvh - 380px) / 6), 160px);
-}
-.month-grid td:first-child {
-  border-left: 0;
-}
-.month-grid td:last-child {
-  border-right: 0;
-}
-.month-grid .blank-day {
-  background: color-mix(in srgb, var(--muted) 3%, var(--paper));
+  height: clamp(88px, calc((100dvh - 380px) / var(--calendar-week-rows)), 160px);
 }
 .month-grid .roster-colored-day {
   background: var(--roster-day-light);
@@ -1651,18 +1623,19 @@ h1 {
   position: relative;
   min-width: 0;
   overflow: hidden;
-  border: 2px solid transparent;
-  transition: background 0.15s;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 .day-button:hover {
-  background: color-mix(in srgb, var(--gold) 8%, var(--paper));
+  background: var(--hover);
 }
 .day-button.is-selected {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 5%, var(--paper));
+  border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+  background: var(--hover);
 }
-.day-button.is-roster-mode.is-selected { border-radius: 7px; }
-.day-button.is-roster-mode.is-today .day-number { background: transparent; color: var(--red); padding: 0; }
+
+
 .day-button.is-bulk-selected {
   border-color: var(--teal);
   box-shadow: inset 0 0 0 1px var(--teal);
@@ -1674,67 +1647,68 @@ h1 {
 .day-top {
   display: flex;
   align-items: center;
-  gap: 5px;
-  justify-content: space-between;
+  gap: 4px;
   width: 100%;
+  min-width: 0;
 }
 .day-number {
-  font-size: 23px;
-  font-weight: 650;
-  line-height: 1.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  margin-left: -4px;
+  border-radius: 999px;
+  font-size: 20px;
+  font-weight: min(650, var(--weight-cap));
+  line-height: 1;
 }
 .is-holiday .day-number,
 .is-sunday .day-number {
   color: var(--red);
 }
 .is-today .day-number {
-  background: #a9323a;
-  color: #fff;
-  padding: 0 5px;
-  border-radius: 7px;
+  background: var(--today);
+  color: var(--on-today);
 }
 .holy-icon {
   color: var(--gold);
   flex-shrink: 0;
 }
-.today-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--red);
-}
+
 .lunar-date {
-  font-size: 10px;
+  margin-left: auto;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
-  line-height: 1.8;
+  line-height: 1.7;
 }
 .lunar-month {
   display: none;
 }
 .day-events {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 .cell-event {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
   width: 100%;
-  font-size: 9px;
-  border-radius: 3px;
-  padding: 1px 3px;
-  line-height: 1.7;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  line-height: 1.75;
 }
 .public-holiday {
   color: var(--red);
-  background: color-mix(in srgb, var(--red) 8%, transparent);
+  background: color-mix(in srgb, var(--red) 11%, transparent);
 }
 .observance {
   color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 8%, transparent);
+  background: color-mix(in srgb, var(--teal) 11%, transparent);
 }
 .mobile-markers {
   display: none;
@@ -1754,9 +1728,10 @@ h1 {
 .calendar-legend {
   flex-wrap: wrap;
   padding: 13px 18px;
-  gap: 10px 17px;
-  font-size: 10px;
+  gap: 6px 18px;
+  font-size: 12px;
   color: var(--muted);
+  border-top: 1px solid var(--line);
 }
 .calendar-legend > span {
   display: inline-flex;
@@ -1765,7 +1740,7 @@ h1 {
 }
 .calendar-legend small {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
 }
 .calendar-sidebar {
   display: grid;
@@ -1773,74 +1748,85 @@ h1 {
   min-width: 0;
 }
 .selected-card {
-  background: #722832;
-  color: #fff6e9;
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--line);
   padding: 20px;
   border-radius: 15px;
 }
 .selected-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .selected-eyebrow {
-  color: #ecd2b2;
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-size: 12px;
 }
 .selected-date {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   margin: 11px 0 15px;
+  min-height: 84px;
+  padding-right: 96px;
 }
 .selected-date > strong {
   font-size: 52px;
-  font-weight: 650;
+  font-weight: min(650, var(--weight-cap));
   line-height: 1.2;
 }
 .selected-date > div {
-  font-size: 12px;
+  font-size: 13px;
+  min-width: 0;
 }
 .selected-date > div > span {
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
 }
 .selected-date p {
-  opacity: 0.75;
-  margin-top: 4px;
+  color: var(--muted);
+  margin-top: 2px;
 }
-.phase-icon {
-  margin-left: auto;
-  color: #e8c88d;
+.selected-robot {
+  --calendar-robot: 104px;
+  position: absolute;
+  top: 14px;
+  right: 6px;
 }
 .selected-lunar {
-  border-top: 1px solid #ffffff23;
+  border-top: 1px solid var(--line);
   padding-top: 14px;
-  font-size: 12px;
-  line-height: 2;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.9;
+}
+.selected-lunar-year {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 .holy-badge {
-  color: #f8dc9b;
-  border: 1px solid #d9ac563f;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 12px;
   display: inline-flex;
   gap: 6px;
   align-items: center;
   margin-top: 9px;
-  padding: 3px 9px;
+  padding: 3px 10px;
 }
 .year-details {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 7px;
-  border-top: 1px solid #ffffff23;
-  margin-top: 15px;
-  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
 }
 .year-information {
   margin-top: 10px;
 }
 .year-information summary {
   cursor: pointer;
-  color: #ecd2b2;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .selected-date-actions {
   display: flex;
@@ -1848,26 +1834,27 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 3px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .selected-date-actions > a {
-  color: var(--red);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
 }
-.selected-events :deep(.calendar-share) {
-  margin-top: 8px;
-}
+
 .selected-events a:hover {
   color: var(--red);
 }
 .year-details dt {
-  font-size: 9px;
-  color: #e7c5b9;
+  font-size: 11px;
+  color: var(--muted);
 }
 .year-details dd {
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 3px;
 }
 .day-detail-panel,
@@ -1878,8 +1865,8 @@ h1 {
   border-radius: 13px;
 }
 .calendar-sidebar h3 {
-  font-weight: 700;
-  font-size: 13px;
+  font-weight: min(700, var(--weight-cap));
+  font-size: 14px;
 }
 .selected-events {
   display: grid;
@@ -1890,25 +1877,25 @@ h1 {
   display: block;
   color: var(--muted);
   margin-top: 5px;
-  font-size: 10px;
-  line-height: 1.9;
+  font-size: 12px;
+  line-height: 1.8;
 }
 .event-type {
   display: inline-block;
-  font-size: 9px;
-  padding: 2px 6px;
-  border-radius: 4px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
 }
 .selected-events p {
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: 14px;
+  line-height: 1.8;
   margin-top: 5px;
 }
 .empty-copy {
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.9;
-  margin-top: 11px;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 8px;
 }
 .section-heading {
   justify-content: space-between;
@@ -1916,7 +1903,7 @@ h1 {
 }
 .section-heading > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .month-event-list {
   max-height: 290px;
@@ -1932,10 +1919,12 @@ h1 {
   text-align: left;
   width: 100%;
   gap: 11px;
-  padding: 11px 0;
+  padding: 9px 6px;
+  border-radius: 9px;
+  transition: background 0.15s;
 }
 .month-event-list button:hover {
-  color: var(--red);
+  background: var(--hover);
 }
 .event-day {
   width: 31px;
@@ -1948,14 +1937,15 @@ h1 {
   flex-shrink: 0;
 }
 .month-event-list button > span:nth-child(2) {
-  font-size: 11px;
+  font-size: 13px;
+  line-height: 1.65;
   flex: 1;
 }
 .month-event-list small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 1px;
 }
 .month-event-list svg {
   color: var(--muted);
@@ -1966,7 +1956,7 @@ h1 {
   justify-content: space-between;
   gap: 22px;
   padding: 20px 3px 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .calendar-footer p {
@@ -2018,28 +2008,17 @@ summary:focus-visible {
   .month-heading h2 {
     font-size: 20px;
   }
-  .calendar-options {
-    padding: 0 18px 10px;
-  }
   .month-grid th {
     height: 32px;
   }
   .month-grid td {
-    height: clamp(64px, calc((100dvh - 360px) / 6), 120px);
+    height: clamp(64px, calc((100dvh - 360px) / var(--calendar-week-rows)), 120px);
   }
   .day-button {
-    height: clamp(64px, calc((100dvh - 360px) / 6), 120px);
+    height: clamp(64px, calc((100dvh - 360px) / var(--calendar-week-rows)), 120px);
     min-height: 0;
     padding: 4px 7px;
     overflow: hidden;
-  }
-  .day-number {
-    font-size: 21px;
-    line-height: 1.25;
-  }
-  .day-events {
-    margin-top: 2px;
-    gap: 1px;
   }
   .calendar-legend {
     padding: 8px 14px;
@@ -2057,7 +2036,7 @@ summary:focus-visible {
     padding: 14px;
   }
   .selected-date {
-    margin: 5px 0 9px;
+    margin: 4px 0 8px;
   }
   .selected-date > strong {
     font-size: 38px;
@@ -2077,12 +2056,16 @@ summary:focus-visible {
 @media (min-width: 1500px) {
   .lunar-month {
     display: inline;
+    margin-left: 0.3em;
+  }
+  .lunar-date {
+    font-size: 14px;
   }
   .cell-event {
-    font-size: 11px;
+    font-size: 13px;
   }
   .day-number {
-    font-size: 28px;
+    font-size: 22px;
   }
 }
 @media (max-width: 1100px) {
@@ -2158,11 +2141,11 @@ summary:focus-visible {
     font-size: 21px;
   }
   .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.06em;
   }
   .header-description {
-    font-size: 10px;
+    font-size: 12px;
   }
   .today-summary {
     display: none;
@@ -2177,7 +2160,7 @@ summary:focus-visible {
     font-size: 18px;
   }
   .month-heading p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .month-controls {
     gap: 4px;
@@ -2192,18 +2175,13 @@ summary:focus-visible {
     margin-right: 0;
     height: 44px;
   }
-  .calendar-options {
-    padding: 0 12px 12px;
-    gap: 5px;
-  }
   .date-selectors {
+    order: 3;
+    flex-basis: 100%;
     width: 100%;
   }
-  .observance-toggle {
-    font-size: 10px;
-  }
   .month-grid th {
-    font-size: 9px;
+    font-size: 12px;
     height: 35px;
   }
   .month-grid td {
@@ -2214,7 +2192,13 @@ summary:focus-visible {
     min-height: 76px;
   }
   .day-number {
-    font-size: 20px;
+    margin: 0;
+    font-size: 18px;
+  }
+  .day-top {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
   }
   .weekday-full {
     display: none;
@@ -2223,9 +2207,16 @@ summary:focus-visible {
     display: inline;
   }
   .lunar-date {
-    font-size: 9px;
+    width: 100%;
+    margin: 0;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+    text-align: center;
   }
-  .holy-icon {
+  .day-button .holy-icon {
+    position: absolute;
+    top: 3px;
+    right: 2px;
     width: 11px;
     height: 11px;
   }
@@ -2235,7 +2226,8 @@ summary:focus-visible {
   .mobile-markers {
     display: flex;
     gap: 4px;
-    margin-top: 6px;
+    justify-content: center;
+    margin-top: 2px;
   }
   .mobile-markers i {
     width: 4px;
@@ -2243,11 +2235,7 @@ summary:focus-visible {
   }
   .calendar-legend {
     padding: 11px 12px;
-    gap: 7px 12px;
-    font-size: 9px;
-  }
-  .calendar-legend small {
-    font-size: 9px;
+    gap: 4px 14px;
   }
   .calendar-sidebar {
     grid-template-columns: minmax(0, 1fr);
@@ -2280,13 +2268,12 @@ summary:focus-visible {
   }
 }
 @media (min-width: 851px) and (max-height: 800px) {
-  /* Short windows retain readable dates; occasion names remain available in the sidebar. */
-  .day-button {
-    padding: 4px 7px;
+  /* Short windows keep the first occasion; the sidebar lists them all. */
+  .cell-event + .cell-event {
+    display: none;
   }
-  .day-number {
-    font-size: 20px;
-  }
+}
+@media (min-width: 851px) and (max-height: 680px) {
   .day-events {
     display: none;
   }
@@ -2315,7 +2302,7 @@ summary:focus-visible {
   border-radius: 8px;
   border: none;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   color: var(--muted);
   background: transparent;
   cursor: pointer;
@@ -2344,7 +2331,7 @@ summary:focus-visible {
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -2387,31 +2374,30 @@ summary:focus-visible {
 .roster-add-hint {
   display: inline-block;
   font-size: 14px;
-  font-weight: bold;
+  font-weight: min(700, var(--weight-cap));
   color: var(--teal);
 }
 .roster-selected-section {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 246, 233, 0.25);
+  border-top: 1px solid var(--line);
 }
 .edit-roster-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  font-weight: 700;
-  color: #fff6e9;
-  background: rgba(255, 246, 233, 0.18);
-  border: 1px solid rgba(255, 246, 233, 0.35);
+  font-weight: min(700, var(--weight-cap));
+  color: var(--ink);
+  background: var(--hover);
+  border: 1px solid var(--line);
   padding: 3px 9px;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s;
 }
 .edit-roster-btn:hover {
-  background: rgba(255, 246, 233, 0.3);
-  color: #ffffff;
+  border-color: var(--muted);
 }
 .roster-selected-details {
   display: flex;
@@ -2428,26 +2414,24 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #ecd2b2;
+  color: var(--muted);
   font-weight: 600;
 }
 .roster-detail-row .shift-hours {
-  color: #fff6e9;
-  font-size: 11px;
-  opacity: 0.95;
+  font-size: 12px;
 }
 .status-pill {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: min(800, var(--weight-cap));
   padding: 3px 10px;
   border-radius: 9999px;
   letter-spacing: 0.05em;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 .status-pill.status-draft {
-  background: #f1f5f9;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  background: #f0f0f0;
+  color: #171717;
+  border: 1px solid #d4d4d4;
 }
 .status-pill.status-confirmed {
   background: #dcfce7;
@@ -2466,10 +2450,8 @@ summary:focus-visible {
 }
 .roster-detail-note {
   font-size: 11px;
-  color: #fff6e9;
-  font-style: italic;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 246, 233, 0.2);
+  background: var(--hover);
+  border: 1px solid var(--line);
   padding: 6px 9px;
   border-radius: 6px;
   margin-top: 4px;
@@ -2477,18 +2459,18 @@ summary:focus-visible {
 .roster-no-entry {
   text-align: center;
   padding: 10px 0;
-  color: #ecd2b2;
+  color: var(--muted);
   font-size: 11px;
 }
 .set-shift-quick-btn {
   margin-top: 6px;
   padding: 4px 12px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 246, 233, 0.35);
-  background: rgba(255, 246, 233, 0.18);
+  border: 1px solid var(--line);
+  background: var(--hover);
   font-size: 11px;
-  font-weight: 700;
-  color: #fff6e9;
+  font-weight: min(700, var(--weight-cap));
+  color: var(--ink);
   cursor: pointer;
 }
 .roster-reset-btn {
@@ -2514,8 +2496,8 @@ summary:focus-visible {
 }
 .roster-cell-holiday-tag {
   display: block;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: min(650, var(--weight-cap));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2548,7 +2530,7 @@ summary:focus-visible {
   background: var(--paper);
   color: var(--ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   cursor: pointer;
   transition: all 0.15s;
 }
@@ -2605,53 +2587,44 @@ summary:focus-visible {
   .brand-row { margin: 0; }
   .title-row { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .calendar-content { flex: 1; min-height: 0; width: 100%; padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; }
-  .calendar-workspace { flex: 1; min-height: 0; align-items: stretch; gap: 12px; grid-template-columns: minmax(0, 1fr) 270px; }
-  .month-panel { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; position: relative; }
-  .month-panel > .month-toolbar { grid-row: 1; grid-column: 1; padding: 10px 12px 6px; }
-  .month-panel > .roster-toolbar-actions { grid-row: 1; grid-column: 2; align-self: center; padding: 6px 12px 6px 0; }
-  .month-panel > .calendar-options { grid-row: 2; grid-column: 1 / -1; padding: 4px 12px 8px; }
-  .month-panel > .roster-summary-container { display: block; grid-row: 3; grid-column: 1 / -1; }
-  .month-panel > .month-grid { grid-row: 4; grid-column: 1 / -1; }
-  .month-panel > .calendar-legend { grid-row: 5; grid-column: 1 / -1; padding: 6px 12px; }
-  .month-heading h2 { font-size: 18px; line-height: 1.5; }
-  .month-heading .assignment-coverage { font-size: 11px; }
-  .month-controls { margin-left: auto; }
+  .calendar-workspace { flex: 1; min-height: 0; align-items: stretch; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; }
+  .month-panel { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; position: relative; }
+  .month-panel > .month-toolbar { grid-row: 1; padding: 12px 16px 10px; }
+  .month-panel > .roster-toolbar-actions { grid-row: 2; padding: 0 16px 8px; }
+  .month-panel > .roster-summary-container { display: block; grid-row: 3; }
+  .month-panel > .month-grid { grid-row: 4; }
+  .month-panel > .calendar-legend { grid-row: 5; padding: 6px 16px; }
+  .month-heading h2 { font-size: 22px; line-height: 1.45; }
+  .month-heading .assignment-coverage { font-size: 12px; }
   .roster-action-btn { min-height: 36px; padding: 4px 8px; }
   .date-selectors { width: 260px; }
   .date-selectors :deep(.modern-select-trigger) { min-height: 36px; padding: 5px 10px; }
   .date-selectors :deep(.modern-select) { min-height: 36px; }
-  .month-grid { display: grid; grid-template-rows: 30px minmax(0, 1fr); min-height: 0; height: 100%; }
-  .month-grid thead tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 30px; }
-  .month-grid th { display: flex; align-items: center; justify-content: center; height: 30px; }
+  .month-grid { display: grid; grid-template-rows: 34px minmax(0, 1fr); min-height: 0; height: 100%; }
+  .month-grid thead tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 34px; }
+  .month-grid th { display: flex; align-items: center; justify-content: center; height: 34px; }
   .month-grid tbody { display: grid; grid-template-rows: repeat(var(--calendar-week-rows), minmax(0, 1fr)); min-height: 0; }
   .month-grid tbody tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 0; }
-  .month-grid td { min-width: 0; min-height: 0; height: auto; position: relative; border-width: 0 1px 1px 0; }
-  .day-button { position: absolute; inset: 0; min-height: 0; height: 100%; padding: 4px 6px; }
-  .day-number { font-size: 18px; line-height: 1.35; }
+  .month-grid td { min-width: 0; min-height: 0; height: auto; position: relative; }
+  .day-button { position: absolute; inset: 3px; width: auto; min-height: 0; height: auto; padding: 4px 8px; }
   .roster-cell-badge { gap: 2px; margin-top: 2px; }
   .roster-cell-holiday { margin: 1px 0; }
-  .roster-cell-holiday-tag { font-size: 8px; }
-  .calendar-sidebar { overflow-y: auto; min-height: 0; align-content: start; gap: 10px; padding-right: 2px; }
-  .is-roster .selected-lunar, .is-roster .year-information, .is-roster .phase-icon { display: none; }
-  .selected-card { padding: 14px; }
-  .selected-date { margin: 6px 0; }
-  .selected-date > strong { font-size: 38px; }
+  .calendar-sidebar { max-height: none; overflow-y: auto; min-height: 0; align-content: start; gap: 10px; padding-right: 2px; }
+  .is-roster .selected-lunar, .is-roster .year-information, .is-roster .selected-robot { display: none; }
+  .selected-card { padding: 14px 16px; }
+  .selected-date > strong { font-size: 44px; }
+  .is-roster .selected-date { min-height: 0; padding-right: 0; }
   .roster-selected-section { margin-top: 8px; padding-top: 8px; }
-  .day-detail-panel, .month-event-panel { padding: 12px; }
+  .day-detail-panel, .month-event-panel { padding: 14px 16px; }
+  .month-event-list { max-height: none; }
   .calendar-resources { flex: none; margin: 0; }
-  .calendar-resource > summary { font-size: 10px; padding: 2px 0; }
+  .calendar-resource > summary { font-size: 12px; padding: 2px 0; }
   .calendar-resource-panel { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: 34px; max-width: 1100px; max-height: calc(100dvh - 100px); overflow: auto; margin: auto; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 40px #0003; }
   .calendar-resource-panel .calendar-footer { padding: 0; }
 }
 @media (min-width: 851px) and (max-width: 1150px) {
-  .calendar-workspace { grid-template-columns: minmax(0, 1fr) 240px; }
-  .month-panel > .roster-toolbar-actions { grid-row: 2; grid-column: 1 / -1; padding: 2px 12px; }
-  .month-panel > .calendar-options { grid-row: 3; }
-  .month-panel > .roster-summary-container { grid-row: 4; }
-  .month-panel > .month-grid { grid-row: 5; }
-  .month-panel > .calendar-legend { grid-row: 6; }
-  .month-panel { grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
-  .month-panel > .month-toolbar { grid-column: 1 / -1; }
+  .calendar-workspace { grid-template-columns: minmax(0, 1fr) 264px; }
+  .date-selectors { width: 230px; }
 }
 
 .calendar-account, .calendar-login { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; }
@@ -2659,7 +2632,7 @@ summary:focus-visible {
 .roster-storage-status { font-weight: 400; color: var(--muted); }
 .roster-storage-status a { text-decoration: underline; text-underline-offset: 2px; }
 .calendar-account img, .account-initial { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-.account-initial { display: grid; place-items: center; background: color-mix(in srgb, var(--teal) 15%, var(--paper)); color: var(--teal); font-weight: 700; }
+.account-initial { display: grid; place-items: center; background: color-mix(in srgb, var(--teal) 15%, var(--paper)); color: var(--teal); font-weight: min(700, var(--weight-cap)); }
 .account-name { max-width: 85px; overflow: hidden; text-overflow: ellipsis; }
 .calendar-login { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
 .header-actions { gap: 5px; }
@@ -2670,5 +2643,16 @@ summary:focus-visible {
   .header-actions .icon-button { width: 34px; height: 40px; }
   .language-button { min-height: 40px; width: 34px; padding: 3px; }
   .calendar-login { font-size: 11px; padding: 4px 6px; gap: 4px; }
+}
+
+/* The month slides in from the side it lies on, and the chosen day settles into the sidebar. */
+.month-enter-next { --from: 22px; }
+.month-enter-previous { --from: -22px; }
+.month-enter-next, .month-enter-previous { animation: month-enter 280ms var(--ease-out); }
+.selected-day { animation: day-enter 240ms var(--ease-out); }
+@keyframes month-enter { from { opacity: 0; transform: translateX(var(--from)); } }
+@keyframes day-enter { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .month-enter-next, .month-enter-previous, .selected-day { animation: none; }
 }
 </style>

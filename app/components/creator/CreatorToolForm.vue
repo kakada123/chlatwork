@@ -300,7 +300,7 @@ function chooseImage(event: Event) {
       />
       <button
         type="submit"
-        class="mobile-pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#082552] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0d356f] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200 dark:focus-visible:ring-offset-black sm:w-auto"
+        class="mobile-pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0d356f] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200 dark:focus-visible:ring-offset-black sm:w-auto"
         :disabled="!canGenerate"
       >
         <LoaderCircle

@@ -1,8 +1,11 @@
 import { ENABLED_TOOLS } from "~/lib/tool-registry";
 import { useFeatureAvailability } from "~/composables/useFeatureAvailability";
 
+/** Saved tools live in the account when signed in, and on this device otherwise. */
 export function useToolFavorites() {
   const { websiteEnabled } = useFeatureAvailability();
+  const { user, isReady: authReady } = useAuth();
+  const guest = useGuestTools();
   const {
     favoriteToolKeys,
     favoritesReady,
@@ -12,7 +15,7 @@ export function useToolFavorites() {
   } = useAccountFavorites();
   const validToolKeys = new Set(ENABLED_TOOLS.map((tool) => tool.key));
   const validFavoriteToolKeys = computed(() =>
-    favoriteToolKeys.value.filter((key) => validToolKeys.has(key) && websiteEnabled(key)),
+    (user.value ? favoriteToolKeys.value : guest.savedKeys.value).filter((key) => validToolKeys.has(key) && websiteEnabled(key)),
   );
 
   function isFavorite(toolKey: string) {
@@ -21,6 +24,12 @@ export function useToolFavorites() {
 
   async function toggleFavorite(toolKey: string) {
     if (!validToolKeys.has(toolKey) || !websiteEnabled(toolKey)) return false;
+    // Until the session is known, saving on the device could hide the tool from the account.
+    if (!authReady.value) return false;
+    if (!user.value) {
+      guest.toggleSaved(toolKey);
+      return true;
+    }
     return await setFavorite("TOOL", toolKey, !isFavorite(toolKey));
   }
 

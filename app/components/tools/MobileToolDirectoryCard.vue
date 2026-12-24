@@ -1,9 +1,8 @@
 <script setup lang="ts">
 const { linkTo } = useProductDomain();
-import ToolIcon from "~/components/icons/ToolIcon.vue";
+import RevealToolIcon from "~/components/animated-icons/RevealToolIcon.vue";
 import ToolFavoriteButton from "~/components/tools/ToolFavoriteButton.vue";
 import type { LandingTool } from "~/data/tools";
-import { getToolIconTone } from "~/lib/tool-icon-tones";
 
 defineProps<{
   tool: LandingTool;
@@ -16,10 +15,8 @@ defineProps<{
       :to="linkTo(tool.route)"
       class="mobile-pressable flex min-h-[132px] h-full flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[0.05] dark:hover:border-cyan-300/30 dark:hover:bg-white/[0.08]"
     >
-      <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="getToolIconTone(tool.key)" aria-hidden="true">
-        <ToolIcon :name="tool.key" class="size-6" />
-      </span>
-      <strong class="mt-3 line-clamp-2 text-center text-sm leading-5 text-slate-950 dark:text-white">
+      <RevealToolIcon :name="tool.key" />
+      <strong class="tool-name mt-3 line-clamp-2 text-center text-sm leading-5 text-slate-950 dark:text-white">
         {{ tool.name }}
       </strong>
     </NuxtLink>

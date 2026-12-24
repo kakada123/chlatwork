@@ -1,3 +1,6 @@
+/** Ads are switched off for every visitor, whatever the admin setting says. Set to true to bring them back. */
+export const ADS_ENABLED: boolean = false;
+
 export function canShowAdsForUser(
   isAuthReady: boolean,
   user: { name: string | null } | null,

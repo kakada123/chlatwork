@@ -55,7 +55,7 @@
       class="payback-card mt-6 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 dark:text-white sm:p-6"
       :aria-label="t(&quot;tools.paybackCalculator.howWeValidateFinanceExamples&quot;)"
     >
-      <summary class="cursor-pointer text-sm font-bold">
+      <summary class="cursor-pointer text-sm font-semibold">
         {{ t("tools.paybackCalculator.accuracyAndSafetyNotes") }}
       </summary>
       <p class="mt-3 text-sm leading-6 text-slate-600 dark:text-white/60">
@@ -122,6 +122,7 @@ import {
   parsePaybackSharePayload,
 } from "~/lib/payback-calculator";
 import { useLanguage } from "~/composables/useLanguage";
+import { withSocialLanguage } from "~/lib/social-preview";
 
 const { t } = useAppI18n();
 
@@ -726,7 +727,9 @@ async function copyTextToClipboard(value: string) {
   return copyTextWithSelection(value);
 }
 
-async function shareUrlOnDevice(url: string): Promise<PaybackShareState> {
+async function shareUrlOnDevice(address: string): Promise<PaybackShareState> {
+  // The person who receives it sees the preview in the sender's language.
+  const url = withSocialLanguage(address, isKhmer.value ? "km" : "en");
   if (shouldUseNativeShare()) {
     try {
       await navigator.share({

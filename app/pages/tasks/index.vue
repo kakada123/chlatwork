@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <main
-    class="tasks-workspace mx-auto max-w-[1400px] px-3 pb-24 pt-4 sm:px-6 lg:pb-8"
+    class="tasks-workspace site-container pb-24 pt-4 sm:pt-8 lg:pb-16"
   >
     <div class="grid items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)]">
       <nav
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
           :class="{ 'hidden xl:flex': selected || detailLoading }"
         >
           <div>
-            <h1 class="text-xl font-bold">{{ t(`tasks.${view}`) }}</h1>
+            <h1 class="text-xl font-semibold">{{ t(`tasks.${view}`) }}</h1>
             <p class="mt-1 hidden text-xs text-slate-500 sm:block">
               {{ t("tasks.tagline") }}
             </p>

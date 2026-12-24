@@ -43,7 +43,7 @@ onBeforeUnmount(() => {
         >
           <div class="mb-5 flex items-start justify-between gap-4">
             <div class="min-w-0">
-              <h2 :id="titleId" class="text-2xl font-black">{{ title }}</h2>
+              <h2 :id="titleId" class="text-2xl font-semibold">{{ title }}</h2>
               <p v-if="description" class="mt-1 text-sm leading-6 text-slate-500 dark:text-white/55">
                 {{ description }}
               </p>

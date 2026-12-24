@@ -145,6 +145,29 @@ async function save() {
           placeholder="Optional channel name"
       /></label>
     </div>
+    <label v-if="form.format !== 'Text'"
+      ><input v-model="form.realPhoto" type="checkbox" />Only post with a real
+      picture<small class="hint"
+        >Posts without one wait in Approval Queue until you choose a photo.
+        Google Trends and Hacker News have no photos, so they use a headline
+        card.</small
+      ></label
+    >
+    <label v-if="!form.template"
+      ><input v-model="form.hideSource" type="checkbox" />Leave out the source
+      line<small class="hint"
+        >No publisher name or link. Check that each publisher allows this.
+        Wikipedia's license requires a credit.</small
+      ></label
+    >
+    <label
+      v-if="form.format !== 'Compact' && !form.template && !form.hideSource"
+      ><input v-model="form.hideLink" type="checkbox" />Leave out the article
+      link<small class="hint"
+        >The source name always stays. Wikipedia posts also name their
+        license.</small
+      ></label
+    >
     <p v-if="form.format === 'Compact' && !form.template">
       One photo with a plain caption underneath. News items get no automatic
       headline, links or hashtags. Add any required attribution before

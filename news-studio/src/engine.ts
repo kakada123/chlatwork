@@ -6,6 +6,7 @@ import {
   categories,
   credentialKinds,
   draft,
+  requiresPhoto,
   type AiOptions,
   type Analytics,
   type Article,
@@ -79,8 +80,13 @@ export function caption(s: Story, c: Channel) {
   const d = s.draft!;
   // Fiction must never read like reporting, whatever the channel template says.
   const label = d.fictional ? "📖 រឿងប្រឌិត" : "";
-  const credit = (d.fictional ? "បំផុសគំនិតពី៖ " : "ប្រភព៖ ") + s.publisher;
+  const credit = c.hideSource
+    ? ""
+    : (d.fictional ? "បំផុសគំនិតពី៖ " : "ប្រភព៖ ") + s.publisher;
   const legacy = !d.format || d.format === "NEWS_SUMMARY";
+  // Telegram ends a hashtag at Khmer vowel signs, so only its start would link.
+  const tags = d.tags.filter((t) => !/\p{Script=Khmer}/u.test(t)).join(" ");
+  const limit = c.format === "Text" ? 4096 : 1024;
   let text: string;
   if (c.template?.trim()) {
     const values: Record<string, string> = {
@@ -90,7 +96,7 @@ export function caption(s: Story, c: Channel) {
       cta: d.cta || "",
       source: s.publisher,
       url: s.url,
-      hashtags: d.tags.join(" "),
+      hashtags: tags,
       brand: c.brand,
     };
     text = [label, c.template.replace(/\{(\w+)\}/g, (_m, key) => values[key])]
@@ -107,19 +113,37 @@ export function caption(s: Story, c: Channel) {
     ]
       .filter(Boolean)
       .join("\n\n");
-  else
-    text = [
-      label,
-      (legacy ? "📰 " : "") + (d.hook || d.headline),
-      d.hook ? d.headline : "",
-      ...d.paragraphs,
-      d.cta,
-      credit + "\nអានបន្ថែម៖ " + s.url,
-      d.tags.join(" "),
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-  if (text.length > (c.format === "Text" ? 4096 : 1024))
+  else {
+    const extras = {
+      headline: d.hook ? d.headline : "",
+      cta: d.cta,
+      tags,
+    };
+    const build = () =>
+      [
+        label,
+        (legacy ? "📰 " : "") + (d.hook || d.headline),
+        extras.headline,
+        ...d.paragraphs,
+        extras.cta,
+        // Without its link, Wikipedia text still has to name the license.
+        credit &&
+          (c.hideLink
+            ? credit + (s.kind === "wikipedia" ? " (CC BY-SA)" : "")
+            : credit + "\nអានបន្ថែម៖ " + s.url),
+        extras.tags,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    text = build();
+    // Drop only decoration. A cut paragraph could remove a fact or a caveat.
+    for (const key of ["cta", "tags", "headline"] as const) {
+      if (text.length <= limit) break;
+      extras[key] = "";
+      text = build();
+    }
+  }
+  if (text.length > limit)
     throw new Notice(
       "Post exceeds Telegram limit. Shorten the draft or choose Text.",
     );
@@ -160,6 +184,9 @@ export function verification(s: Article, d?: Draft | null): Verification {
   if (s.others?.length) return "Corroborated";
   return attributed(s) ? "Attributed" : "Unverified";
 }
+/** Khmer drafts write 2026 as ២០២៦, so compare numbers in one script. */
+const westernDigits = (s: string) =>
+  s.replace(/[\u17e0-\u17e9]/g, (c) => String(c.charCodeAt(0) - 0x17e0));
 export function risks(s: Article, d: Draft, holdViral = true) {
   const flags = new Set(d.risks);
   if (!d.fictional && !attributed(s))
@@ -173,8 +200,8 @@ export function risks(s: Article, d: Draft, holdViral = true) {
     flags.add("Sensitive or disputed topic");
   if (
     !d.fictional &&
-    (output.match(/\p{N}+/gu) || []).some(
-      (n) => !(s.title + s.content).includes(n),
+    (westernDigits(output).match(/\p{N}+/gu) || []).some(
+      (n) => !westernDigits(s.title + s.content).includes(n),
     )
   )
     flags.add("Verify numbers");
@@ -349,6 +376,18 @@ export class Desk {
       ).map((x) => x.id),
       ...jobs.map((j) => j.story),
     ]);
+    const photos = new Set(
+      this.rows("SELECT job FROM post_edits WHERE photo IS NOT NULL").map(
+        (r) => r.job,
+      ),
+    );
+    const list = [...ids].map((id) => this.story(id));
+    const byId = new Map(list.map((s) => [s.id, s]));
+    const byChat = new Map(this.channels.map((c) => [c.chat, c]));
+    for (const j of jobs)
+      j.noPhoto =
+        !photos.has(j.id) &&
+        this.lacksPhoto(byId.get(j.story)!, byChat.get(j.chat));
     const analytics = this.analytics();
     return {
       busy: this.busy,
@@ -358,7 +397,7 @@ export class Desk {
       credits: this.creditsUsed,
       channels: this.channels,
       sources: this.sources,
-      stories: [...ids].map((id) => this.story(id)),
+      stories: list,
       jobs,
       bot: this.ports.has("bot"),
       ai: this.ports.has("ai"),
@@ -487,6 +526,9 @@ export class Desk {
         x?.brand,
         x?.template || "",
         x?.sender || "custom",
+        !!x?.realPhoto,
+        !!x?.hideLink,
+        !!x?.hideSource,
       ]);
     if (look(before) !== look(c))
       this.run(
@@ -516,7 +558,9 @@ export class Desk {
             ? "Review"
             : this.wantsOwnDraft(c, s.draft!)
               ? "Preparing"
-              : this.decide(s, s.draft!, resolvePolicy(c, a));
+              : this.lacksPhoto(s, c)
+                ? "Review"
+                : this.decide(s, s.draft!, resolvePolicy(c, a));
       this.run(
         "INSERT OR IGNORE INTO jobs(story,chat,status,due,error) VALUES(?,?,?,?,?)",
         s.id,
@@ -526,6 +570,14 @@ export class Desk {
         status === "Blocked" ? "Source permits discovery only" : "",
       );
     }
+  }
+  /** Known before any download. A photo that fails to load is caught on sending. */
+  private lacksPhoto(s: Story, c?: Channel) {
+    return (
+      !!c &&
+      requiresPhoto(c, s) &&
+      !(s.permission === "Images and summary" && s.images.length)
+    );
   }
   private wantsOwnDraft(c: Channel, d: Draft) {
     return (
@@ -592,6 +644,8 @@ export class Desk {
       const b: Article = JSON.parse(r.data);
       // A search trend must not suppress the first real article about it.
       if (signal.has(b.feed) !== signal.has(a.feed)) return false;
+      // Nor may it count as a second publisher confirming that article.
+      if ((a.kind === "trends") !== (b.kind === "trends")) return false;
       return (
         r.fingerprint === print ||
         similar(a.title, b.title) ||
@@ -839,9 +893,10 @@ export class Desk {
       // Channel routing was already decided from the shared draft.
       d.category = s.draft!.category;
       d.duplicate = 0;
-      const status = fresh
-        ? this.decide(article, d, resolvePolicy(c, this.automation))
-        : "Review";
+      const status =
+        fresh && !this.lacksPhoto(s, c)
+          ? this.decide(article, d, resolvePolicy(c, this.automation))
+          : "Review";
       this.run("UPDATE post_edits SET caption=NULL WHERE job=?", id);
       this.run(
         "UPDATE jobs SET draft=?,status=?,error='',due=?,version=version+1 WHERE id=? AND status='Generating'",
@@ -922,8 +977,16 @@ export class Desk {
     if (!job || !["Review", "Failed", ...pendingDelivery].includes(job.status))
       throw new Notice("This post is locked");
     const channel = this.channels.find((c) => c.chat === job.chat);
-    if (channel?.format !== "Compact")
-      throw new Notice("Select Photo + short caption for this channel first.");
+    if (
+      !channel ||
+      channel.format === "Text" ||
+      ("caption" in change && channel.format !== "Compact")
+    )
+      throw new Notice(
+        "caption" in change
+          ? "Select Photo + short caption for this channel first."
+          : "This channel publishes text only.",
+      );
     // Stop scheduled delivery before replacing any part of the approved post.
     this.run(
       "UPDATE jobs SET status='Review',error='',version=version+1 WHERE id=?",
@@ -954,12 +1017,13 @@ export class Desk {
     const source = this.sources.find((r) => r.url === s.feed);
     if (!source?.enabled) throw new Notice("Source paused");
     const edits =
-      c.format === "Compact"
-        ? this.one("SELECT * FROM post_edits WHERE job=?", id)
-        : null;
-    const text = edits?.caption || caption(s, c);
-    if (job.status === "Published") return { text, media: [], c };
-    if (edits?.photo) return { text, media: [edits.photo], c };
+      c.format === "Text"
+        ? null
+        : this.one("SELECT * FROM post_edits WHERE job=?", id);
+    const text = (c.format === "Compact" && edits?.caption) || caption(s, c);
+    const missing = false;
+    if (job.status === "Published") return { text, media: [], c, missing };
+    if (edits?.photo) return { text, media: [edits.photo], c, missing };
     // Freeze reviewed image bytes so a changing remote URL cannot swap an approved photograph.
     const signature = JSON.stringify([
       s.draft!.headline,
@@ -967,6 +1031,7 @@ export class Desk {
       c.format,
       source.rights,
       s.images,
+      ...(requiresPhoto(c, s) ? ["photo"] : []),
     ]);
     const cached = this.one(
       "SELECT files FROM previews WHERE job=? AND signature=?",
@@ -976,6 +1041,9 @@ export class Desk {
     const media: string[] = cached
       ? JSON.parse(cached.files)
       : await this.ports.media(s, c, source.rights);
+    // Not cached, because a photo that failed to download may work next time.
+    if (!media.length && requiresPhoto(c, s))
+      return { text, media, c, missing: true };
     if (!cached)
       this.run(
         "INSERT OR REPLACE INTO previews VALUES(?,?,?)",
@@ -983,7 +1051,7 @@ export class Desk {
         signature,
         JSON.stringify(media),
       );
-    return { text, media, c };
+    return { text, media, c, missing };
   }
   review(id: number, action: string, at?: number) {
     const j = this.job(id);
@@ -1027,6 +1095,18 @@ export class Desk {
       this.block(id);
       throw new Notice("This source is limited to discovery and scoring");
     }
+    if (
+      action !== "cancel" &&
+      this.lacksPhoto(
+        s,
+        this.channels.find((c) => c.chat === j.chat),
+      ) &&
+      !this.one(
+        "SELECT job FROM post_edits WHERE job=? AND photo IS NOT NULL",
+        id,
+      )
+    )
+      throw new Notice("This post has no picture. Choose a photo first.");
     if (j.status === "Preparing" && action !== "cancel")
       throw new Notice("This channel's version is still being generated");
     switch (action) {
@@ -1194,6 +1274,14 @@ export class Desk {
       this.run(
         "UPDATE jobs SET status='Failed',error=? WHERE id=? AND version=?",
         e instanceof Notice ? e.message : "Media preparation failed",
+        id,
+        j.version,
+      );
+      return;
+    }
+    if (post.missing) {
+      this.run(
+        "UPDATE jobs SET status='Review',version=version+1,error='No picture • choose a photo' WHERE id=? AND version=?",
         id,
         j.version,
       );

@@ -307,7 +307,7 @@ input {
 }
 .status-date small {
   grid-column: 1 / -1;
-  font-size: 10px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

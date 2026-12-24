@@ -32,7 +32,7 @@ defineEmits<{ toggle: [symbolId: KlaKlokSymbolId] }>();
   >
     <span
       v-if="selected"
-      class="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-amber-300 text-xs font-black text-[#401515]"
+      class="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-amber-300 text-xs font-semibold text-[#401515]"
       aria-hidden="true"
     >✓</span>
     <span class="block text-4xl transition group-hover:scale-105" aria-hidden="true">{{ symbol.glyph }}</span>

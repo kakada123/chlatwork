@@ -1,14 +1,14 @@
 <template>
-  <section class="px-5 py-14 sm:px-8 lg:px-12">
+  <section class="px-5 py-6 sm:px-8 lg:px-12">
     <div class="mx-auto max-w-7xl">
       <div
         class="grid gap-8 rounded-[2rem] border border-sky-100/90 bg-white/75 p-6 shadow-[0_18px_70px_rgba(14,165,233,0.12)] backdrop-blur lg:grid-cols-[0.8fr_1.2fr] lg:p-8 dark:border-white/10 dark:bg-white/[0.06] dark:shadow-none"
       >
         <div data-reveal>
-          <p class="text-sm font-bold uppercase text-cyan-700 dark:text-cyan-200/90">
+          <p class="text-sm font-semibold uppercase text-sky-700 dark:text-cyan-200/90">
             {{ t("shared.components_portfolio_portfolio_working_style.working_style") }}
           </p>
-          <h2 class="mt-3 text-3xl font-black text-slate-950 sm:text-4xl dark:text-white">
+          <h2 class="mt-3 text-3xl font-semibold text-slate-950 sm:text-4xl dark:text-white">
             {{ t("shared.components_portfolio_portfolio_working_style.clean_secure_performant_and_maintainable") }}
           </h2>
           <p class="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
@@ -27,9 +27,9 @@
             <PortfolioIcon
               :paths="item.icon.paths"
               :view-box="item.icon.viewBox"
-              class="h-7 w-7 text-cyan-700 dark:text-cyan-200"
+              class="h-7 w-7 text-sky-700 dark:text-cyan-200"
             />
-            <h3 class="mt-4 text-lg font-black text-slate-950 dark:text-white">{{ item.title }}</h3>
+            <h3 class="mt-4 text-lg font-semibold text-slate-950 dark:text-white">{{ item.title }}</h3>
             <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
               {{ item.description }}
             </p>

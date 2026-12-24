@@ -280,7 +280,7 @@ input {
   min-width: 0;
 }
 .controls .grant {
-  background: #0369a1;
+  background: var(--app-color-brand);
   color: white;
   font-weight: 600;
 }

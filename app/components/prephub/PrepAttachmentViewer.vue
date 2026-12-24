@@ -275,12 +275,12 @@ onBeforeUnmount(() => {
                   "
                 /><span
                   v-if="file.mimeType === 'application/pdf'"
-                  class="absolute bottom-0.5 right-0.5 rounded bg-white px-1 text-[9px] font-semibold text-slate-600 dark:bg-neutral-800 dark:text-white/70"
+                  class="absolute bottom-0.5 right-0.5 rounded bg-white px-1 text-[12px] font-semibold text-slate-600 dark:bg-neutral-800 dark:text-white/70"
                   >PDF</span
                 ></span
               >
               <span
-                class="block w-full truncate text-[10px]"
+                class="block w-full truncate text-[12px]"
                 :title="file.title"
                 >{{ file.title }}</span
               >

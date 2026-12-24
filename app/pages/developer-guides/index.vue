@@ -19,11 +19,11 @@ useHead({ link: [{ rel: "canonical", href: canonical }] });
 <template>
   <main class="mx-auto w-full max-w-[1200px] space-y-6 text-slate-950 dark:text-white">
     <header class="border-b border-slate-200 pb-4 dark:border-slate-800">
-      <h1 class="text-3xl font-black sm:text-4xl">
+      <h1 class="text-3xl font-semibold sm:text-4xl">
         {{ t("shared.pages_developer_guides_index.developer_guides") }}
       </h1>
       <div class="mt-3 flex flex-wrap items-center gap-3">
-        <NuxtLink to="/developer-commands" class="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white dark:bg-cyan-300 dark:text-slate-950">
+        <NuxtLink to="/developer-commands" class="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white dark:bg-cyan-300 dark:text-slate-950">
           {{ t("shared.pages_developer_guides_index.open_command_hub") }}
         </NuxtLink>
         <span class="text-xs text-slate-500 dark:text-slate-400">

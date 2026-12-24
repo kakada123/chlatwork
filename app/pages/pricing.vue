@@ -36,13 +36,13 @@ useHead({
 <template>
   <main class="mx-auto w-full max-w-[1180px] space-y-8">
     <header
-      class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 shadow-sm shadow-sky-100/80 dark:!border-slate-800 dark:!bg-slate-900 dark:shadow-black/20 sm:p-8"
+      class="border-b border-[var(--app-color-border)] pb-8"
     >
-      <p class="text-xs font-bold uppercase text-sky-700 dark:text-cyan-300">
+      <p class="text-xs font-semibold uppercase text-sky-700 dark:text-cyan-300">
         {{ t("shared.layouts_default.pricing") }}
       </p>
       <h1
-        class="mt-3 max-w-4xl text-3xl font-black leading-tight text-slate-950 dark:text-white sm:text-4xl"
+        class="mt-3 max-w-4xl text-3xl font-semibold leading-tight text-slate-950 dark:text-white sm:text-4xl"
       >
         {{ t("shared.pages_pricing.small_business_tools_with_clear_starter_pricing") }}
       </h1>
@@ -57,7 +57,7 @@ useHead({
           :href="TELEGRAM_CONTACT.href"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex h-12 items-center justify-center rounded-xl bg-slate-950 px-6 text-sm font-bold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!bg-white dark:text-slate-950 dark:hover:!bg-cyan-100"
+          class="inline-flex h-12 items-center justify-center rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300"
         >
           {{ t("shared.components_business_business_cta.message_on_telegram") }}
         </a>
@@ -72,11 +72,11 @@ useHead({
       >
         <div class="space-y-3">
           <p
-            class="text-xs font-bold uppercase text-sky-700 dark:text-cyan-300"
+            class="text-xs font-semibold uppercase text-sky-700 dark:text-cyan-300"
           >
             {{ service.name }}
           </p>
-          <h2 class="text-3xl font-black text-slate-950 dark:text-white">
+          <h2 class="text-3xl font-semibold text-slate-950 dark:text-white">
             {{ service.startingPrice }}
           </h2>
           <p class="text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -106,13 +106,13 @@ useHead({
             :href="TELEGRAM_CONTACT.href"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex h-11 w-full items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!bg-white dark:text-slate-950 dark:hover:!bg-cyan-100"
+            class="inline-flex h-11 w-full items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300"
           >
             {{ t("shared.components_business_business_cta.message_on_telegram") }}
           </a>
           <NuxtLink
             :to="service.route"
-            class="inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-5 text-sm font-bold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
+            class="inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-[#ffffff] px-5 text-sm font-semibold text-slate-950 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:!border-slate-800 dark:!bg-slate-900/70 dark:text-white dark:hover:!bg-slate-800"
           >
             {{ t("shared.pages_pricing.view_details") }}
           </NuxtLink>
@@ -123,14 +123,14 @@ useHead({
     <section
       class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 shadow-sm dark:!border-slate-800 dark:!bg-slate-900"
     >
-      <h2 class="text-xl font-black text-slate-950 dark:text-white">
+      <h2 class="text-xl font-semibold text-slate-950 dark:text-white">
         {{ t("shared.pages_pricing.how_pricing_is_confirmed") }}
       </h2>
       <div class="mt-4 grid gap-3 md:grid-cols-3">
         <div
           class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:!border-slate-800 dark:bg-slate-900/70"
         >
-          <h3 class="text-sm font-black text-slate-950 dark:text-white">
+          <h3 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_pricing.1_send_the_workflow") }}
           </h3>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -140,7 +140,7 @@ useHead({
         <div
           class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:!border-slate-800 dark:bg-slate-900/70"
         >
-          <h3 class="text-sm font-black text-slate-950 dark:text-white">
+          <h3 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_pricing.2_confirm_the_scope") }}
           </h3>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -150,7 +150,7 @@ useHead({
         <div
           class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:!border-slate-800 dark:bg-slate-900/70"
         >
-          <h3 class="text-sm font-black text-slate-950 dark:text-white">
+          <h3 class="text-sm font-semibold text-slate-950 dark:text-white">
             {{ t("shared.pages_pricing.3_build_and_hand_off") }}
           </h3>
           <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">

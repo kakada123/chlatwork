@@ -142,6 +142,6 @@ test("lucky draw page exposes draw controls and explains its privacy boundary", 
   assert.match(page, /dark:bg-cyan-300 dark:text-slate-950/);
   assert.match(page, /id="lucky-draw-sidebar"/);
   assert.doesNotMatch(page, /fuchsia|purple|violet/);
-  assert.match(tools, /"lucky-draw": "from-sky-400 to-cyan-300"/);
-  assert.match(iconTones, /"lucky-draw": "blue"/);
+  assert.match(tools, /"lucky-draw": "from-blue-400 to-cyan-300"/);
+  assert.match(iconTones, /"lucky-draw": "draw"/);
 });

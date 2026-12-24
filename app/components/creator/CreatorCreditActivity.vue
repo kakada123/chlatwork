@@ -62,7 +62,7 @@ const formatDate = (date: string) =>
         </p>
         <p
           v-if="entry.adminUserId"
-          class="mt-1 break-all text-[10px] text-slate-500 dark:text-white/40"
+          class="mt-1 break-all text-[12px] text-slate-500 dark:text-white/40"
         >
           {{ t("products.creator.admin_id") }} {{ entry.adminUserId }}
         </p>
@@ -74,7 +74,7 @@ const formatDate = (date: string) =>
       </div>
       <div class="shrink-0 text-right">
         <p
-          class="text-sm font-bold tabular-nums"
+          class="text-sm font-semibold tabular-nums"
           :class="
             entry.amount > 0
               ? 'text-emerald-700 dark:text-emerald-300'

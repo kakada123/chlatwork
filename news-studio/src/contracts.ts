@@ -140,6 +140,11 @@ export const channel = z.strictObject({
   interval: minutes,
   format: z.enum(["Compact", "Photo", "Album", "Text"]),
   brand: z.string().trim().max(50),
+  // Hold a post for review instead of publishing it with a headline card.
+  realPhoto: z.boolean().optional(),
+  hideLink: z.boolean().optional(),
+  // Removes the whole credit line, so the link goes with it.
+  hideSource: z.boolean().optional(),
   enabled: z.boolean(),
   // Channels saved before v3 omit these fields and keep their own settings.
   inherit: z.boolean().optional(),
@@ -158,6 +163,8 @@ export const channel = z.strictObject({
 export const settings = z.strictObject({
   running: z.boolean(),
   startup: z.boolean(),
+  // Unused since 2.0.1, when the theme began following the system. Kept so
+  // settings saved by earlier versions stay valid.
   dark: z.boolean(),
   quota: id.max(1000),
 });
@@ -323,6 +330,8 @@ export type Job = {
   version: number;
   /** Present when a channel uses its own content format. */
   draft: Draft | null;
+  /** The channel requires a real picture and this post has none yet. */
+  noPhoto?: boolean;
 };
 export type WorkerName = "discovery" | "generation" | "publishing" | "schedule";
 export type WorkerState = {
@@ -405,7 +414,7 @@ export const command = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("bulk"),
-    ids: z.array(id).min(1).max(50),
+    ids: z.array(id).min(1).max(1000),
     at: z.int().positive(),
     every: z.int().min(0).max(10080),
   }),
@@ -446,4 +455,13 @@ declare global {
   interface Window {
     studio: Invoke;
   }
+}
+
+/** Trends and link lists own no photos, so they use the headline card instead. */
+export function requiresPhoto(c: Channel, s: Pick<Article, "kind">) {
+  return (
+    !!c.realPhoto &&
+    c.format !== "Text" &&
+    !["trends", "hackernews"].includes(s.kind || "rss")
+  );
 }

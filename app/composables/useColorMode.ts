@@ -1,8 +1,8 @@
 export type ColorMode = "light" | "dark";
 
 const STORAGE_KEY = "chlatwork-color-mode";
-const LIGHT_THEME_COLOR = "#f9fafb";
-const DARK_THEME_COLOR = "#1c1c1e";
+const LIGHT_THEME_COLOR = "#ffffff";
+const DARK_THEME_COLOR = "#151618";
 const DARK_MODE_QUERY = "(prefers-color-scheme: dark)";
 const THEME_TRANSITION_MS = 220;
 let transitionTimer: ReturnType<typeof setTimeout> | null = null;

@@ -228,10 +228,10 @@ watch(
           ]"
           :key="option.value"
           type="button"
-          class="min-h-11 rounded-lg px-2 text-xs font-bold"
+          class="min-h-11 rounded-lg px-2 text-xs font-semibold"
           :class="
             mode === option.value
-              ? 'bg-orange-600 text-white shadow-sm'
+              ? 'bg-orange-700 text-white shadow-sm'
               : 'text-stone-600 dark:text-stone-300'
           "
           :aria-pressed="mode === option.value"
@@ -248,7 +248,7 @@ watch(
             v-for="(label, index) in shortSteps"
             :key="label"
             type="button"
-            class="space-y-1.5 text-center text-[10px] font-semibold text-stone-500"
+            class="space-y-1.5 text-center text-[12px] font-semibold text-stone-500"
             :aria-current="step === index ? 'step' : undefined"
             :disabled="disabled"
             @click="goStep(index)"
@@ -264,14 +264,14 @@ watch(
           </button>
         </nav>
         <p
-          class="text-[11px] font-semibold text-orange-600 dark:text-orange-400"
+          class="text-[12px] font-semibold text-orange-700 dark:text-orange-400"
         >
           {{ t("products.food.discovery.step") }} {{ step + 1 }} / 5
         </p>
         <h2
           ref="heading"
           tabindex="-1"
-          class="mb-4 mt-1 text-2xl font-black text-stone-900 outline-none dark:text-stone-100"
+          class="mb-4 mt-1 text-2xl font-semibold text-stone-900 outline-none dark:text-stone-100"
         >
           {{ questions[step] }}
         </h2>
@@ -438,7 +438,7 @@ watch(
             <Compass class="size-5 text-orange-500" /><span>{{
               locating ? t("products.food.discovery.locating") : t("products.food.discovery.current_location")
             }}</span
-            ><Check v-if="hasCoords" class="ml-auto size-4 text-orange-600" />
+            ><Check v-if="hasCoords" class="ml-auto size-4 text-orange-700" />
           </button>
           <p class="text-xs leading-relaxed text-stone-500">
             {{ locationLabel }}
@@ -467,7 +467,7 @@ watch(
           <button
             v-if="locationError && districtId && !hasCoords"
             type="button"
-            class="min-h-11 text-left text-xs font-semibold text-orange-600 underline underline-offset-4 dark:text-orange-400"
+            class="min-h-11 text-left text-xs font-semibold text-orange-700 underline underline-offset-4 dark:text-orange-400"
             :disabled="disabled"
             @click="emit('district', districtId)"
           >{{ t("products.food.discovery.area_instead_gps") }}</button>
@@ -496,7 +496,7 @@ watch(
           </button>
           <button
             type="button"
-            class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+            class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
             :disabled="disabled || (step === 4 && locating) || !valid"
             @click="next"
           >
@@ -515,7 +515,7 @@ watch(
         class="space-y-4"
         @submit.prevent="!disabled && !locating && valid && emit('submit')"
       >
-        <h2 class="text-xl font-black text-stone-900 dark:text-stone-100">
+        <h2 class="text-xl font-semibold text-stone-900 dark:text-stone-100">
           {{ t("products.food.discovery.search_food") }}
         </h2>
         <label class="block text-xs text-stone-500"
@@ -546,14 +546,14 @@ watch(
         </p>
         <button
           type="submit"
-          class="min-h-12 w-full rounded-xl bg-orange-600 text-sm font-bold text-white disabled:opacity-50"
+          class="min-h-12 w-full rounded-xl bg-orange-700 text-sm font-semibold text-white disabled:opacity-50"
           :disabled="disabled || locating || !valid"
         >
           {{ mode === "cook-at-home" ? t("products.food.discovery.create_recipe") : t("products.food.discovery.search_places") }}
         </button>
         <button
           type="button"
-          class="flex min-h-11 items-center gap-2 text-xs font-semibold text-orange-600 dark:text-orange-400"
+          class="flex min-h-11 items-center gap-2 text-xs font-semibold text-orange-700 dark:text-orange-400"
           @click="open('advanced')"
         >
           <SlidersHorizontal class="size-4" />{{ t("products.food.discovery.edit_filters") }}
@@ -562,12 +562,12 @@ watch(
     </section>
     <div v-else class="space-y-1">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100">
+        <h2 class="text-lg font-semibold text-stone-900 dark:text-stone-100">
           {{ menuItems.find((item) => item.panel === panel)?.label }}
         </h2>
         <button
           type="button"
-          class="min-h-11 px-2 text-xs font-semibold text-orange-600 dark:text-orange-400"
+          class="min-h-11 px-2 text-xs font-semibold text-orange-700 dark:text-orange-400"
           @click="open('steps')"
         >
           {{ t("products.food.discovery.edit_choices") }}
@@ -596,7 +596,7 @@ watch(
   background: white;
   color: #57534e;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
 }
 .mobile-choice {
   display: flex;
@@ -610,7 +610,7 @@ watch(
   background: #fff;
   color: #44403c;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   text-align: left;
 }
 .mobile-choice[aria-pressed="true"],
@@ -637,8 +637,8 @@ watch(
 }
 .dark .mobile-choice,
 .dark .mobile-nav {
-  border-color: #44403c;
-  background: #1c1917;
+  border-color: #333333;
+  background: #1a1a1a;
   color: #e7e5e4;
 }
 .dark .mobile-choice[aria-pressed="true"],
@@ -649,7 +649,7 @@ watch(
 }
 .dark .mobile-input {
   border-color: #57534e;
-  background: #1c1917;
+  background: #1a1a1a;
   color: #f5f5f4;
 }
 </style>

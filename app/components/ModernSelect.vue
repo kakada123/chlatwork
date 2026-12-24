@@ -246,13 +246,12 @@ defineExpose({ focus: () => trigger.value?.focus(), close });
 </template>
 
 <style scoped>
-.modern-select { --select-bg: #fff; --select-text: #15283e; --select-muted: #64748b; --select-border: #d6e0ec; --select-hover: #f0f9ff; display: inline-grid; position: relative; min-width: 0; max-width: 100%; min-height: 44px; vertical-align: middle; font-size: 14px; }
-html.dark .modern-select { --select-bg: #101820; --select-text: #f1f5f9; --select-muted: #a1afbf; --select-border: #334155; --select-hover: #1c2938; }
+.modern-select { --select-bg: var(--app-color-control-bg); --select-text: var(--app-color-text); --select-muted: var(--app-color-muted-text); --select-border: var(--app-color-border); --select-hover: var(--app-color-hover); display: inline-grid; position: relative; min-width: 0; max-width: 100%; min-height: 44px; vertical-align: middle; font-size: 14px; }
 .modern-select-native { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
 .modern-select-trigger { display: flex; width: 100%; min-width: 0; min-height: 44px; height: 100%; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--select-border); border-radius: 12px; padding: 10px 14px; background: var(--select-bg); color: var(--select-text); text-align: left; font: inherit; font-weight: 600; transition: border-color 150ms, box-shadow 150ms, background-color 150ms; }
 .modern-select-trigger > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.modern-select-trigger:hover:not(:disabled) { border-color: #38bdf8; }
-.modern-select-trigger:focus-visible, .modern-select-trigger[aria-expanded="true"] { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px #38bdf81f; }
+.modern-select-trigger:hover:not(:disabled) { border-color: var(--app-color-border-strong); }
+.modern-select-trigger:focus-visible, .modern-select-trigger[aria-expanded="true"] { outline: none; border-color: var(--app-color-focus-border); box-shadow: 0 0 0 3px var(--app-color-focus-ring); }
 .modern-select-trigger:disabled { cursor: not-allowed; opacity: 0.5; }
 .modern-select-trigger[aria-invalid="true"] { border-color: #fb7185; }
 .modern-select-chevron { flex-shrink: 0; color: var(--select-muted); transition: transform 150ms; }
@@ -266,11 +265,11 @@ html.dark .modern-select { --select-bg: #101820; --select-text: #f1f5f9; --selec
 .modern-select-option { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 10px; padding: 10px 12px; background: transparent; color: var(--select-text); text-align: left; font-size: 14px; font-weight: 500; cursor: pointer; }
 .modern-select-option > span { min-width: 0; overflow-wrap: anywhere; }
 .modern-select-option > svg { flex-shrink: 0; }
-/* A selected row keeps its cyan surface when keyboard-active or hovered. */
+/* A selected row keeps its highlight when keyboard-active or hovered. */
 .modern-select-option.is-active:not(:disabled):not(.is-selected), .modern-select-option:hover:not(:disabled):not(.is-selected) { background: var(--select-hover); }
-.modern-select-option.is-selected, .modern-select-option.is-selected:hover { background: #a5f3fc; color: #0f172a; font-weight: 700; }
+.modern-select-option.is-selected, .modern-select-option.is-selected:hover { background: var(--app-color-accent-soft); color: var(--app-color-accent); font-weight: min(700, var(--weight-cap)); }
 .modern-select-option:disabled { cursor: not-allowed; opacity: 0.4; }
-.modern-select-group { display: block; padding: 9px 12px 5px; color: var(--select-muted); font-size: 11px; font-weight: 700; }
+.modern-select-group { display: block; padding: 9px 12px 5px; color: var(--select-muted); font-size: 12px; font-weight: min(700, var(--weight-cap)); }
 .modern-select-empty { display: block; padding: 24px 12px; color: var(--select-muted); text-align: center; font-size: 13px; }
 .modern-select-error { padding-top: 5px; color: #e11d48; font-size: 12px; }
 @media (max-width: 639px) { .modern-select-search input { font-size: 16px; } }

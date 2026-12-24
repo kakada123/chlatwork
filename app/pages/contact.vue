@@ -55,7 +55,7 @@ const email = "support@chlatwork.com";
 <template>
   <main class="content-page mx-auto w-full max-w-[960px] space-y-5">
     <header class="space-y-2">
-      <h1 class="text-2xl font-bold">
+      <h1 class="text-2xl font-semibold">
         {{ t("shared.common.contact") }}
       </h1>
       <p class="max-w-3xl text-gray-600 dark:text-white/70">

@@ -277,8 +277,8 @@ else
               q.id,
             );
             const channel = desk.channels.find((c) => c.chat === job?.chat);
-            if (!channel || channel.format !== "Compact")
-              throw new Notice("Choose Photo + short caption");
+            if (!channel || channel.format === "Text")
+              throw new Notice("This channel publishes text only.");
             const choice = await dialog.showOpenDialog(win, {
               title: "Choose a photo you have permission to publish",
               buttonLabel: "Use authorized photo",
@@ -306,7 +306,7 @@ else
                 desk.story(job.story),
                 channel.brand,
                 bytes,
-                true,
+                channel.format === "Compact",
               ),
             });
             break;

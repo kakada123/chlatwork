@@ -4,7 +4,8 @@ import type { MomentOccasion, MomentTheme } from "../types/moment.ts";
 
 export type MomentLocale = "en" | "km";
 
-const EN = {
+// Copy is built when it is read: in the browser this file runs before the language download has finished.
+const englishCopy = () => ({
   languageLabel: translateMessage("en", "products.moments.copy.language_label"),
   english: translateMessage("en", "products.moments.copy.english"),
   khmer: translateMessage("en", "products.moments.copy.khmer"),
@@ -340,9 +341,9 @@ const EN = {
     unavailableCopy: translateMessage("en", "products.moments.copy.public_page.unavailable_copy"),
     createOwn: translateMessage("en", "products.moments.copy.public_page.create_own"),
   },
-} as const;
+}) as const;
 
-const KM = {
+const khmerCopy = () => ({
   languageLabel: translateMessage("km", "products.moments.copy.language_label"),
   english: translateMessage("km", "products.moments.copy.english"),
   khmer: translateMessage("km", "products.moments.copy.khmer"),
@@ -677,14 +678,17 @@ const KM = {
     unavailableCopy: translateMessage("km", "products.moments.copy.public_page.unavailable_copy"),
     createOwn: translateMessage("km", "products.moments.copy.public_page.create_own"),
   },
-} as const;
+}) as const;
 
-export const MOMENT_COPY = { en: EN, km: KM } as const;
+export const MOMENT_COPY = {
+  get en() { return englishCopy(); },
+  get km() { return khmerCopy(); },
+};
 
-const KHMER_OCCASIONS: Record<
+const khmerOccasions = (): Record<
   MomentOccasion,
   { label: string; title: (name: string) => string }
-> = {
+> => ({
   BIRTHDAY: {
     label: translateMessage("km", "products.moments.occasions.birthday.label"),
     title: (name) => translateMessage("km", "products.moments.occasions.birthday.title", { name: name }),
@@ -721,12 +725,12 @@ const KHMER_OCCASIONS: Record<
   INVITATION: { label: translateMessage("km", "products.moments.occasions.invitation.label"), title: (name) => translateMessage("km", "products.moments.occasions.invitation.title", { name: name }) },
   VOTING: { label: translateMessage("km", "products.moments.occasions.voting.label"), title: (name) => translateMessage("km", "products.moments.occasions.voting.title", { name: name }) },
   OTHER: { label: translateMessage("km", "products.moments.occasions.other.label"), title: (name) => translateMessage("km", "products.moments.occasions.other.title", { name: name }) },
-};
+});
 
-const KHMER_THEMES: Record<
+const khmerThemes = (): Record<
   MomentTheme,
   { label: string; description: string }
-> = {
+> => ({
   ROMANTIC: {
     label: translateMessage("km", "products.moments.themes.romantic.label"),
     description: translateMessage("km", "products.moments.themes.romantic.description"),
@@ -759,40 +763,40 @@ const KHMER_THEMES: Record<
     label: translateMessage("km", "products.moments.themes.elegant.label"),
     description: translateMessage("km", "products.moments.themes.elegant.description"),
   },
-};
+});
 
-const KHMER_CATEGORIES: Record<MomentCategory, string> = {
+const khmerCategories = (): Record<MomentCategory, string> => ({
   CELEBRATIONS: translateMessage("km", "products.moments.categories.celebrations"),
   LOVE_AND_FAMILY: translateMessage("km", "products.moments.categories.love_and_family"),
   MEMORIES: translateMessage("km", "products.moments.categories.memories"),
   SURPRISES: translateMessage("km", "products.moments.categories.surprises"),
   COMMUNITY: translateMessage("km", "products.moments.categories.community"),
-};
+});
 
 export function getMomentOccasionCopy(
   occasion: MomentOccasion,
   locale: MomentLocale,
 ) {
-  return locale === "km" ? KHMER_OCCASIONS[occasion] : null;
+  return locale === "km" ? khmerOccasions()[occasion] : null;
 }
 
 export function getMomentThemeCopy(theme: MomentTheme, locale: MomentLocale) {
-  return locale === "km" ? KHMER_THEMES[theme] : null;
+  return locale === "km" ? khmerThemes()[theme] : null;
 }
 
 export function getMomentCategoryLabel(
   category: MomentCategory,
   locale: MomentLocale,
 ) {
-  return locale === "km" ? KHMER_CATEGORIES[category] : null;
+  return locale === "km" ? khmerCategories()[category] : null;
 }
 
 export function buildKhmerMomentTitle(
   recipientName: string,
   occasion: MomentOccasion,
 ) {
-  const name = recipientName.trim() || KM.creator.defaultName;
-  return KHMER_OCCASIONS[occasion].title(name);
+  const name = recipientName.trim() || translateMessage("km", "products.moments.copy.creator.default_name");
+  return khmerOccasions()[occasion].title(name);
 }
 
 export function getMomentDefaultStory(

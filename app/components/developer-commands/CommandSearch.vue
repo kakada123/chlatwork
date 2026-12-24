@@ -19,7 +19,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
         type="search"
         :value="modelValue"
         autocomplete="off"
-        class="h-11 w-full rounded-xl border border-slate-200/80 bg-white/90 pl-10 pr-20 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:ring-2 focus:ring-sky-200/60 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20"
+        class="h-11 w-full rounded-xl border border-slate-200/80 bg-white/90 pl-10 pr-20 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:ring-2 focus:ring-sky-200/60 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-500 dark:focus:ring-sky-500/20"
         :placeholder="t(&quot;tools.developerCommands.restartDockerContainerUndoGitCommitCheckPort3000&quot;)"
         @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       />

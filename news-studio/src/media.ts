@@ -1,6 +1,11 @@
 import { BrowserWindow } from "electron";
 import { fetchPublic } from "./discover.ts";
-import { categoryLabels, type Story, type Channel } from "./contracts.ts";
+import {
+  categoryLabels,
+  requiresPhoto,
+  type Story,
+  type Channel,
+} from "./contracts.ts";
 import { join } from "node:path";
 
 const escape = (s: string) =>
@@ -83,5 +88,6 @@ export async function media(s: Story, c: Channel, rights: boolean) {
       }
       if (c.format !== "Album" || result.length >= 5) break;
     }
-  return result.length ? result : [await compose(s, c.brand)];
+  if (result.length) return result;
+  return requiresPhoto(c, s) ? [] : [await compose(s, c.brand)];
 }

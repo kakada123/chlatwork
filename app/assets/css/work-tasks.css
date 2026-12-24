@@ -21,7 +21,7 @@
 }
 .tasks-report {
   width: 794px;
-  color: #0f172a;
+  color: #171717;
   background: white;
   font-size: 14px;
   line-height: 1.65;
@@ -34,19 +34,19 @@
 .tasks-report-block h2 {
   color: #075985;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   margin: 8px 0;
 }
 .tasks-report-block h3 {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: min(700, var(--weight-cap));
   margin: 6px 0;
 }
 .tasks-report-block p {
   white-space: pre-wrap;
 }
 .tasks-report-block a {
-  color: #0369a1;
+  color: #171717;
   text-decoration: underline;
   overflow-wrap: anywhere;
 }

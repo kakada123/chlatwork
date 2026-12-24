@@ -95,21 +95,21 @@ useHead(() => {
 <template>
   <main
     v-if="post"
-    class="mx-auto w-full max-w-[920px] space-y-10 text-slate-950 dark:text-white"
+    class="mx-auto w-full max-w-[920px] space-y-8 text-slate-950 dark:text-white"
   >
     <header class="space-y-5">
       <NuxtLink
         to="/posts"
-        class="inline-flex text-sm font-bold text-sky-700 hover:text-sky-900 dark:text-cyan-300 dark:hover:text-cyan-100"
+        class="inline-flex text-sm font-semibold text-sky-700 hover:text-sky-900 dark:text-cyan-300 dark:hover:text-cyan-100"
       >
         {{ t("shared.pages_posts_post_slug.all_posts") }}
       </NuxtLink>
 
       <div class="space-y-4">
-        <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700 dark:text-cyan-300">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-700 dark:text-cyan-300">
           {{ t("shared.pages_posts_post_slug.daily_briefing") }}
         </p>
-        <h1 class="text-4xl font-black leading-tight sm:text-6xl">
+        <h1 class="text-4xl font-semibold leading-tight sm:text-6xl">
           {{ post.title }}
         </h1>
         <p class="text-lg leading-8 text-slate-600 dark:text-white/65">
@@ -138,7 +138,7 @@ useHead(() => {
       </figure>
     </header>
 
-    <article class="space-y-10">
+    <article class="space-y-8">
       <section
         v-for="section in post.sections"
         :key="section.number"
@@ -149,10 +149,10 @@ useHead(() => {
             {{ section.icon }}
           </span>
           <div>
-            <p class="text-xs font-bold uppercase tracking-wide text-sky-700 dark:text-cyan-300">
+            <p class="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-cyan-300">
               {{ section.number }}. {{ section.category }}
             </p>
-            <h2 class="mt-1 text-2xl font-black leading-tight sm:text-3xl">
+            <h2 class="mt-1 text-2xl font-semibold leading-tight sm:text-3xl">
               {{ section.title }}
             </h2>
           </div>
@@ -167,7 +167,7 @@ useHead(() => {
         </p>
 
         <div class="rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-cyan-300/20 dark:bg-cyan-300/10">
-          <h3 class="font-black text-sky-950 dark:text-cyan-100">
+          <h3 class="font-semibold text-sky-950 dark:text-cyan-100">
             {{ t("shared.pages_posts_post_slug.why_it_matters") }}
           </h3>
           <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-sky-900/85 dark:text-cyan-100/80">
@@ -179,14 +179,14 @@ useHead(() => {
 
     <section class="grid gap-5 md:grid-cols-2">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.06]">
-        <h2 class="text-xl font-black">{{ t("shared.pages_posts_post_slug.developer_watch") }}</h2>
+        <h2 class="text-xl font-semibold">{{ t("shared.pages_posts_post_slug.developer_watch") }}</h2>
         <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-white/65">
           <li v-for="item in post.developerWatch" :key="item">{{ item }}</li>
         </ul>
       </div>
 
       <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.06]">
-        <h2 class="text-xl font-black">{{ t("shared.pages_posts_post_slug.security_watch") }}</h2>
+        <h2 class="text-xl font-semibold">{{ t("shared.pages_posts_post_slug.security_watch") }}</h2>
         <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-white/65">
           <li v-for="item in post.securityWatch" :key="item">{{ item }}</li>
         </ul>
@@ -194,7 +194,7 @@ useHead(() => {
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-white/[0.06]">
-      <h2 class="text-2xl font-black">{{ t("shared.pages_posts_post_slug.market_snapshot") }}</h2>
+      <h2 class="text-2xl font-semibold">{{ t("shared.pages_posts_post_slug.market_snapshot") }}</h2>
       <ul class="mt-4 space-y-3">
         <li
           v-for="item in post.marketSnapshot"
@@ -208,14 +208,14 @@ useHead(() => {
     </section>
 
     <section class="rounded-3xl bg-slate-950 p-6 text-white sm:p-8">
-      <h2 class="text-2xl font-black">{{ t("shared.pages_posts_post_slug.key_takeaways") }}</h2>
+      <h2 class="text-2xl font-semibold">{{ t("shared.pages_posts_post_slug.key_takeaways") }}</h2>
       <ol class="mt-5 space-y-3">
         <li
           v-for="(item, index) in post.keyTakeaways"
           :key="item"
           class="flex gap-3 text-sm leading-7 text-white/75"
         >
-          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-300 text-xs font-black text-slate-950">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-300 text-xs font-semibold text-slate-950">
             {{ index + 1 }}
           </span>
           <span>{{ item }}</span>
@@ -224,7 +224,7 @@ useHead(() => {
     </section>
 
     <aside class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100/80">
-      <strong class="font-black">{{ t("shared.pages_posts_post_slug.editorial_note") }}</strong>
+      <strong class="font-semibold">{{ t("shared.pages_posts_post_slug.editorial_note") }}</strong>
       {{ post.editorialNote }}
     </aside>
   </main>

@@ -99,9 +99,11 @@ test("tool details keep account favorites with the expense action in its dashboa
   assert.match(layout, /v-if="currentToolGuide\?\.tool && route\.path !== '\/tools\/expense-tracker'"/);
   assert.match(expense, /useToolFavorites\(\)/);
   assert.match(expense, /@click="toggleFavorite\('expense-tracker'\)"/);
-  assert.match(layout, /<ToolFavoriteButton/);
+  const bar = readFileSync(new URL("../app/components/tools/ToolPageBar.vue", import.meta.url), "utf8");
+  assert.match(layout, /<ToolPageBar/);
+  assert.match(bar, /<ToolFavoriteButton/);
   assert.match(layout, /:tool-key="currentToolGuide\.tool\.key"/);
-  assert.match(layout, /show-label/);
+  assert.match(bar, /show-label/);
   assert.match(button, /showLabel\?: boolean/);
   assertSourceMessage(button, "Favorited");
   assertSourceMessage(button, "Favorite");

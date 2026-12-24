@@ -82,9 +82,9 @@ function applyWish() {
 </script>
 
 <template>
-  <section class="space-y-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-500/30 dark:bg-violet-950/20" :aria-label="copy.heading">
+  <section class="space-y-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-500/30 dark:bg-sky-950/20" :aria-label="copy.heading">
     <div class="space-y-1">
-      <h3 class="flex items-center gap-2 font-bold text-violet-950 dark:text-violet-100"><Sparkles class="h-4 w-4 shrink-0" aria-hidden="true" />{{ copy.heading }}</h3>
+      <h3 class="flex items-center gap-2 font-semibold text-sky-950 dark:text-sky-100"><Sparkles class="h-4 w-4 shrink-0" aria-hidden="true" />{{ copy.heading }}</h3>
       <p class="text-sm text-slate-600 dark:text-slate-300">{{ copy.intro }}</p>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
@@ -119,7 +119,7 @@ function applyWish() {
       </label>
     </div>
     <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-      <input v-model="includeEmojis" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-violet-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-500" />
+      <input v-model="includeEmojis" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-sky-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500" />
       <span>{{ copy.includeEmojis }}</span>
     </label>
     <label class="wish-label">
@@ -129,19 +129,19 @@ function applyWish() {
     </label>
     <p v-if="!recipientName.trim()" class="text-sm text-slate-600 dark:text-slate-300">{{ copy.nameRequired }}</p>
     <p v-else-if="!user" class="text-sm text-slate-600 dark:text-slate-300">{{ copy.loginRequired }}</p>
-    <button type="button" :disabled="!canGenerate || loading" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50" @click="generate">
+    <button type="button" :disabled="!canGenerate || loading" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50" @click="generate">
       <LoaderCircle v-if="loading" class="h-4 w-4 animate-spin" aria-hidden="true" /><Sparkles v-else class="h-4 w-4" aria-hidden="true" />
       {{ loading ? copy.generating : result ? copy.regenerate : copy.generate }}
     </button>
     <p v-if="error" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ errorText }}</p>
     <div aria-live="polite" aria-atomic="true">
       <p v-if="loading" class="sr-only" role="status">{{ copy.generating }}</p>
-      <div v-if="result" class="space-y-3 rounded-xl border border-violet-100 bg-white p-4 dark:border-violet-500/20 dark:bg-slate-900">
-        <p class="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">{{ copy.preview }}</p>
-        <h4 class="break-words font-bold text-slate-900 dark:text-white">{{ result.title }}</h4>
-        <div class="space-y-1"><p class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ copy.mainMessage }}</p><p class="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">{{ result.message }}</p></div>
-        <div class="space-y-1"><p class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ copy.surprise }}</p><p class="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">{{ result.secretMessage }}</p><p class="text-xs text-slate-500 dark:text-slate-400">{{ copy.surpriseHint }}</p></div>
-        <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700" @click="applyWish"><Check class="h-4 w-4" aria-hidden="true" />{{ applied ? copy.applied : copy.use }}</button>
+      <div v-if="result" class="space-y-3 rounded-xl border border-sky-100 bg-white p-4 dark:border-sky-500/20 dark:bg-slate-900">
+        <p class="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">{{ copy.preview }}</p>
+        <h4 class="break-words font-semibold text-slate-900 dark:text-white">{{ result.title }}</h4>
+        <div class="space-y-1"><p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ copy.mainMessage }}</p><p class="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">{{ result.message }}</p></div>
+        <div class="space-y-1"><p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ copy.surprise }}</p><p class="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">{{ result.secretMessage }}</p><p class="text-xs text-slate-500 dark:text-slate-400">{{ copy.surpriseHint }}</p></div>
+        <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700" @click="applyWish"><Check class="h-4 w-4" aria-hidden="true" />{{ applied ? copy.applied : copy.use }}</button>
       </div>
     </div>
   </section>
@@ -149,5 +149,5 @@ function applyWish() {
 
 <style scoped>
 .wish-label { @apply flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200; }
-.wish-input { @apply min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white; }
+.wish-input { @apply min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white; }
 </style>

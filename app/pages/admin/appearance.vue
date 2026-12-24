@@ -28,8 +28,8 @@ async function save() {
 </script>
 
 <template>
-  <main class="mx-auto max-w-xl space-y-5 p-5">
-    <NuxtLink to="/admin" class="text-sm underline">{{ t("shared.components_admin_activity_dashboard.admin") }}</NuxtLink>
+  <main class="space-y-5">
+    <NuxtLink to="/admin" class="hidden text-sm font-semibold text-sky-700 dark:text-cyan-300 sm:inline-flex">{{ t("shared.components_admin_activity_dashboard.admin") }}</NuxtLink>
     <h1>{{ t("shared.pages_account.appearance") }}</h1>
     <form class="space-y-4 rounded-xl border p-5" @submit.prevent="save">
       <label class="block font-semibold" for="khmer-font">{{ t("shared.admin_appearance.khmer_font") }}</label>

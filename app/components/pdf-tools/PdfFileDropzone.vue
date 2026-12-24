@@ -75,7 +75,7 @@ function handleDrop(event: DragEvent) {
       @drop.prevent="handleDrop"
     >
       <span
-        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-white text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-white"
+        class="tool-icon-tone tool-icon-tone-blue flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
         aria-hidden="true"
       >
         <svg
@@ -94,7 +94,7 @@ function handleDrop(event: DragEvent) {
       </span>
 
       <span class="min-w-0 flex-1">
-        <span class="block text-sm font-bold text-slate-950 dark:text-white">
+        <span class="block text-sm font-semibold text-slate-950 dark:text-white">
           {{ title }}
         </span>
         <span class="mt-1 block text-xs leading-5 text-slate-500 dark:text-white/55">

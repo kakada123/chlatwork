@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-bold">{{ t("tools.imageToPdf.imageToPdfConverter") }}</h1>
+      <h1 class="text-xl font-semibold">{{ t("tools.imageToPdf.imageToPdfConverter") }}</h1>
       <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-white/60">{{ t("tools.imageToPdf.convertJpgPngWebPAndHeicImagesInto") }}</p>
       <p class="mt-2 text-xs font-medium text-gray-400 dark:text-white/45">{{ t("tools.imageToPdf.dragImagesInsideThePreviewToChangePdfOrder") }}</p>
     </div>

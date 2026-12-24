@@ -54,7 +54,7 @@ const createdDate = computed(() =>
         getMomentOccasion(moment.occasion).emoji
       }}</span>
       <span
-        class="rounded-full px-2.5 py-1 text-xs font-bold"
+        class="rounded-full px-2.5 py-1 text-xs font-semibold"
         :class="
           statusKind === 'published'
             ? 'bg-green-50 text-green-700 dark:bg-green-300/10 dark:text-green-300'
@@ -102,7 +102,7 @@ const createdDate = computed(() =>
           path: `/bot/groups/${moment.groupWorkspaceId}`,
           query: { bot: 'CHLATWORK' },
         }"
-        class="inline-flex items-center gap-1.5 text-sm font-bold text-rose-600 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
       >
         <ExternalLink class="h-4 w-4" aria-hidden="true" />
         {{ managerCopy.manageGroup }}
@@ -111,7 +111,7 @@ const createdDate = computed(() =>
         v-else-if="moment.status === 'PUBLISHED'"
         :to="localizeMomentPath(`/m/${moment.slug}`)"
         target="_blank"
-        class="inline-flex items-center gap-1.5 text-sm font-bold text-rose-600 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
       >
         <ExternalLink class="h-4 w-4" aria-hidden="true" />
         {{ managerCopy.open }}
@@ -120,13 +120,13 @@ const createdDate = computed(() =>
         {{ managerCopy.notShared }}
       </span>
 
-      <NuxtLink v-if="moment.occasion === 'BIRTHDAY' && !moment.groupWorkspaceId" :to="localizeMomentPath(`/moments/${moment.id}/edit`)" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-300/10">
+      <NuxtLink v-if="moment.occasion === 'BIRTHDAY' && !moment.groupWorkspaceId" :to="localizeMomentPath(`/moments/${moment.id}/edit`)" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-300/10">
         <Pencil class="h-4 w-4" aria-hidden="true" />{{ t("products.moments.edit_alternative") }}
       </NuxtLink>
       <button
         v-if="deletable && !moment.groupWorkspaceId"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-400/10"
+        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-400/10"
         :disabled="deleting"
         @click="emit('delete', moment)"
       >
@@ -144,7 +144,7 @@ const createdDate = computed(() =>
   border-radius: 1rem;
   background: white;
   padding: 1.25rem;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 .moment-summary-card.is-stacked {
   height: auto;

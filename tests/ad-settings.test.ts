@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as vue from "vue";
 import ts from "../api/node_modules/typescript/lib/typescript.js";
-import { canShowAdsForUser } from "../app/lib/ad-visibility.ts";
+import { ADS_ENABLED, canShowAdsForUser } from "../app/lib/ad-visibility.ts";
 import { compileScript, parse } from "@vue/compiler-sfc";
 
-function visibility(secureDocument = false) {
+function visibility(secureDocument = false, adsInCode = true) {
   const mounted: Array<() => void> = [];
   const disabled = vue.ref<string[]>([]),
     loaded = vue.ref(false),
@@ -46,7 +46,7 @@ function visibility(secureDocument = false) {
     code,
   )(
     (name: string) => {
-      if (name === "~/lib/ad-visibility") return { canShowAdsForUser };
+      if (name === "~/lib/ad-visibility") return { ADS_ENABLED: adsInCode, canShowAdsForUser };
       if (name === "~/composables/useFeatureAvailability")
         return { useFeatureAvailability: () => availability };
       throw new Error(`Unexpected ads dependency: ${name}`);
@@ -90,6 +90,14 @@ test("no ad placement becomes eligible until the admin policy is known, and disa
   assert.equal(state.canShowAds.value, false);
   state.route.meta.blankCanvas = false;
   state.sourcePath.value = "/u/example";
+  assert.equal(state.canShowAds.value, false);
+});
+
+test("ads stay off for everyone while they are disabled in code, even when the admin setting is on", () => {
+  assert.equal(ADS_ENABLED, false);
+  const state = visibility(false, ADS_ENABLED);
+  state.loaded.value = true;
+  assert.equal(state.adsEnabled.value, false);
   assert.equal(state.canShowAds.value, false);
 });
 
@@ -225,6 +233,7 @@ test("the app rechecks ad policy on focus and polling, reloads only after revoca
       context: { kind: "main" },
     }),
     useSecureDocument: () => false,
+    useCursorEffects: () => vue.ref(false),
     useAdVisibility: () => ({ canShowAds: allowed, adsEnabled: enabled }),
     useFeatureAvailability: () => ({
       refresh: async () => {
@@ -237,6 +246,8 @@ test("the app rechecks ad policy on focus and polling, reloads only after revoca
     computed: vue.computed,
     watch: vue.watch,
     useSeoMeta() {},
+    // Everything under test runs before this await, and there is no component instance to resume into.
+    useFetch: () => new Promise(() => {}),
     useHead() {},
     window: browser,
     document,
@@ -260,6 +271,8 @@ test("the app rechecks ad policy on focus and polling, reloads only after revoca
       if (name === "~/data/site-routes")
         return { getPublisherRobots: () => "index, follow" };
       if (name === "@vercel/analytics/nuxt") return { Analytics: {} };
+      // The preloaded font is only an address here.
+      if (name.endsWith("?url")) return { default: name };
       throw new Error(name);
     },
     module,

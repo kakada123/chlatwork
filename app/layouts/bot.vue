@@ -26,7 +26,7 @@ useSeoMeta({ title: () => t("shared.layouts_bot.my_groups_chlat_work"), robots: 
       <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <NuxtLink
           :to="{ path: '/bot/groups', query: { bot } }"
-          class="text-lg font-bold"
+          class="text-lg font-semibold"
           >{{ t("shared.layouts_bot.my_groups") }}</NuxtLink
         >
         <nav class="flex items-center gap-4 text-sm">
@@ -79,7 +79,7 @@ useSeoMeta({ title: () => t("shared.layouts_bot.my_groups_chlat_work"), robots: 
           }}
         </p>
         <button
-          class="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-white"
+          class="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-white"
           @click="initialize(bot)"
         >
           {{ t("shared.common.try_again") }}
@@ -104,7 +104,7 @@ useSeoMeta({ title: () => t("shared.layouts_bot.my_groups_chlat_work"), robots: 
           </p>
           <button
             v-if="session?.managerStatus === 'NOT_REQUESTED'"
-            class="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-white"
+            class="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-white"
             @click="requestManagerAccess"
           >
             {{ t("shared.layouts_bot.request_manager_approval") }}

@@ -231,7 +231,7 @@ async function reset() {
           :alt="t(&quot;shared.components_bot_group_vote_settings.image&quot;, { optionLabel: option.label })"
           class="h-24 w-24 rounded-lg object-cover"
         />
-        <label v-if="option.id" class="block text-xs text-violet-600"
+        <label v-if="option.id" class="block text-xs text-sky-600"
           >{{ option.imageId ? t("shared.components_bot_group_vote_settings.replace_choice_image") : t("shared.components_bot_group_vote_settings.add_choice_image")
           }}<input
             type="file"
@@ -246,7 +246,7 @@ async function reset() {
       <button
         type="button"
         :disabled="form.options.length >= 15"
-        class="text-sm font-medium text-violet-600 disabled:opacity-40"
+        class="text-sm font-medium text-sky-600 disabled:opacity-40"
         @click="form.options.push({ label: '' })"
       >
         {{ t("shared.components_bot_group_vote_settings.add_choice") }}
@@ -288,7 +288,7 @@ async function reset() {
         ><input
           v-model="form.enabled"
           type="checkbox"
-          class="size-4 accent-violet-600"
+          class="size-4 accent-sky-600"
         />{{ t("shared.components_bot_group_vote_settings.send_this_poll_daily") }}</label
       >
     </fieldset>
@@ -296,7 +296,7 @@ async function reset() {
     <div class="flex flex-wrap items-center gap-4">
       <button
         :disabled="busy || stale"
-        class="rounded-xl bg-violet-600 px-4 py-2 text-white disabled:opacity-50"
+        class="rounded-xl bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
       >
         {{ busy ? t("shared.common.saving") : t("shared.components_bot_group_vote_settings.save_voting") }}</button
       ><button

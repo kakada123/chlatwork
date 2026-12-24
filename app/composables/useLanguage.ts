@@ -69,8 +69,7 @@ type LandingCopy = {
   };
 };
 
-const ENGLISH_FONT_STACK =
-  '"-apple-system-body", "ui-sans-serif", "-apple-system", "system-ui", "Segoe UI", "Helvetica", "Apple Color Emoji", "Arial", "sans-serif", "Segoe UI Emoji", "Segoe UI Symbol"';
+const ENGLISH_FONT_STACK = "var(--app-font)";
 const KHMER_FONT_STACK = "var(--khmer-font)";
 
 const COPY: Record<AppLocale, LandingCopy> = { en: localizeMessageTree({
@@ -443,9 +442,19 @@ function getTextLineHeight(value: string, kind: "heading" | "body") {
 
 export function useLanguage() {
   const route = useRoute();
-  const locale = useCookie<AppLocale>("app-locale", {
+  const preference = useCookie<AppLocale>("app-locale", {
     default: () => getInitialLocale(route.path),
     sameSite: "lax",
+  });
+  const addressed = () => (route.query?.lang === "en" || route.query?.lang === "km" ? route.query.lang : null);
+  // A shared link names its language. It wins on that page, for people and for crawlers without cookies,
+  // while the visitor's own choice stays saved for every other page.
+  const locale = computed<AppLocale>({
+    get: () => addressed() ?? preference.value,
+    set: (value) => {
+      preference.value = value;
+      if (addressed()) void navigateTo({ path: route.path, query: { ...route.query, lang: value }, hash: route.hash }, { replace: true });
+    },
   });
   const currentLocale = computed<AppLocale>(() =>
     locale.value === "en" ? "en" : "km",
