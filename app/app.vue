@@ -119,7 +119,7 @@ useSeoMeta({
 
 const cursorEffects = useCursorEffects();
 // Snow belongs to December and January, and stays off the pages people write or pay on.
-const snowing = computed(() => [0, 11].includes(new Date().getMonth()) && !secureDocument.value && route.meta.momentEditor !== true);
+const snowing = computed(() => [0, 11].includes(new Date().getMonth()) && !secureDocument.value && route.meta.momentEditor !== true && route.meta.ownSnow !== true);
 
 const { data: appearance } = await useFetch<SiteAppearance>("/api/appearance", { key: "site-appearance", retry: 0 });
 

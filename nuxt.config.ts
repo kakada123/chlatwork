@@ -164,6 +164,9 @@ export default defineNuxtConfig({
       headers: apiHeaders,
     },
     ...legacyToolGuideRedirectRules,
+    "/merry-christmas/**": {
+      headers: { ...securityHeaders, "X-Robots-Tag": "noindex, nofollow, noarchive" },
+    },
     "/km": {
       redirect: {
         to: "/",

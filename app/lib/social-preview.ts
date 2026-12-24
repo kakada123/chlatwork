@@ -10,7 +10,7 @@ const GUEST_LINKS = /^\/(?:i|prephub\/shared)\//;
 /** Account workspaces and personal pages: a card must look the same whoever's page it is. */
 const PRIVATE_PAGES = /^\/(?:account|admin|bot|personal|tasks|prephub|our-story|moments\/[^/]+\/edit|creator\/(?:history|admin|credits))(?:\/|$)/;
 /** These pages already publish a picture of their own: a profile card, an article image, a couple's photo. */
-const OWN_IMAGE = /^\/(?:u|posts)\/.|^\/love-probation$/;
+const OWN_IMAGE = /^\/(?:u|posts)\/.|^\/love-probation$|^\/merry-christmas\/o-neth$/;
 /** One date's page is chosen by its query as well as its path, so it names its own address. */
 const OWN_ADDRESS = /^\/tools\/khmer-calendar\/date\//;
 
