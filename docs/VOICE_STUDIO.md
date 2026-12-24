@@ -14,10 +14,31 @@ Multi-Actor keeps the editable timeline. Analyze the script or enter lines manua
 
 Preview a voice with a fixed sample, listen to an individual line or generate the mix. Preview and new takes consume usage. Pause edits and reordering reuse recorded clips. New take changes only that turn's cache discriminator. Download script JSON to retain the cast, scene IDs, notes, settings and original across sessions. Open it again from an empty studio. Import validates settings on the API and clears multi-actor confirmations. Keep private exports safe. There is no automatic cloud project save. Switching engines or navigating away closes the editor.
 
+## Shared voice settings
+
+Gemini AI and Voice Studio use the same voice settings, options and defaults. Gemini AI stays a single-speaker editor with a 12,000-character limit. Studio adds the cast, timeline and verification.
+
+- app/composables/useVoiceSettings.ts holds defaults, limits, labels and the preview sentence. The option lists come from api/src/text-to-voice/studio-contract.ts, which .vercelignore uploads for the Nuxt build. Keep that file free of imports.
+- app/components/voice contains VoiceSettingsPanel, VoiceSelector, VoiceAdvancedSettings and VoicePronunciations. None of them make requests.
+- api/src/text-to-voice/voice-instructions.ts builds the direction for both editors. A new preset needs a description there and a Khmer label in the composable. Tests check both.
+
+| Setting | How it is applied |
+| --- | --- |
+| Voice | Native Gemini voice ID. The only native speech parameter in use. |
+| Gender | Filters the voice list and is described in the direction. |
+| Language | Selects the pronunciation direction and the preview sentence. |
+| Speed, pitch | FFmpeg, after synthesis. Not mentioned to Gemini, so the change is not applied twice. |
+| Pronunciation | Literal substitution in the synthesized text only. |
+| Age, emotion, style, tone, accent, texture, custom instructions | Direction in speech_metadata. Approximate, marked ≈ in the interface. |
+| Speaker name | Labels files and cast members. Never part of the direction or the spoken text. |
+
+The former Gemini AI styles remain. Friendly, storytelling, children education, emotional and energetic were added to the shared list. Natural, professional, news and advertisement map to casual conversation, professional narration, news reporting and commercial advertisement. Calm is an emotion.
+
 ## HTTP contract
 
 Existing GET, JSON POST and multipart POST /api/text-to-voice remain available. The existing request shapes remain supported. Gemini requests share the model limits below. Nuxt forwards the following suffixes under /api/text-to-voice/v2 to the JWT-protected Nest controller with the current session. Never send Gemini keys from the browser.
 
+- POST /api/text-to-voice also accepts actor (a VoiceActor) and dictionary beside provider, lang, format and text. The actor replaces the older voice, style, speed, tone, emotion and instructions fields, and its audio passes through the same FFmpeg step as a Studio line. Previews and final audio use this one request. If FFmpeg fails, the original take is returned with X-Speech-Warning: unprocessed.
 - GET /options returns the curated capability registry in api/src/text-to-voice/studio-contract.ts.
 - POST /analyze accepts JSON with original and mode (single or multi). Returns actors, segments and notes. The intervening original substrings are notes in order, including trailing text. Gemini receives untrusted JSON separately from the system instruction. Lookup ignores whitespace and zero-width spaces, then restores the original Unicode slice. Bracketed text is masked. If Gemini fails, returns invalid data or changes dialogue, the API returns a draft with fallback set to provider, invalid or changed respectively. The draft recognizes common speaker labels and directions but cannot infer acting details. Check every line against the source. The model may still omit lines or misclassify labels. Multi-Actor requires confirmation. The analysis schema omits array bounds and large preset lists to keep the provider grammar small. The API enforces limits locally.
 - POST /review validates the generation fields from an imported document without synthesizing. The client keeps original and notes separate.
@@ -56,7 +77,7 @@ Use one long-lived Nest process. No Redis/Bull queue is wired in this API. Jobs,
 Run from the repository root with dependencies installed.
 
 ```sh
-node --test --experimental-strip-types tests/gemini-speech.test.ts tests/voice-studio.test.ts
+node --test --experimental-strip-types tests/gemini-speech.test.ts tests/voice-studio.test.ts tests/voice-settings.test.ts
 (cd api && TEST_SPEECH_ENCODER=1 node_modules/.bin/jest --runInBand text-to-voice)
 ```
 

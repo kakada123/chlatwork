@@ -1,6 +1,6 @@
 import { execFile, type ExecFileException } from 'node:child_process';
 import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { Actor, capabilities, StudioRequest, DialogueSegment } from './studio.dto';
+import { Actor, capabilities, StudioRequest, DialogueSegment, Pronunciation } from './studio.dto';
 
 export function chunks(text: string) {
   const units: string[] = [];
@@ -41,6 +41,16 @@ export function chunks(text: string) {
     start = cut;
   }
   return parts.filter((p) => p.trim());
+}
+
+// Substitutions reach only the synthesized text. The script on screen keeps its original spelling.
+export function pronounce(text: string, dictionary: Pronunciation[], limit: number) {
+  for (const { word, reading } of dictionary) {
+    text = text.replaceAll(word, () => reading);
+    if (text.length > limit)
+      throw new BadRequestException('Pronunciations make this passage too long');
+  }
+  return text;
 }
 
 function trimRecording(input: Buffer, s: DialogueSegment) {

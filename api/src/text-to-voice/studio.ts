@@ -20,10 +20,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentAuthUser } from '../auth/current-user.decorator';
 import type { CurrentUser } from '../auth/types';
-import { AnalysisRequest, capabilities, StudioRequest } from './studio.dto';
+import { AnalysisRequest, capabilities, StudioRequest, voiceMatchesGender } from './studio.dto';
 import { GeminiQuotaError } from './studio-quota';
 import { StudioProvider } from './studio-provider';
-import { chunks, compareSpeech, processTake } from './studio-audio';
+import { chunks, compareSpeech, processTake, pronounce } from './studio-audio';
 
 type Result = {
   id: string;
@@ -52,22 +52,15 @@ class Job {
 }
 const limited = () => new HttpException('Studio limit reached', 429);
 export function validatePlan(r: StudioRequest, review = false) {
-  if (
-    (r.mode === 'single' && r.actors.length !== 1) ||
-    r.actors.some((a) => a.gender !== 'any' && !capabilities.voices[a.gender].includes(a.voiceId))
-  )
+  if ((r.mode === 'single' && r.actors.length !== 1) || !r.actors.every(voiceMatchesGender))
     throw new BadRequestException('Check actor voices');
   let total = 0;
   return r.segments.map((s) => {
     const actor = r.actors.find((a) => a.id === s.actorId);
     if (!actor || (!review && r.mode === 'multi' && !s.confirmed))
       throw new BadRequestException('Confirm each speaker');
-    let text = s.spokenText;
-    total += text.length;
-    for (const { word, reading } of r.dictionary) {
-      text = text.replaceAll(word, () => reading);
-      if (text.length > 12000) throw new BadRequestException();
-    }
+    total += s.spokenText.length;
+    const text = pronounce(s.spokenText, r.dictionary, 12000);
     if (total > 24000) throw new BadRequestException('Split the script');
     return { actor, s, parts: chunks(text) };
   });

@@ -9,6 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 import { configuredAiKey, useGemini } from '../config/ai-provider';
 import { ModelQuota, type GeminiFailure } from './studio-quota';
 import { SpeechRequest, SpeechService, wav } from './speech';
+import { buildVoiceInstructions } from './voice-instructions';
 import { validateSync } from 'class-validator';
 import {
   StudioRequest,
@@ -279,19 +280,6 @@ export class GeminiStudioProvider extends StudioProvider {
     }
   }
   render(user: string, a: Actor, s: DialogueSegment, text: string, repair: boolean) {
-    const instructions = [
-      'Keep one speaker and stable timbre even in quotes. Restrained delivery. Phrase names, dates and numbers naturally. Preserve mixed languages.',
-      a.ageGroup,
-      a.texture,
-      a.accent,
-      a.speakingStyle,
-      s.emotion || a.defaultEmotion,
-      ...(repair
-        ? ['Speak only the transcript. No labels or descriptions.']
-        : [a.instructions, s.actingInstructions]),
-    ]
-      .filter(Boolean)
-      .join('. ');
     return this.speech.generate(
       user,
       Object.assign(new SpeechRequest(), {
@@ -299,9 +287,9 @@ export class GeminiStudioProvider extends StudioProvider {
         lang: a.language,
         voice: a.voiceId,
         text,
-        instructions,
         take: s.take,
       }),
+      buildVoiceInstructions(a, { emotion: s.emotion, delivery: s.actingInstructions, repair }),
     );
   }
   async transcribe(pcm: Buffer) {

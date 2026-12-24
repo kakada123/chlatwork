@@ -1,4 +1,4 @@
-# The NestJS API deploys separately. Nuxt imports only this dependency-free utility.
+# The NestJS API deploys separately. Nuxt imports only these dependency-free files.
 # Reopen each parent directory, then exclude its contents before allowing the exact file.
 /api/*
 !/api/src/
@@ -6,4 +6,7 @@
 !/api/src/roster/
 /api/src/roster/*
 !/api/src/roster/roster-week.util.ts
+!/api/src/text-to-voice/
+/api/src/text-to-voice/*
+!/api/src/text-to-voice/studio-contract.ts
 /.tmp/

@@ -10,6 +10,7 @@ import {
   HttpException,
   Injectable,
   Post,
+  Res,
   ServiceUnavailableException,
   StreamableFile,
   UploadedFile,
@@ -19,7 +20,21 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { GoogleGenAI } from '@google/genai';
-import { IsIn, IsInt, IsNumber, IsString, Max, MaxLength, Min, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -27,6 +42,15 @@ import { configuredAiKey, useGemini } from '../config/ai-provider';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentAuthUser } from '../auth/current-user.decorator';
 import type { CurrentUser } from '../auth/types';
+import {
+  Actor,
+  DialogueSegment,
+  Pronunciation,
+  StudioRequest,
+  voiceMatchesGender,
+} from './studio.dto';
+import { chunks, processTake, pronounce } from './studio-audio';
+import { buildVoiceInstructions, pronunciation } from './voice-instructions';
 
 const styles = {
   natural: 'Conversational narration with natural breathing and phrasing.',
@@ -69,12 +93,20 @@ export class SpeechRequest {
   @IsString() @MaxLength(500) instructions = '';
   @IsIn(['pcm', 'wav', 'mp3']) format: 'pcm' | 'wav' | 'mp3' = 'wav';
   @IsString() @MaxLength(40) take = '';
+  // Voice settings shared with AI Voice Studio. When present they replace the older
+  // lang, voice, style, speed, tone, emotion and instructions fields above.
+  @IsOptional() @ValidateNested() @Type(() => Actor) actor?: Actor;
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => Pronunciation)
+  dictionary: Pronunciation[] = [];
 }
 
 export function direction(r: SpeechRequest) {
   return [
     styles[r.style],
-    r.lang === 'km' ? 'Native Cambodian Khmer pronunciation.' : 'Natural English pronunciation.',
+    pronunciation(r.lang),
     'Keep all languages, numbers and punctuation as supplied. Read the transcript verbatim without additions or translation.',
     'Speaking rate: ' + r.speed + ' times normal.',
     r.pauseDuration && 'Pause about ' + r.pauseDuration + ' ms between sentences.',
@@ -97,7 +129,32 @@ export class SpeechService {
   private usage = new Map<string, number>();
   private day = 0;
 
-  async generate(user: string, r: SpeechRequest) {
+  /** Renders one passage the way AI Voice Studio renders a line, for previews and final audio alike. */
+  async perform(user: string, r: SpeechRequest): Promise<{ pcm: Buffer; warning?: string }> {
+    const actor = r.actor;
+    if (!actor) return { pcm: await this.generate(user, r) };
+    if (!voiceMatchesGender(actor)) throw new BadRequestException('Check actor voices');
+    const style = buildVoiceInstructions(actor);
+    const takes: Buffer[] = [];
+    // Readings can lengthen a passage. The cap keeps one request to a few provider calls.
+    for (const text of chunks(pronounce(r.text, r.dictionary, 1000)))
+      takes.push(
+        await this.generate(
+          user,
+          { ...r, lang: actor.language, voice: actor.voiceId, text },
+          style,
+        ),
+      );
+    return processTake(
+      this.config.get<string>('FFMPEG_PATH') || 'ffmpeg',
+      Buffer.concat(takes),
+      actor,
+      new DialogueSegment(),
+      new StudioRequest(),
+    );
+  }
+
+  async generate(user: string, r: SpeechRequest, style = direction(r)) {
     const key = configuredAiKey(this.config, 'GEMINI_API_KEY');
     const model = this.config.get<string>('GEMINI_TTS_MODEL')?.trim() || 'gemini-3.8-flash-tts';
     if (
@@ -106,7 +163,6 @@ export class SpeechService {
       !['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'].includes(model)
     )
       throw new ServiceUnavailableException('Speech unavailable');
-    const style = direction(r);
     const id = createHash('sha256')
       .update(JSON.stringify([user, model, r.voice, style, r.text, r.take]))
       .digest('hex');
@@ -296,8 +352,14 @@ export class SpeechController {
   @Post()
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
-  async generate(@CurrentAuthUser() user: CurrentUser, @Body() request: SpeechRequest) {
-    const pcm = await this.service.generate(user.id, request);
+  async generate(
+    @CurrentAuthUser() user: CurrentUser,
+    @Body() request: SpeechRequest,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): unknown },
+  ) {
+    const { pcm, warning } = await this.service.perform(user.id, request);
+    // The body is raw audio, so a skipped speed or pitch change is reported beside it.
+    if (warning) response.setHeader('X-Speech-Warning', 'unprocessed');
     if (request.format === 'mp3')
       return new StreamableFile(await this.service.mp3(pcm), {
         type: 'audio/mpeg',

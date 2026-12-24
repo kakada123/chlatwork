@@ -6,40 +6,25 @@ import type {
 } from "../../api/src/text-to-voice/studio-contract";
 import { timeline } from "~/lib/studio-export";
 import { encodeRecording, recording } from "~/lib/gemini-speech";
+import ModernCheckbox from "~/components/ModernCheckbox.vue";
+import ModernFilePicker from "~/components/ModernFilePicker.vue";
+import ModernSelect from "~/components/ModernSelect.vue";
+import VoicePronunciations from "~/components/voice/VoicePronunciations.vue";
+import VoiceSettingsPanel from "~/components/voice/VoiceSettingsPanel.vue";
 import { useLanguage } from "~/composables/useLanguage";
+import {
+  createVoice,
+  isIncomplete,
+  usedPronunciations,
+  useVoiceSettings,
+  voiceSample,
+  voicesFor,
+  type Pronunciation,
+} from "~/composables/useVoiceSettings";
 const original = defineModel<string>({ required: true });
 const { user } = useAuth();
 const { isKhmer } = useLanguage();
-const l = (en: string, km: string) => (isKhmer.value ? km : en);
-const presets: Record<string, string> = {
-  child: "កុមារ",
-  teenager: "វ័យជំទង់",
-  "young adult": "យុវវ័យ",
-  adult: "ពេញវ័យ",
-  "middle-aged": "វ័យកណ្ដាល",
-  elderly: "ចាស់ជរា",
-  natural: "ធម្មជាតិ",
-  happy: "រីករាយ",
-  sad: "សោកសៅ",
-  angry: "ខឹង",
-  afraid: "ភ័យខ្លាច",
-  nervous: "ភ័យព្រួយ",
-  excited: "រំភើប",
-  serious: "ម៉ឺងម៉ាត់",
-  calm: "ស្ងប់ស្ងាត់",
-  mysterious: "អាថ៌កំបាំង",
-  whispering: "ខ្សឹប",
-  terrified: "ភ័យរន្ធត់",
-  "casual conversation": "សន្ទនាធម្មតា",
-  "internet storytelling": "និទានរឿងតាមអ៊ីនធឺណិត",
-  "horror storytelling": "និទានរឿងភ័យរន្ធត់",
-  podcast: "ផតខាស្ត",
-  "news reporting": "អានព័ត៌មាន",
-  "professional narration": "និទានបែបវិជ្ជាជីវៈ",
-  "friendly teacher": "គ្រូរួសរាយ",
-  "commercial advertisement": "ផ្សាយពាណិជ្ជកម្ម",
-  "cinematic acting": "សម្ដែងបែបភាពយន្ត",
-};
+const { l, preset } = useVoiceSettings();
 const mode = ref<"single" | "multi">("single");
 const options = ref<typeof capabilities>();
 const actors = ref<Actor[]>([]),
@@ -49,7 +34,7 @@ const settings = reactive({
   trim: false,
   compress: false,
   verify: false,
-  dictionary: [] as { word: string; reading: string }[],
+  dictionary: [] as Pronunciation[],
 });
 const busy = ref(false),
   error = ref(""),
@@ -217,29 +202,15 @@ const needsAnalysis = computed(
     ),
 );
 
-function voices(a: Actor) {
-  const v = options.value!.voices;
-  return a.gender === "any" ? [...v.female, ...v.male] : v[a.gender];
-}
 function addActor() {
-  const a: Actor = {
+  const a = createVoice({
     id: uid(),
     name: "Actor " + (actors.value.length + 1),
-    gender: "any",
-    ageGroup: "adult",
-    language: "km",
-    provider: "gemini",
-    voiceId: "Kore",
-    accent: "",
-    texture: "",
-    speed: 1,
-    pitch: 0,
-    defaultEmotion: "natural",
-    speakingStyle: "casual conversation",
-    instructions: "",
-  };
+  });
   a.voiceId =
-    voices(a).find((v) => !actors.value.some((b) => b.voiceId === v)) || "Kore";
+    voicesFor(a.gender).find(
+      (v) => !actors.value.some((b) => b.voiceId === v),
+    ) || a.voiceId;
   actors.value.push(a);
   return a;
 }
@@ -351,8 +322,7 @@ function move(i: number, delta: number) {
   if (s) lines.value.splice(i + delta, 0, s);
 }
 const pronunciationPanel = ref<HTMLDetailsElement>();
-const incomplete = (row: { word: string; reading: string }) =>
-  Boolean(row.word.trim()) !== Boolean(row.reading.trim());
+const pronunciations = ref<InstanceType<typeof VoicePronunciations>>();
 const pronunciationHint = computed(() =>
   l(
     "Fill in both fields or remove this pronunciation.",
@@ -361,9 +331,7 @@ const pronunciationHint = computed(() =>
 );
 const audioSettings = computed(() => ({
   ...settings,
-  dictionary: settings.dictionary.filter(
-    (row) => row.word.trim() || row.reading.trim(),
-  ),
+  dictionary: usedPronunciations(settings.dictionary),
 }));
 function key(s: Line) {
   const { pauseBeforeMs, pauseAfterMs, sceneId, confirmed, ...performance } = s;
@@ -407,11 +375,11 @@ function play(blob: Blob) {
 }
 function generate(list: Line[], sample = false) {
   void run(async (id) => {
-    if (settings.dictionary.some(incomplete)) {
+    if (settings.dictionary.some(isIncomplete)) {
       const panel = pronunciationPanel.value;
       if (panel) {
         panel.open = true;
-        panel.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+        pronunciations.value?.focusInvalid();
       }
       throw new Error(pronunciationHint.value);
     }
@@ -502,9 +470,7 @@ function sample(a: Actor) {
       {
         ...line(
           a,
-          a.language === "km"
-            ? "សួស្តី! ថ្ងៃនេះយើងមានរឿងមួយចង់ប្រាប់អ្នក។"
-            : "Hello! Today we have a story to share.",
+          voiceSample(a.language),
         ),
         confirmed: true,
       },
@@ -534,11 +500,28 @@ const script = computed(() => ({
   notes: notes.value,
   ...audioSettings.value,
 }));
-function restore(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = "";
-  if (!file) return;
+// "Check all" reads as checked only when nothing is left, and as mixed in between.
+function checkAll(states: () => boolean[], set: (value: boolean) => void) {
+  return {
+    all: computed({
+      get: () => states().length > 0 && states().every(Boolean),
+      set,
+    }),
+    some: computed(() => states().some(Boolean) && !states().every(Boolean)),
+  };
+}
+const spoken = computed(() => lines.value.filter((s) => s.spokenText.trim()));
+const { all: allConfirmed, some: someConfirmed } = checkAll(
+  () => spoken.value.map((s) => s.confirmed),
+  (value) => spoken.value.forEach((s) => (s.confirmed = value)),
+);
+const { all: allAudio, some: someAudio } = checkAll(
+  () => [settings.compress, settings.trim, settings.verify],
+  (value) => {
+    settings.compress = settings.trim = settings.verify = value;
+  },
+);
+function restore(file: File) {
   void run(async (id) => {
     if (file.size > 100000) throw Error("Project file too large");
     const {
@@ -695,8 +678,9 @@ function archive() {
           }}
         </p>
         <div class="flex flex-wrap gap-2">
-          <select
+          <ModernSelect
             v-model="mode"
+            class="w-44"
             aria-label="Mode"
             :disabled="!single && !!lines.length"
           >
@@ -704,7 +688,7 @@ function archive() {
               2 · {{ l("Single Voice", "សំឡេងតែមួយ") }}
             </option>
             <option value="multi">2 · {{ l("Multi-Actor", "តួច្រើន") }}</option>
-          </select>
+          </ModernSelect>
           <button
             v-if="!single || !analyzed"
             :class="{ primary: !single || needsAnalysis }"
@@ -748,10 +732,13 @@ function archive() {
             )
           }}
         </p>
-        <label v-if="!actors.length || (single && !analyzed)"
-          >{{ l("Open studio JSON", "បើកឯកសារ JSON")
-          }}<input type="file" accept=".json" @change="restore"
-        /></label>
+        <ModernFilePicker
+          v-if="!actors.length || (single && !analyzed)"
+          accept=".json"
+          :title="l('Open studio JSON', 'បើកឯកសារ JSON')"
+          :hint="l('Choose or drop a saved project', 'ជ្រើស ឬទម្លាក់គម្រោងដែលបានរក្សាទុក')"
+          @select="restore"
+        />
         <div
           v-if="fallback"
           role="status"
@@ -781,100 +768,12 @@ function archive() {
         <h2>
           4 · {{ single ? l("Character", "តួអង្គ") : l("Cast", "តួអង្គ") }} · Gemini
         </h2>
-        <p>
-          {{
-            l(
-              "Age, accent, emotion and texture are suggestions. Preview the voice to confirm the fit.",
-              "អាយុ សំនៀង អារម្មណ៍ និងលក្ខណៈសំឡេងគ្រាន់តែជាការណែនាំ។ សូមសាកស្តាប់។",
-            )
-          }}
-        </p>
-        <article v-for="a in actors" :key="a.id">
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label
-              >{{ l("Name", "ឈ្មោះ") }}<input v-model="a.name" maxlength="80"
-            /></label>
-            <label
-              >{{ l("Gender", "ភេទ")
-              }}<select v-model="a.gender" @change="a.voiceId = voices(a)[0]!">
-                <option value="any">{{ l("Any", "ណាមួយក៏បាន") }}</option>
-                <option value="male">Male · ប្រុស</option>
-                <option value="female">Female · ស្រី</option>
-              </select></label
-            >
-            <label
-              >{{ l("Voice", "សំឡេង")
-              }}<select v-model="a.voiceId">
-                <option v-for="v in voices(a)" :key="v">{{ v }}</option>
-              </select></label
-            >
-            <label
-              >{{ l("Age", "អាយុ")
-              }}<select v-model="a.ageGroup">
-                <option v-for="v in options.ages" :key="v" :value="v">
-                  {{ l(v, presets[v] || v) }}
-                </option>
-              </select></label
-            >
-            <label
-              >{{ l("Language", "ភាសា")
-              }}<select v-model="a.language">
-                <option value="km">ខ្មែរ</option>
-                <option value="en">English</option>
-              </select></label
-            >
-            <label
-              >{{ l("Emotion", "អារម្មណ៍")
-              }}<select v-model="a.defaultEmotion">
-                <option v-for="v in options.emotions" :key="v" :value="v">
-                  {{ l(v, presets[v] || v) }}
-                </option>
-              </select></label
-            >
-            <label
-              >{{ l("Style", "របៀបនិយាយ")
-              }}<select v-model="a.speakingStyle">
-                <option v-for="v in options.styles" :key="v" :value="v">
-                  {{ l(v, presets[v] || v) }}
-                </option>
-              </select></label
-            >
-            <label
-              >{{ l("Speed", "ល្បឿន") }} ×<input
-                v-model.number="a.speed"
-                type="number"
-                min=".7"
-                max="1.4"
-                step=".05"
-            /></label>
-          </div>
-          <details>
-            <summary>
-              {{ l("Advanced voice settings", "ការកំណត់បន្ថែម") }}
-            </summary>
-            <div class="grid gap-2 sm:grid-cols-3">
-              <label
-                >{{ l("Accent", "សំនៀង")
-                }}<input v-model="a.accent" maxlength="60" /></label
-              ><label
-                >{{ l("Texture", "លក្ខណៈសំឡេង")
-                }}<input v-model="a.texture" maxlength="60" /></label
-              ><label
-                >Pitch ±3 semitones<input
-                  v-model.number="a.pitch"
-                  type="number"
-                  min="-3"
-                  max="3"
-              /></label>
-            </div>
-            <label
-              >{{ l("Acting instructions", "ការណែនាំសម្ដែង")
-              }}<input v-model="a.instructions" maxlength="300"
-            /></label>
-          </details>
-          <button :disabled="!!cooldown" @click="sample(a)">
-            5 · {{ l("Preview voice", "សាកសំឡេង") }}
-          </button>
+        <article v-for="(a, i) in actors" :key="a.id">
+          <VoiceSettingsPanel
+            v-model="actors[i]!"
+            :preview-disabled="!!cooldown"
+            @preview="sample(a)"
+          />
           <button
             v-if="actors.length > 1"
             :disabled="lines.some((s) => s.actorId === a.id)"
@@ -888,26 +787,36 @@ function archive() {
         </button>
       </section>
       <section v-if="actors.length">
-        <h2>{{ l("Dialogue timeline", "លំដាប់សន្ទនា") }}</h2>
+        <div class="flex flex-wrap items-center justify-between gap-x-4">
+          <h2>{{ l("Dialogue timeline", "លំដាប់សន្ទនា") }}</h2>
+          <ModernCheckbox
+            v-if="!single && spoken.length"
+            v-model="allConfirmed"
+            :indeterminate="someConfirmed"
+          >
+            {{ l("Confirm all lines", "បញ្ជាក់គ្រប់ឃ្លា") }}
+          </ModernCheckbox>
+        </div>
         <article v-for="(s, i) in lines" :key="s.id">
           <div class="flex flex-wrap gap-2 items-center">
             <b>#{{ i + 1 }}</b>
-            <select
+            <ModernSelect
               v-if="!single"
               v-model="s.actorId"
+              class="w-48"
               aria-label="Actor"
               @change="s.confirmed = false"
             >
               <option v-for="a in actors" :key="a.id" :value="a.id">
                 {{ a.name }} · {{ a.voiceId }}
               </option>
-            </select>
-            <select v-model="s.emotion" aria-label="Emotion">
+            </ModernSelect>
+            <ModernSelect v-model="s.emotion" class="w-40" aria-label="Emotion">
               <option value="">{{ l("Actor default", "តាមតួ") }}</option>
               <option v-for="v in options.emotions" :key="v" :value="v">
-                {{ l(v, presets[v] || v) }}
+                {{ preset(v) }}
               </option>
-            </select>
+            </ModernSelect>
             <button
               :disabled="!i"
               aria-label="Move earlier"
@@ -980,10 +889,9 @@ function archive() {
             /></label>
           </details>
           <div class="flex items-center flex-wrap gap-2">
-            <label v-if="!single"
-              ><input v-model="s.confirmed" type="checkbox" />
-              {{ l("Confirm speaker and words", "បញ្ជាក់តួ និងពាក្យ") }}</label
-            >
+            <ModernCheckbox v-if="!single" v-model="s.confirmed">
+            {{ l("Confirm speaker and words", "បញ្ជាក់តួ និងពាក្យ") }}
+          </ModernCheckbox>
             <button
               :disabled="
                 !s.confirmed || !s.spokenText.trim() || (!!cooldown && !clip(s))
@@ -1034,54 +942,29 @@ function archive() {
           <summary>
             {{ l("Audio and pronunciation", "សំឡេង និងការបញ្ចេញសំឡេង") }}
           </summary>
-          <label
-            ><input v-model="settings.compress" type="checkbox" /> Gentle
-            compression</label
-          >
-          <label
-            ><input v-model="settings.trim" type="checkbox" /> Trim edge
-            silence</label
-          >
-          <label
-            ><input v-model="settings.verify" type="checkbox" />
+          <ModernCheckbox v-model="allAudio" :indeterminate="someAudio">
+            {{ l("Select all", "ជ្រើសទាំងអស់") }}
+          </ModernCheckbox>
+          <div class="audio-options">
+          <ModernCheckbox v-model="settings.compress">
+            {{ l("Gentle compression", "បង្រួមកម្រិតសំឡេងបន្តិច") }}
+          </ModernCheckbox>
+          <ModernCheckbox v-model="settings.trim">
+            {{ l("Trim edge silence", "កាត់ភាពស្ងាត់ដើម និងចុង") }}
+          </ModernCheckbox>
+          <ModernCheckbox v-model="settings.verify">
             {{
               l(
                 "Compare transcription and retry extra speech once (additional usage, cannot verify identity or pronunciation)",
                 "ផ្ទៀងផ្ទាត់អត្ថបទ និងសាកម្តងទៀតបើមានពាក្យលើស។ ប្រើកូតាបន្ថែម មិនបញ្ជាក់អត្តសញ្ញាណ ឬការបញ្ចេញសំឡេងទេ។",
               )
-            }}</label
-          >
-          <div v-for="(d, i) in settings.dictionary" :key="i">
-            <div class="flex gap-2">
-              <input
-                v-model="d.word"
-                maxlength="80"
-                :placeholder="l('Original', 'ពាក្យដើម')"
-                :aria-invalid="incomplete(d) && !d.word.trim()"
-              />
-              <input
-                v-model="d.reading"
-                maxlength="100"
-                :placeholder="l('Read as', 'អានថា')"
-                :aria-invalid="incomplete(d) && !d.reading.trim()"
-              />
-              <button
-                :aria-label="l('Remove pronunciation', 'លុបការបញ្ចេញសំឡេង')"
-                @click="settings.dictionary.splice(i, 1)"
-              >
-                ×
-              </button>
-            </div>
-            <p v-if="incomplete(d)" class="text-red-600 dark:text-red-300">
-              {{ pronunciationHint }}
-            </p>
+            }}
+          </ModernCheckbox>
           </div>
-          <button
-            :disabled="settings.dictionary.length >= 30"
-            @click="settings.dictionary.push({ word: '', reading: '' })"
-          >
-            + {{ l("Pronunciation", "ការបញ្ចេញសំឡេង") }}
-          </button>
+          <VoicePronunciations
+            ref="pronunciations"
+            v-model="settings.dictionary"
+          />
         </details>
         <button
           class="primary"
@@ -1092,7 +975,7 @@ function archive() {
           "
           @click="generate(lines)"
         >
-          6 ·
+          5 ·
           {{
             quotaPaused && !mix
               ? l("Resume unfinished audio", "បន្តបង្កើតសំឡេងដែលនៅសល់")
@@ -1101,7 +984,7 @@ function archive() {
         </button>
       </section>
       <section v-if="actors.length">
-        <h2>7 · {{ l("Export", "ទាញយក") }}</h2>
+        <h2>6 · {{ l("Export", "ទាញយក") }}</h2>
         <div class="flex flex-wrap gap-2">
           <button @click="save(textFile(original), 'script.txt')">TXT</button
           ><button @click="save(json(script), 'script.json')">JSON</button>
@@ -1203,8 +1086,7 @@ h2 {
   font-weight: 600;
   min-width: 0;
 }
-input:not([type="checkbox"]),
-select,
+input,
 textarea,
 button {
   max-width: 100%;
@@ -1216,16 +1098,11 @@ button {
   padding: 0.55rem;
   font-weight: 400;
 }
-input:not([type="checkbox"]),
-textarea,
-label select {
+input,
+textarea {
   width: 100%;
   display: block;
   margin-top: 0.25rem;
-}
-option {
-  color: #202124;
-  background: white;
 }
 button {
   width: fit-content;
@@ -1241,6 +1118,11 @@ button.primary {
 button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.audio-options {
+  margin-left: 0.6rem;
+  padding-left: 1.2rem;
+  border-left: 1px solid #8884;
 }
 summary {
   cursor: pointer;

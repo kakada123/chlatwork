@@ -9,7 +9,7 @@
       </p>
     </div>
 
-    <div class="space-y-2">
+    <div class="space-y-2 sm:max-w-xs">
       <label for="engine-select" class="block text-sm font-semibold text-gray-900 dark:text-white">
         {{ t("tools.textToVoice.engine") }}
       </label>

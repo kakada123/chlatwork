@@ -39,6 +39,11 @@ export const capabilities = {
     'friendly teacher',
     'commercial advertisement',
     'cinematic acting',
+    'friendly',
+    'storytelling',
+    'children education',
+    'emotional',
+    'energetic',
   ],
 };
 
@@ -52,6 +57,7 @@ export interface VoiceActor {
   language: 'km' | 'en';
   accent: string;
   texture: string;
+  tone: string;
   speed: number;
   pitch: number;
   defaultEmotion: string;

@@ -18,6 +18,8 @@ The supported subset is Kore (firm), Zephyr (bright), Puck (upbeat), Charon (inf
 
 Style IDs are natural, friendly, professional, storytelling, children-education, news, advertisement, emotional, calm and energetic. The UI and API use the same IDs. Speed (0.7–1.4), tone and emotion (40 characters each), instructions (500 characters) and optional pauseDuration (0–3000 ms) guide delivery through speech_metadata. Spoken speed, punctuation and word fidelity are generative. Check the audio before publishing.
 
+The page now sends the voice settings shared with AI Voice Studio instead of these fields. See Shared voice settings in docs/VOICE_STUDIO.md. The fields above still work for existing API callers.
+
 ## Request and response
 
 Sign in first. The Nuxt route refreshes the existing session and forwards the request to JWT-guarded Nest POST /text-to-voice. Google and browser mode never switch to Gemini automatically.
@@ -35,7 +37,7 @@ A successful response is HTTP 200 with binary audio/mpeg, audio/wav (default), o
 
 The **page** supports 12,000 Unicode code points. One POST handles up to 240. Use app/lib/gemini-speech.ts for client orchestration. Intl.Segmenter plus Khmer coeng handling keeps clusters together, preferring sentence punctuation, then whitespace. Whitespace-only chunks need no speech. The app passes the original transcript separately from style metadata via the existing @google/genai SDK's extra_body option. This accommodates the installed SDK's older annotation types. It requests store=false and 24 kHz mono signed little-endian 16-bit PCM. Only completed responses with valid PCM length are accepted.
 
-Requests run in sequence. Resume continues at the failed segment while the form stays open. Stop cancels browser work. An already dispatched generation may still incur cost. Refreshing discards the browser recording. For alphabet video, select Children's education and enable separate sentences. Use one item per sentence or line. Individual WAVs exclude inserted silence. Combined WAV adds exactly 24 silent samples per millisecond between clips, in addition to any provider pauses. Changing that delay reassembles locally. A single JSON pauseDuration is only a direction to the model.
+Requests run in sequence. Resume continues at the failed segment while the form stays open. Stop cancels browser work. An already dispatched generation may still incur cost. Refreshing discards the browser recording. For alphabet video, select the Children education style and enable separate sentences. Use one item per sentence or line. Individual WAVs exclude inserted silence. Combined WAV adds exactly 24 silent samples per millisecond between clips, in addition to any provider pauses. Changing that delay reassembles locally. A single JSON pauseDuration is only a direction to the model.
 
 The timeline uses the assembled WAV. MP3 export sends overlapping PCM blocks as multipart field pcm to the same Nuxt POST, routed to /text-to-voice/encode. FFmpeg uses pipes, 96 kbps CBR, no reservoir or file tags. The client trims duplicate frames to avoid repeated encoder padding. No second synthesis or temporary audio files are needed. Preserve WAV for editing.
 

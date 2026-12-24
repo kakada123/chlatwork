@@ -16,6 +16,15 @@ test("Vercel uploads the pure roster utility required by the frontend", () => {
   assert.doesNotMatch(readProjectFile(sharedRule), /\b(?:import\s*(?:\(|["'{*])|require\s*\()/);
 });
 
+test("Vercel uploads the voice contract shared by the speech editors", () => {
+  const uploadRules = ignore().add(readProjectFile(".vercelignore"));
+  const contract = "api/src/text-to-voice/studio-contract.ts";
+  assert.equal(uploadRules.ignores("api/src/text-to-voice/"), false);
+  assert.equal(uploadRules.ignores(contract), false);
+  assert.equal(uploadRules.ignores("api/src/text-to-voice/speech.ts"), true);
+  assert.doesNotMatch(readProjectFile(contract), /\b(?:import\s*(?:\(|["'{*])|require\s*\()/);
+});
+
 test("the roster utility exception does not upload the separately deployed API", () => {
   const uploadRules = ignore().add(readProjectFile(".vercelignore"));
   for (const path of [

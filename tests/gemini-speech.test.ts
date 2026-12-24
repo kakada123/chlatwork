@@ -80,7 +80,7 @@ test("Vue compiles both engines and exposes mobile and desktop layouts with loca
       assert.match(markup, /flex flex-wrap/);
       assert.match(markup, /dark:bg-/);
       assert.match(markup, /បង្កើតសំឡេង/);
-      assert.match(markup, /download="speech.wav"/);
+      assert.match(markup, /:download="fileName \+ '\.wav'"/);
       assert.match(markup, /run\('mp3'\)/);
     }
   }

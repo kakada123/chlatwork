@@ -32,12 +32,15 @@ export class Actor implements VoiceActor {
   @IsIn(capabilities.languages) language: 'km' | 'en';
   @IsString() @MaxLength(60) accent = '';
   @IsString() @MaxLength(60) texture = '';
+  @IsString() @MaxLength(40) tone = '';
   @IsNumber() @Min(0.7) @Max(1.4) speed = 1;
   @IsNumber() @Min(-3) @Max(3) pitch = 0;
   @IsIn(capabilities.emotions) defaultEmotion = 'natural';
   @IsIn(capabilities.styles) speakingStyle = 'casual conversation';
-  @IsString() @MaxLength(300) instructions = '';
+  @IsString() @MaxLength(500) instructions = '';
 }
+export const voiceMatchesGender = (a: Actor) =>
+  a.gender === 'any' || capabilities.voices[a.gender].includes(a.voiceId);
 export class DialogueSegment implements Line {
   @Matches(/^[a-zA-Z0-9_-]{1,50}$/) id: string;
   @Matches(/^[a-zA-Z0-9_-]{1,50}$/) actorId: string;
