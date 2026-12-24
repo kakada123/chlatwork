@@ -9,9 +9,9 @@ const read = (path: string) => readFileSync(path, "utf8");
 test("the private words are kept exactly as they were written", () => {
   const words = read("app/components/christmas/RomanticMessage.vue").replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
   for (const line of [
-    "Our First Christmas", "27 May 2026", "ថ្ងៃដែលរឿងរ៉ាវរបស់យើងចាប់ផ្ដើម។", "25 December 2026", "Christmas ដំបូងរបស់យើង។ 🎄",
+    "Our First Christmas", "27 May 2026", "ថ្ងៃដែលយើងបានជួបគ្នា\nហើយឥឡូវនេះ យើងនៅទីនេះ។", "25 December 2026", "Christmas ដំបូងរបស់យើង។ 🎄",
     "បងមិនដឹងថាយើងនឹងបានឆ្លងកាត់\nChristmas ជាមួយគ្នាប៉ុន្មានដងទេ", "តែបើឲ្យបងជ្រើសរើស", "បងចង់ឲ្យគ្រប់ Christmas\nដែលនៅសល់ក្នុងជីវិតបង", "សុទ្ធតែមានអូន។ ❤️",
-    "Merry Christmas,", "O Neth ❤️", "Forever your B Kakada.",
+    "Merry Christmas,", "O Neth ❤️", "ពៅមាស ប្រពន្ធរបស់ប្ដី", "Forever your B Kakada.",
   ]) assert.ok(words.includes(line), line);
 });
 
@@ -20,7 +20,7 @@ test("messages take turns, and the last greeting stays for good", () => {
     assert.ok(messageProgress(time).filter((lines) => lines > 0).length <= 1, `two messages at ${time}`);
   }
   assert.deepEqual(messageProgress(0), [0, 0, 0, 0, 0]);
-  assert.deepEqual(messageProgress(3600), [-1, -1, -1, -1, 3]);
+  assert.deepEqual(messageProgress(3600), [-1, -1, -1, -1, 4]);
   assert.ok(MESSAGES.at(-1)!.lines.at(-1)! < STORY_END);
   assert.equal(FIREWORKS.filter((work) => work.kind === "heart").length, 1);
 });
@@ -47,6 +47,13 @@ test("time spent in a hidden tab does not skip the story", () => {
   clock.tick(60_000);
   clock.tick(60_050);
   assert.ok(Math.abs(clock.time - 0.1) < 1e-9);
+});
+
+test("one touch starts the film and its music together", () => {
+  const experience = read("app/components/christmas/ChristmasExperience.vue");
+  assert.match(experience, /function begin\(\) \{[\s\S]*music\.value\?\.start\(\);[\s\S]*stage\.begin\(\)/);
+  // Web Audio is silenced by an iPhone's ring switch; a plain audio element is not.
+  assert.doesNotMatch(read("app/components/christmas/MusicController.vue"), /AudioContext/);
 });
 
 test("the page is unlisted, isolated and shares its own card without the private message", () => {

@@ -43,6 +43,9 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
   let building = false;
   let disposed = false;
   let running = false;
+  let begun = false;
+  /** Snow, clouds and stars keep moving on their own time, also before the story begins. */
+  let ambient = 0;
   let slow = 0;
   let counted = 0;
 
@@ -82,9 +85,9 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
     const { scene, environment, tree, couple, snow, fireworks, half } = world;
     const shotTime = calm ? 18.5 : time;
     const drift = calm ? 0 : 1;
-    const camX = sample(scene.shot.x, shotTime) + Math.sin(time * 0.19) * 5 * drift;
-    const camY = sample(scene.shot.y, shotTime) + Math.sin(time * 0.23 + 1) * 3 * drift;
-    const zoom = sample(scene.shot.zoom, shotTime) + Math.sin(time * 0.13) * 0.008 * drift;
+    const camX = sample(scene.shot.x, shotTime) + Math.sin(ambient * 0.19) * 5 * drift;
+    const camY = sample(scene.shot.y, shotTime) + Math.sin(ambient * 0.23 + 1) * 3 * drift;
+    const zoom = sample(scene.shot.zoom, shotTime) + Math.sin(ambient * 0.13) * 0.008 * drift;
     const unit = height / 1000;
     const horizon = height * HORIZON;
     const village = sample(LIGHTS.village, time);
@@ -107,18 +110,18 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
 
     ctx.globalAlpha = 1;
     lay(environment.sky);
-    environment.drawStars(ctx, time);
-    environment.drawMoon(ctx, time);
-    if (!calm) environment.drawShootingStar(ctx, time);
+    environment.drawStars(ctx, ambient);
+    environment.drawMoon(ctx, ambient);
+    if (!calm) environment.drawShootingStar(ctx, ambient);
     view(0.07);
-    environment.drawClouds(ctx, time);
+    environment.drawClouds(ctx, ambient);
     lay(environment.farRange);
     lay(environment.nearRange);
     view(0.2);
     const flash = calm ? 0 : fireworks.draw(ctx, time);
     lay(environment.forest);
     lay(environment.village);
-    environment.drawVillageLife(ctx, time, village);
+    environment.drawVillageLife(ctx, ambient, village);
     lay(environment.middle);
 
     const place = couple.place(time);
@@ -131,7 +134,7 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
     ];
     const pan = camX * unit * 0.6;
     const tilt = camY * unit * 0.6;
-    const snowTime = calm ? time * 0.4 : time;
+    const snowTime = calm ? ambient * 0.4 : ambient;
     flat();
     snow.draw(ctx, "far", snowTime, density, wonder, pan, tilt, lights);
 
@@ -144,10 +147,10 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
       ctx.globalAlpha = 1;
     }
     lay(environment.lamp);
-    environment.drawLampLight(ctx, time, village);
+    environment.drawLampLight(ctx, ambient, village);
     const behind = place.y < scene.tree.base;
     if (behind) couple.draw(ctx, time, Math.max(lit, village * 0.4), calm);
-    tree.draw(ctx, time, lit, star);
+    tree.draw(ctx, ambient, lit, star);
 
     if (dim > 0.01) {
       flat();
@@ -162,13 +165,13 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
       ctx.globalAlpha = 1;
     }
     view(1);
-    if (dim > 0.01) environment.drawLampLight(ctx, time, village * dim * 0.7);
+    if (dim > 0.01) environment.drawLampLight(ctx, ambient, village * dim * 0.7);
     if (!behind) couple.draw(ctx, time, Math.max(lit, village * 0.4), calm);
 
     flat();
     snow.draw(ctx, "near", snowTime, density, wonder, pan, tilt, lights);
-    snow.drawMotes(ctx, time, sample(LIGHTS.textSparkle, time) * density, { x: width / 2, y: height * 0.24, w: Math.min(width, 760), h: height * 0.26 });
-    snow.drawMotes(ctx, time, wonder * density, { x: spot.x, y: spot.y - 20, w: 330 * spot.scale, h: 340 * spot.scale });
+    snow.drawMotes(ctx, ambient, sample(LIGHTS.textSparkle, time) * density, { x: width / 2, y: height * 0.24, w: Math.min(width, 760), h: height * 0.26 });
+    snow.drawMotes(ctx, ambient, wonder * density, { x: spot.x, y: spot.y - 20, w: 330 * spot.scale, h: 340 * spot.scale });
     lay(environment.frame);
     flat();
     snow.drawClose(ctx, snowTime, density, pan, tilt);
@@ -191,6 +194,8 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
     frame = requestAnimationFrame(loop);
     if (!world) return;
     const step = clock.tick(now);
+    ambient += step;
+    if (!begun) clock.hold();
     watchSpeed(step);
     draw(clock.time);
     onTime(clock.time);
@@ -221,7 +226,9 @@ export function createStage(canvas: HTMLCanvasElement, { calm, onTime }: StageOp
       cancelAnimationFrame(frame);
       clock.pause();
     },
+    begin() { begun = true; },
     seek(time: number) {
+      begun = true;
       clock.seek(clamp(time, 0, 3600));
       draw(clock.time);
       onTime(clock.time);

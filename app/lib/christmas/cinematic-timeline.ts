@@ -108,7 +108,7 @@ export const MESSAGES = [
   { id: "began", lines: [6, 7.4], out: 12.7 },
   { id: "christmas", lines: [13.9, 15.4], out: 20.7 },
   { id: "always", lines: [22.2, 26.3, 29.2, 33.8], out: 39 },
-  { id: "greeting", lines: [43.6, 44.8, 47.2], out: Number.POSITIVE_INFINITY },
+  { id: "greeting", lines: [43.4, 44.5, 46, 47.4], out: Number.POSITIVE_INFINITY },
 ] as const;
 
 /** How many lines of each message are showing, or -1 once it has left. */
@@ -127,6 +127,8 @@ export function createClock() {
       time += step;
       return step;
     },
+    /** Keeps the story at its first moment while the frames go on. */
+    hold() { time = 0; },
     pause() { previous = undefined; },
     seek(to: number) { time = to; previous = undefined; },
   };

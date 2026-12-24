@@ -1,31 +1,27 @@
 <template>
-  <button v-if="!missing" type="button" class="music" :class="{ playing, waiting }" :aria-label="playing ? 'Pause music' : 'Play music'" :aria-pressed="playing" ref="button" @click="toggle">
+  <button v-if="!missing" type="button" class="music" :class="{ playing, waiting }" :aria-label="playing ? 'Pause music' : 'Play music'" :aria-pressed="playing" @click="toggle">
     <span v-if="playing" class="bars" aria-hidden="true"><i /><i /><i /><i /></span>
     <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5M9 17.5a2.6 2.6 0 1 1-2.6-2.6A2.6 2.6 0 0 1 9 17.5Zm10-2a2.6 2.6 0 1 1-2.6-2.6 2.6 2.6 0 0 1 2.6 2.6Z" /></svg>
   </button>
 </template>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ src?: string; volume?: number }>(), { src: "/audio/christmas.mp3", volume: 0.5 });
+const props = withDefaults(defineProps<{ src?: string; volume?: number }>(), { src: "/audio/christmas.mp3?v=2", volume: 0.5 });
 
-const button = ref<HTMLButtonElement>();
 const playing = ref(false);
-/** The browser refused to start by itself; the first touch anywhere will. */
+/** The browser refused to play; the button asks for another touch. */
 const waiting = ref(false);
 const missing = ref(false);
 
-const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
 let audio: HTMLAudioElement | undefined;
-let context: AudioContext | undefined;
-let gain: GainNode | undefined;
 let fading = 0;
 let level = 0;
 let resumeWhenVisible = false;
 
 function setLevel(value: number) {
   level = value;
-  if (gain) gain.gain.value = value;
-  else if (audio) audio.volume = value;
+  // iPhones ignore this and play at the phone's own volume, so the song also carries its own soft fade.
+  if (audio) audio.volume = value;
 }
 
 function fade(to: number, seconds: number, done?: () => void) {
@@ -41,46 +37,26 @@ function fade(to: number, seconds: number, done?: () => void) {
   fading = requestAnimationFrame(step);
 }
 
-/** iPhones ignore `audio.volume`, so there the sound goes through a gain node, which needs a touch to open. */
-function openGain() {
-  if (!audio || context || !window.AudioContext) return;
-  audio.volume = 0.31;
-  if (Math.abs(audio.volume - 0.31) < 0.01) return setLevel(level);
-  context = new AudioContext();
-  gain = context.createGain();
-  context.createMediaElementSource(audio).connect(gain).connect(context.destination);
-  setLevel(level);
-}
-
-async function start(touched: boolean) {
+/** Must run inside a touch or click: phones allow sound only then. */
+async function start() {
   if (!audio || playing.value) return;
-  if (touched) openGain();
   setLevel(level);
   try {
-    void context?.resume();
     await audio.play();
     playing.value = true;
     waiting.value = false;
-    stopWaiting();
     fade(props.volume, 3);
-  } catch (error) {
-    if ((error as DOMException)?.name === "NotAllowedError") waiting.value = true;
+  } catch {
+    waiting.value = !missing.value;
   }
 }
 
 function toggle() {
   if (!audio) return;
-  if (!playing.value) return void start(true);
+  if (!playing.value) return void start();
   playing.value = false;
   fade(0, 0.6, () => audio?.pause());
 }
-
-function onGesture(event: Event) {
-  // The button answers for itself; starting here too would make its click stop the music again.
-  if (button.value?.contains(event.target as Node)) return;
-  void start(true);
-}
-const stopWaiting = () => GESTURES.forEach((name) => window.removeEventListener(name, onGesture));
 
 function onVisibility() {
   if (!audio) return;
@@ -100,27 +76,23 @@ function restart() {
     fade(props.volume, 3);
   });
 }
-defineExpose({ restart });
+defineExpose({ start, restart });
 
 onMounted(() => {
   audio = new Audio();
   audio.loop = true;
   audio.preload = "auto";
-  audio.addEventListener("error", () => { missing.value = true; playing.value = false; stopWaiting(); }, { once: true });
+  audio.addEventListener("error", () => { missing.value = true; playing.value = false; }, { once: true });
   audio.src = props.src;
-  GESTURES.forEach((name) => window.addEventListener(name, onGesture, { passive: true }));
   document.addEventListener("visibilitychange", onVisibility);
-  void start(false);
 });
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(fading);
-  stopWaiting();
   document.removeEventListener("visibilitychange", onVisibility);
   audio?.pause();
   audio?.removeAttribute("src");
   audio = undefined;
-  void context?.close();
 });
 </script>
 

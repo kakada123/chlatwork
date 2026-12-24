@@ -7,7 +7,7 @@
 
     <section class="message dated" :class="state(1)" :aria-hidden="hidden(1)">
       <p class="line date" :class="on(1, 0)" lang="en"><span>27</span> <span>May</span> <span>2026</span></p>
-      <p class="line khmer" :class="on(1, 1)">ថ្ងៃដែលរឿងរ៉ាវរបស់យើងចាប់ផ្ដើម។</p>
+      <p class="line khmer" :class="on(1, 1)">ថ្ងៃដែលយើងបានជួបគ្នា<br>ហើយឥឡូវនេះ យើងនៅទីនេះ។</p>
     </section>
 
     <section class="message dated aside" :class="state(2)" :aria-hidden="hidden(2)">
@@ -25,7 +25,8 @@
     <section class="message greeting" :class="state(4)" :aria-hidden="hidden(4)" lang="en">
       <p class="line script merry" :class="on(4, 0)">Merry Christmas,</p>
       <p class="line script name" :class="on(4, 1)">O Neth <span class="heart">❤️</span></p>
-      <p class="line script signature" :class="on(4, 2)">Forever your B Kakada.</p>
+      <p class="line khmer beloved" :class="on(4, 2)" lang="km">ពៅមាស ប្រពន្ធរបស់ប្ដី</p>
+      <p class="line script signature" :class="on(4, 3)">Forever your B Kakada.</p>
     </section>
   </div>
 </template>
@@ -121,6 +122,7 @@ const on = (message: number, line: number) => ({ "is-on": props.progress[message
   text-shadow: 0 0 26px rgb(255 190 92 / 72%), 0 0 90px rgb(255 160 70 / 46%), 0 3px 14px rgb(3 6 22 / 60%);
 }
 .heart { display: inline-block; margin-left: -.06em; font-size: .4em; vertical-align: .3em; animation: beat 2.6s ease-in-out infinite; }
+.beloved { color: #ffd9dc; font-size: clamp(18px, min(5.4vw, 3dvh), 30px); line-height: 1.7; }
 /* The signature is uncovered from left to right, as a pen would leave it. */
 .signature {
   display: inline-block;
