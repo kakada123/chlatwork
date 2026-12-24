@@ -151,4 +151,8 @@ export class Act {
   }
 }
 
+/** Palms together at the chest, then a slow bow: the Khmer greeting. */
+export const sampeah = (a: Act, t: number, hold = 1) => a.hands(t, [75.500, 96], [84.500, 96], 0.4).look(t, 0, 4).mood(t + 0.2, "happy")
+  .head(t + 0.45, { y: 4, r: 0 }, 0.45).body(t + 0.45, { sy: 0.965 }, 0.45).head(t + 0.9 + hold, { y: 0 }, 0.4).body(t + 0.9 + hold, { sy: 1 }, 0.4);
+
 export const defineScenes = <T extends Record<string, Scene>>(scenes: T) => scenes;

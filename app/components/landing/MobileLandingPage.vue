@@ -51,8 +51,8 @@ const firstName = computed(() => visibleUser.value?.name?.trim().split(/\s+/)[0]
 const localizedGreeting = computed(() => t(greeting.value));
 const greetingLine = computed(() =>
   firstName.value
-    ? `${localizedGreeting.value}, ${firstName.value}! 👋`
-    : `${localizedGreeting.value}! 👋`,
+    ? `${localizedGreeting.value}, ${firstName.value}! 🙏`
+    : `${localizedGreeting.value}! 🙏`,
 );
 const userInitials = computed(() => {
   const source = visibleUser.value?.name

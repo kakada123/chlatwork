@@ -37,3 +37,10 @@ test("homepage motion respects reduced motion and never takes over scrolling", (
   assert.match(scroll, /passive: true/);
   assert.doesNotMatch(scroll, /preventDefault|"wheel"/);
 });
+
+test("Chlat greets visitors with a sampeah, not a wave", () => {
+  const journey = readFileSync("app/lib/chlat/scenes/journey.ts", "utf8");
+  for (const scene of ["arrive", "welcome"]) assert.match(journey, new RegExp(`^  ${scene}: \\{[\\s\\S]*?= greet\\(a, `, "m"));
+  assert.doesNotMatch(journey, /\bwave\(/);
+  assert.doesNotMatch(readFileSync("app/components/landing/MobileLandingPage.vue", "utf8"), /👋/);
+});

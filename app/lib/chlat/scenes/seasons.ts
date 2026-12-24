@@ -1,4 +1,4 @@
-import { defineScenes, type Act } from "../act";
+import { defineScenes, sampeah, type Act } from "../act";
 import { INK, at, box, heart, sheet, solid, stroke, shape, EDGE } from "../art";
 
 /** The calendar's own Chlat, dressed for the chosen day. The page shows a picture, not a number: a printed date would be wrong on every other day. */
@@ -18,9 +18,6 @@ const lantern = `${stroke("M0-22v7", "#8a5a34", 2)}<ellipse rx="17" ry="14" fill
 const offering = `<ellipse cy="8" rx="24" ry="5" fill="url(#chlat-gold)"/><path d="M-12 9h24l-4 8H-8z" fill="url(#chlat-gold)"/>${[-13, 0, 13].map((x) => `<circle cx="${x}" cy="1" r="7" fill="#fff" stroke="var(--chlat-rim)"/><circle cx="${x - 2}" cy="0" r="1" fill="#8a5a34"/><circle cx="${x + 2}" cy="2" r="1" fill="#8a5a34"/>`).join("")}${stroke("M-5-5v-17M0-6v-20M5-5v-17", "#b3563d", 1.800)}<g fill="#ff9a3c"><circle cx="-5" cy="-23" r="1.800"/><circle cy="-27" r="1.800"/><circle cx="5" cy="-23" r="1.800"/></g>`;
 const HOLD = { l: [57, 118], r: [103, 118] } as { l: [number, number]; r: [number, number] };
 
-/** Palms together at the chest, then a slow bow: the Khmer greeting. */
-const sampeah = (a: Act, t: number, hold = 1) => a.hands(t, [75.500, 96], [84.500, 96], 0.4).look(t, 0, 4).mood(t + 0.2, "happy")
-  .head(t + 0.45, { y: 4, r: 0 }, 0.45).body(t + 0.45, { sy: 0.965 }, 0.45).head(t + 0.9 + hold, { y: 0 }, 0.4).body(t + 0.9 + hold, { sy: 1 }, 0.4);
 const drift = (art: string[], y = -8) => Object.fromEntries(art.map((one, i) => [`d${i}`, { art: one, at: [16 + i * (128 / (art.length - 1)), y] as [number, number], hidden: true }]));
 const fall = (a: Act, t: number, count: number, to = 128) => {
   for (let i = 0; i < count; i++) {

@@ -1,16 +1,23 @@
-import { defineScenes, type Act } from "../act";
-import { INK, at, box, coin, friend, heart, note, openBox, pdf, photo, play, qr, solid, stroke, tile, text, EDGE } from "../art";
+import { defineScenes, sampeah, type Act } from "../act";
+import { INK, at, box, coin, friend, heart, note, openBox, pdf, photo, play, qr, solid, stroke, tile, text, shape, EDGE } from "../art";
 
-function wave(a: Act, t: number, times = 3) {
-  a.hand(t, "r", [128, 66], 0.24, "back.out(1.6)").mood(t, "happy").body(t, { r: -3 }).head(t, { r: 6 });
-  for (let i = 0; i < times; i++) a.hand(t + 0.26 + i * 0.3, "r", [138, 60], 0.15, "sine.inOut").hand(t + 0.41 + i * 0.3, "r", [122, 58], 0.15, "sine.inOut");
-  return t + 0.26 + times * 0.3;
+/** Two palms pressed together, fingers up. Round hands alone read as fists at this size. */
+const PALMS = { palms: { art: `${shape("M0 10C-7 10-8 4-7-1-6-8-3-14-.6-17c.8-1 1.200 0 1.200 1V10z", "url(#chlat-hand)")}${shape("M0 10C7 10 8 4 7-1 6-8 3-14 .6-17c-.8-1-1.200 0-1.200 1V10z", "url(#chlat-hand)")}${stroke("M0-14V9", "#a3b3dc", 1.200)}`, at: [80, 94] as [number, number], layer: "top" as const, hidden: true } };
+/** Chlat greets the Khmer way: sampeah and a bow, never a wave. */
+function greet(a: Act, t: number, hold: number) {
+  sampeah(a, t, hold);
+  const end = t + 1.3 + hold;
+  // Tuck the round hands behind the palms so only the wrists show.
+  a.hands(t + 0.4, [78.500, 100], [81.500, 100], 0.14);
+  a.put(t, "palms", { sx: 0.7, sy: 0.7 }).prop(t + 0.26, "palms", { o: 1, sx: 1, sy: 1 }, 0.16, "power2.out")
+    .prop(t + 0.45, "palms", { y: 97 }, 0.45).prop(t + 0.9 + hold, "palms", { y: 94 }, 0.4).prop(end, "palms", { o: 0 }, 0.12);
+  return end;
 }
 const mini = (art: string, scale: number) => `<g transform="scale(${scale})">${art}</g>`;
 
 export default defineScenes({
   arrive: {
-    accent: INK.red, wear: ["krama"], props: {}, rest: { l: [49, 113], r: [111, 113] },
+    accent: INK.red, wear: ["krama"], props: PALMS, rest: { l: [49, 113], r: [111, 113] },
     act(a) {
       a.tl.set(a.pose.all, { x: 190 }, 0).to(a.pose.all, { x: -6, duration: 0.85, ease: "power1.out" }, 0);
       // Each stride: one foot lifts while the other pushes, and the arms swing against them.
@@ -24,13 +31,14 @@ export default defineScenes({
       a.tl.set(a.pose.body, { r: -9 }, 0);
       a.mood(0, "wow").look(0, -5, 0).feet(0.84, [68, 133], [92, 133], 0.12).body(0.84, { r: 9 }, 0.14, "power2.out").body(1, { r: 0 }, 0.6, "elastic.out(1,.4)").hands(0.84, [44, 100], [112, 100], 0.16).hand(1.05, "l", [49, 113], 0.3);
       a.tl.to(a.pose.all, { x: 0, sy: 1, duration: 0.25 }, 0.98);
-      const end = wave(a, 1.1, 4);
-      a.look(1.1, -3, 1).talk(1.3, 4).home(end + 0.1, 0.5);
+      // "Chumreap suor", spoken as the palms meet.
+      const end = greet(a, 1.15, 0.8);
+      a.talk(1.6, 4).home(end + 0.05, 0.5);
     },
   },
   welcome: {
-    accent: INK.red, wear: ["krama"], props: {}, rest: { l: [49, 113], r: [111, 113] },
-    act(a) { const end = wave(a, 0, 3); a.hop(0.2, 12).sparks(0.4, 80, 78).home(end + 0.1); },
+    accent: INK.red, wear: ["krama"], props: PALMS, rest: { l: [49, 113], r: [111, 113] },
+    act(a) { const end = greet(a, 0, 0.7); a.talk(0.45, 4).sparks(0.7, 80, 78).home(end + 0.05); },
   },
   toolbox: {
     accent: INK.red, wear: ["krama", "capBlue"],
