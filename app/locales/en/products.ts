@@ -1701,6 +1701,7 @@ export default {
   "products.moments.copy.public_page.create_own": "Create your own Moment",
   "products.moments.final_scene.celebrate": "Celebrate",
   "products.moments.audio.title": "Birthday music",
+  "products.moments.audio.holiday_title": "Holiday music",
   "products.moments.audio.description": "Listen to a track, choose a section, then preview and apply it. Music is optional.",
   "products.moments.audio.search": "Search tracks",
   "products.moments.audio.empty": "No tracks found.",

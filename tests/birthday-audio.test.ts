@@ -5,6 +5,7 @@ import {
   formatBirthdayAudioTime,
   readBirthdayAudioCatalog,
   readBirthdayAudioClip,
+  readMomentAudio,
 } from "../app/lib/birthday-audio.ts";
 import { BIRTHDAY_AUDIO_TRACKS } from "../api/src/moments/birthday-audio.ts";
 import { createBirthdayAudioPlayer } from "../app/lib/birthday-audio-player.ts";
@@ -26,9 +27,19 @@ test("local birthday preview carries the saved clip without leaking it into anot
   assert.equal(buildPreviewMoment({ ...draft, occasion: "WEDDING" }, []).blocks[0]!.data.birthdayAudio, undefined);
 });
 
-test("birthday catalog points at all ten bundled audio files", () => {
-  assert.equal(BIRTHDAY_AUDIO_TRACKS.length, 10);
-  assert.equal(new Set(BIRTHDAY_AUDIO_TRACKS.map((track) => track.id)).size, 10);
+test("holiday Moments carry Christmas music, and songs never cross occasions", () => {
+  const holiday = { trackId: "holiday-001", startMs: 0, endMs: 30_000 };
+  const birthday = { trackId: "hbd-001", startMs: 0, endMs: 30_000 };
+  assert.deepEqual(readMomentAudio("HOLIDAY", holiday), holiday);
+  assert.deepEqual(readMomentAudio("BIRTHDAY", birthday), birthday);
+  assert.equal(readMomentAudio("HOLIDAY", birthday), null);
+  assert.equal(readMomentAudio("BIRTHDAY", holiday), null);
+  assert.equal(readMomentAudio("VOTING", holiday), null);
+});
+
+test("birthday catalog points at every bundled audio files", () => {
+  assert.equal(BIRTHDAY_AUDIO_TRACKS.length, 11);
+  assert.equal(new Set(BIRTHDAY_AUDIO_TRACKS.map((track) => track.id)).size, 11);
   for (const track of BIRTHDAY_AUDIO_TRACKS) {
     assert.ok(existsSync(new URL(`../api/src/moments/assets/hbd/${track.fileName}`, import.meta.url)), track.fileName);
     assert.ok(track.durationMs > 1000);

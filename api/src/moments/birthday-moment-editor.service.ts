@@ -17,7 +17,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { basename } from 'node:path';
 import { PrismaService } from '../prisma/prisma.service';
-import { readBirthdayAudioClip } from './birthday-audio';
+import { audioFitsOccasion, readBirthdayAudioClip } from './birthday-audio';
 import { readBirthdayStorySettings } from './birthday-story';
 import {
   readBirthdayAccessState,
@@ -375,7 +375,7 @@ export class BirthdayMomentEditorService {
     const birthdayUnlock = readBirthdayUnlock(dto.birthdayUnlock);
     if (dto.birthdayUnlock != null && !birthdayUnlock)
       throw new BadRequestException('Choose a valid birthday day and month');
-    if (dto.birthdayAudio != null && !audio)
+    if (dto.birthdayAudio != null && (!audio || !audioFitsOccasion('BIRTHDAY', audio.trackId)))
       throw new BadRequestException('Choose a valid birthday track and clip');
     const story = readBirthdayStorySettings(dto.birthdayStory);
     if (dto.birthdayStory != null && !story)

@@ -23,6 +23,17 @@ describe('birthday story storage', () => {
     expect(blocks.find((block: { type: string }) => block.type === 'SECRET').data.message).toBe(draft.secretMessage);
   });
 
+  it('keeps Christmas music with a holiday Moment and refuses songs from another occasion', async () => {
+    const { service, prisma } = fixture();
+    const holiday = { trackId: 'holiday-001', startMs: 0, endMs: 30000 };
+    const birthday = { trackId: 'hbd-001', startMs: 0, endMs: 30000 };
+    await service.create('owner', { ...draft, occasion: 'HOLIDAY', birthdayAudio: holiday });
+    expect(prisma.moment.create.mock.calls[0][0].data.blocks.create[0].data.birthdayAudio).toEqual(holiday);
+    await expect(service.create('owner', { ...draft, occasion: 'HOLIDAY', birthdayAudio: birthday })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create('owner', { ...draft, birthdayAudio: holiday })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create('owner', { ...draft, occasion: 'WEDDING', birthdayAudio: holiday })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('rejects invalid or nonbirthday configuration before creating any rows', async () => {
     const { service, prisma } = fixture();
     for (const birthdayStory of [{ ...story, scenes: ['cake', 'gift'] }, { ...story, cake: { design: 'CLASSIC', candles: 99 } }]) {

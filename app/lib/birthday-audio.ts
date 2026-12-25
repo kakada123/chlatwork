@@ -46,6 +46,18 @@ export function readBirthdayAudioClip(value: unknown, tracks?: readonly Birthday
   return { trackId, startMs, endMs };
 }
 
+/** Each occasion offers its own songs: a holiday track never lands in a birthday, or the other way round. */
+export function audioFitsOccasion(occasion: unknown, trackId: string) {
+  const holiday = trackId.startsWith("holiday-");
+  return occasion === "HOLIDAY" ? holiday : occasion === "BIRTHDAY" && !holiday;
+}
+
+/** The saved music of a Moment, or null when it has none or it belongs to another occasion. */
+export function readMomentAudio(occasion: unknown, value: unknown): BirthdayAudioClip | null {
+  const clip = readBirthdayAudioClip(value);
+  return clip && audioFitsOccasion(occasion, clip.trackId) ? clip : null;
+}
+
 export function formatBirthdayAudioTime(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

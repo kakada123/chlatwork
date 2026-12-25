@@ -6,7 +6,7 @@ import BirthdayMusicPlayer from "~/components/moments/BirthdayMusicPlayer.vue";
 import BirthdayCelebration from "~/components/moments/BirthdayCelebration.vue";
 import BirthdayStoryExperience from "~/components/moments/BirthdayStoryExperience.vue";
 import { readBirthdayStorySettings } from "~/lib/birthday-story";
-import { readBirthdayAudioClip } from "~/lib/birthday-audio";
+import { readMomentAudio } from "~/lib/birthday-audio";
 import {
   MOMENT_COPY,
   getMomentOccasionCopy,
@@ -102,9 +102,7 @@ let holdTimer: ReturnType<typeof setTimeout> | null = null;
 const heroBlock = computed(() =>
   props.moment.blocks.find((block) => block.type === "HERO"),
 );
-const birthdayAudio = computed(() => props.moment.occasion === "BIRTHDAY"
-  ? readBirthdayAudioClip(heroBlock.value?.data.birthdayAudio)
-  : null);
+const birthdayAudio = computed(() => readMomentAudio(props.moment.occasion, heroBlock.value?.data.birthdayAudio));
 const birthdayStory = computed(() => props.moment.occasion === "BIRTHDAY"
   ? readBirthdayStorySettings(heroBlock.value?.data.birthdayStory)
   : null);

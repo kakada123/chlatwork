@@ -31,7 +31,7 @@ import type { RespondMomentRsvpDto } from './dto/respond-moment-rsvp.dto';
 import type { RespondMomentVoteDto } from './dto/respond-moment-vote.dto';
 import type { UpdateMomentPollOptionsDto } from './dto/update-moment-poll-options.dto';
 import type { CurrentUser } from '../auth/types';
-import { readBirthdayAudioClip } from './birthday-audio';
+import { audioFitsOccasion, readBirthdayAudioClip } from './birthday-audio';
 import { readBirthdayStorySettings } from './birthday-story';
 import {
   BIRTHDAY_ACCESS_MAX_AGE,
@@ -121,8 +121,8 @@ export class MomentsService {
       throw new BadRequestException('Choose valid birthday story settings');
     }
     const birthdayAudio = readBirthdayAudioClip(dto.birthdayAudio);
-    if (dto.birthdayAudio != null && (dto.occasion !== 'BIRTHDAY' || !birthdayAudio)) {
-      throw new BadRequestException('Choose a valid birthday track and a clip of at least one second');
+    if (dto.birthdayAudio != null && (!birthdayAudio || !audioFitsOccasion(dto.occasion, birthdayAudio.trackId))) {
+      throw new BadRequestException('Choose a track made for this occasion and a clip of at least one second');
     }
     const now = new Date();
     const activeCount = await this.prisma.moment.count({

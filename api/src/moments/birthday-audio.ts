@@ -60,6 +60,12 @@ export const BIRTHDAY_AUDIO_TRACKS = [
     fileName: 'hdb-010-hbd-o-sml.m4a',
     durationMs: 207562,
   },
+  {
+    id: 'holiday-001',
+    title: 'We Wish You a Merry Christmas',
+    fileName: 'holiday-001-merry-christmas.m4a',
+    durationMs: 33900,
+  },
 ] as const;
 
 export interface BirthdayAudioClip {
@@ -90,6 +96,12 @@ export function readBirthdayAudioClip(
   )
     return null;
   return { trackId: track.id, startMs, endMs };
+}
+
+/** Each occasion offers its own songs: a holiday track never lands in a birthday, or the other way round. */
+export function audioFitsOccasion(occasion: unknown, trackId: string): boolean {
+  const holiday = trackId.startsWith('holiday-');
+  return occasion === 'HOLIDAY' ? holiday : occasion === 'BIRTHDAY' && !holiday;
 }
 
 export function formatBirthdayAudioTime(milliseconds: number): string {

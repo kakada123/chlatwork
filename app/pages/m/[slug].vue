@@ -5,7 +5,7 @@ import MomentExperience from "~/components/moments/MomentExperience.vue";
 import MomentLanguageToggle from "~/components/moments/MomentLanguageToggle.vue";
 import BirthdayUnlockGate from "~/components/moments/BirthdayUnlockGate.vue";
 import BirthdayMusicPlayer from "~/components/moments/BirthdayMusicPlayer.vue";
-import { readBirthdayAudioClip } from "~/lib/birthday-audio";
+import { readBirthdayAudioClip, readMomentAudio } from "~/lib/birthday-audio";
 import { birthdayStoryThemeStyle, readBirthdayStorySettings } from "~/lib/birthday-story";
 import type { PublicMoment } from "~/types/moment";
 
@@ -31,8 +31,8 @@ const birthdayError = ref("");
 const musicPlayer = ref<{ requestPlay: () => void } | null>(null);
 const birthdayAudio = computed(() => {
   if (moment.value?.status === "birthday-locked") return readBirthdayAudioClip(moment.value.birthdayAudio);
-  if (moment.value?.status !== "ready" || moment.value.occasion !== "BIRTHDAY") return null;
-  return readBirthdayAudioClip(moment.value.blocks.find(block => block.type === "HERO")?.data.birthdayAudio);
+  if (moment.value?.status !== "ready") return null;
+  return readMomentAudio(moment.value.occasion, moment.value.blocks.find(block => block.type === "HERO")?.data.birthdayAudio);
 });
 const birthdayStyle = computed(() => {
   const hero = moment.value?.status === "ready" ? moment.value.blocks.find(block => block.type === "HERO") : undefined;

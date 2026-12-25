@@ -2,6 +2,7 @@
 import { useAppI18n } from "~/composables/useAppI18n";
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import {
+  audioFitsOccasion,
   formatBirthdayAudioTime,
   getBirthdayAudioTrack,
   readBirthdayAudioClip,
@@ -13,13 +14,15 @@ import { createBirthdayAudioPlayer } from "~/lib/birthday-audio-player";
 const props = withDefaults(defineProps<{
   modelValue?: BirthdayAudioClip | null;
   locale?: "en" | "km";
-}>(), { modelValue: null, locale: "en" });
+  occasion?: "BIRTHDAY" | "HOLIDAY";
+}>(), { modelValue: null, locale: "en", occasion: "BIRTHDAY" });
 const { t } = useAppI18n(computed(() => props.locale === "km"));
 const emit = defineEmits<{ "update:modelValue": [value: BirthdayAudioClip | null] }>();
 
 
-const copy = computed(() => ({ title: t("products.moments.audio.title"), description: t("products.moments.audio.description"), search: t("products.moments.audio.search"), empty: t("products.moments.audio.empty"), preview: t("products.moments.audio.preview"), stop: t("products.moments.audio.stop"), choose: t("products.moments.audio.choose"), chosen: t("products.moments.audio.chosen"), start: t("products.moments.audio.start"), end: t("products.moments.audio.end"), length: t("products.moments.audio.length"), trim: t("products.moments.audio.trim"), previewClip: t("products.moments.audio.preview_clip"), apply: t("products.moments.audio.apply"), beforeApply: t("products.moments.audio.before_apply"), selected: t("products.moments.audio.selected"), none: t("products.moments.audio.none"), remove: t("products.moments.audio.remove"), loading: t("products.moments.audio.loading"), playing: t("products.moments.audio.playing"), error: t("products.moments.audio.error"), catalogError: t("products.moments.audio.catalog_error"), retry: t("products.moments.audio.retry") }));
-const { tracks, loading: catalogLoading, error: catalogError, refresh: reloadCatalog } = useBirthdayAudioCatalog();
+const copy = computed(() => ({ title: t(props.occasion === "HOLIDAY" ? "products.moments.audio.holiday_title" : "products.moments.audio.title"), description: t("products.moments.audio.description"), search: t("products.moments.audio.search"), empty: t("products.moments.audio.empty"), preview: t("products.moments.audio.preview"), stop: t("products.moments.audio.stop"), choose: t("products.moments.audio.choose"), chosen: t("products.moments.audio.chosen"), start: t("products.moments.audio.start"), end: t("products.moments.audio.end"), length: t("products.moments.audio.length"), trim: t("products.moments.audio.trim"), previewClip: t("products.moments.audio.preview_clip"), apply: t("products.moments.audio.apply"), beforeApply: t("products.moments.audio.before_apply"), selected: t("products.moments.audio.selected"), none: t("products.moments.audio.none"), remove: t("products.moments.audio.remove"), loading: t("products.moments.audio.loading"), playing: t("products.moments.audio.playing"), error: t("products.moments.audio.error"), catalogError: t("products.moments.audio.catalog_error"), retry: t("products.moments.audio.retry") }));
+const { tracks: catalog, loading: catalogLoading, error: catalogError, refresh: reloadCatalog } = useBirthdayAudioCatalog();
+const tracks = computed(() => catalog.value.filter((track) => audioFitsOccasion(props.occasion, track.id)));
 const inputId = useId();
 const search = ref("");
 const audio = ref<HTMLAudioElement | null>(null);

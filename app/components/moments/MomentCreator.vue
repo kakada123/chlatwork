@@ -24,6 +24,7 @@ import BirthdayWishGenerator from "~/components/moments/BirthdayWishGenerator.vu
 import BirthdayStoryEditor from "~/components/moments/BirthdayStoryEditor.vue";
 import { createBirthdayStorySettings } from "~/lib/birthday-story";
 import { alignBirthdayStoryMemories, reorderBirthdayPhotos } from "~/lib/birthday-story-editor";
+import { readMomentAudio } from "~/lib/birthday-audio";
 import { BIRTHDAY_EDIT_TOO_LARGE, buildBirthdayEditForm, hydrateBirthdayMoment } from "~/lib/birthday-story-edit";
 import {
   getMomentDefaultStory,
@@ -484,7 +485,7 @@ function buildCreatePayload() {
     birthdayUnlock: draft.occasion === "BIRTHDAY"
       ? birthdayUnlockEnabled.value ? parseBirthdayUnlock(birthdayUnlockDay.value, birthdayUnlockMonth.value) : isEditing.value || birthdayUnlockTouched.value ? null : undefined
       : undefined,
-    birthdayAudio: draft.occasion === "BIRTHDAY" ? draft.birthdayAudio ?? undefined : undefined,
+    birthdayAudio: readMomentAudio(draft.occasion, draft.birthdayAudio) ?? undefined,
     birthdayStory: draft.occasion === "BIRTHDAY" && draft.birthdayStory
       ? alignBirthdayStoryMemories(draft.birthdayStory, photos.value)
       : undefined,
@@ -955,6 +956,7 @@ onBeforeUnmount(() => {
               <textarea id="secret-message" v-model="draft.secretMessage" maxlength="1500" rows="5" class="field-input mt-2 resize-y" @input="secretTouched = true" />
               <p class="field-help">{{ creatorCopy.secretHelp }}</p>
             </div>
+            <BirthdayAudioEditor v-if="draft.occasion === 'HOLIDAY'" v-model="draft.birthdayAudio" :locale="locale" occasion="HOLIDAY" />
             <div v-else-if="birthdayStage === 'unlock'" class="birthday-unlock-fields">
               <label class="birthday-unlock-toggle"><input id="birthday-unlock-enabled" v-model="birthdayUnlockEnabled" type="checkbox" @change="birthdayUnlockTouched = true" /><strong>{{ t("products.moments.ask_for_the_birthday_before_opening") }}</strong></label>
               <p class="field-help">{{ t("products.moments.optional_the_recipient_enters_the_correct_day_and_month_no_birth_year_is_collected") }}</p>
@@ -1076,6 +1078,7 @@ onBeforeUnmount(() => {
               />
               <p class="field-help">{{ creatorCopy.secretHelp }}</p>
             </div>
+            <BirthdayAudioEditor v-if="draft.occasion === 'HOLIDAY'" v-model="draft.birthdayAudio" :locale="locale" occasion="HOLIDAY" />
             <fieldset v-if="draft.occasion === 'INVITATION'" class="invitation-fields">
               <legend class="field-label">{{ creatorCopy.invitationDetails }}</legend>
               <div class="mt-3 grid gap-5 sm:grid-cols-2">

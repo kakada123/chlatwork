@@ -35,7 +35,7 @@ describe('BirthdayAudioService', () => {
 
   it('exposes a stable public catalog without bundled filenames or filesystem paths', () => {
     const catalog = service.listTracks();
-    expect(catalog).toHaveLength(10);
+    expect(catalog).toHaveLength(11);
     expect(catalog[0]).toEqual({
       id: 'hbd-001',
       title: firstTrack.title,

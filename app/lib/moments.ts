@@ -1,4 +1,5 @@
 import { getMomentOccasion } from "../data/moments.ts";
+import { readMomentAudio } from "./birthday-audio.ts";
 import { readBirthdayStorySettings } from "./birthday-story.ts";
 import {
   MOMENT_COPY,
@@ -87,12 +88,13 @@ export function buildPreviewMoment(
   draft: MomentDraft,
   photoUrls: string[],
 ): ReadyMoment {
+  const draftAudio = readMomentAudio(draft.occasion, draft.birthdayAudio);
   const blocks: MomentBlock[] = [
     {
       id: "preview-hero",
       type: "HERO",
       position: 0,
-      data: { title: draft.title, ...(draft.occasion === "BIRTHDAY" && draft.birthdayAudio ? { birthdayAudio: { ...draft.birthdayAudio } } : {}), ...(draft.occasion === "BIRTHDAY" && draft.birthdayStory ? { birthdayStory: readBirthdayStorySettings(draft.birthdayStory) } : {}) },
+      data: { title: draft.title, ...(draftAudio ? { birthdayAudio: draftAudio } : {}), ...(draft.occasion === "BIRTHDAY" && draft.birthdayStory ? { birthdayStory: readBirthdayStorySettings(draft.birthdayStory) } : {}) },
     },
     {
       id: "preview-message",

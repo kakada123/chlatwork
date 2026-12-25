@@ -1701,6 +1701,7 @@ export default {
   "products.moments.copy.public_page.create_own": "បង្កើត Moment របស់អ្នក",
   "products.moments.final_scene.celebrate": "អបអរ",
   "products.moments.audio.title": "តន្ត្រីថ្ងៃកំណើត",
+  "products.moments.audio.holiday_title": "តន្ត្រីថ្ងៃឈប់សម្រាក",
   "products.moments.audio.description": "ស្តាប់បទចម្រៀង ជ្រើសរើសផ្នែកណាមួយ រួចសាកស្តាប់ និងអនុវត្ត។ តន្ត្រីជាជម្រើសបន្ថែម។",
   "products.moments.audio.search": "ស្វែងរកបទចម្រៀង",
   "products.moments.audio.empty": "រកមិនឃើញបទចម្រៀង។",
