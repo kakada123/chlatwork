@@ -167,6 +167,15 @@ export default defineNuxtConfig({
     "/merry-christmas/**": {
       headers: { ...securityHeaders, "X-Robots-Tag": "noindex, nofollow, noarchive" },
     },
+    // Room 13 is a prebuilt static game in public/games/room-13 with relative asset paths,
+    // so the folder address must land on the file itself or its scripts resolve one level up.
+    "/games/room-13": {
+      redirect: {
+        to: "/games/room-13/index.html",
+        statusCode: 302,
+      },
+      headers: securityHeaders,
+    },
     "/km": {
       redirect: {
         to: "/",
