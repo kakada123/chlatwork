@@ -17,6 +17,7 @@ const MESSAGES: Record<VaultErrorCode | "NETWORK", string> = {
   CONFLICT: "tools.expenseVault.errorConflict",
   LOCKED: "tools.expenseVault.errorLocked",
   RECORD_TOO_LARGE: "tools.expenseVault.errorRecordTooLarge",
+  VAULT_TOO_LARGE: "tools.expenseVault.errorVaultTooLarge",
   VERIFICATION_FAILED: "tools.expenseVault.errorVerificationFailed",
   UNSUPPORTED_BROWSER: "tools.expenseVault.errorUnsupportedBrowser",
   NETWORK: "tools.expenseVault.errorNetwork",

@@ -9,6 +9,7 @@ import {
   IsInt,
   IsString,
   IsUUID,
+  IsOptional,
   Matches,
   Max,
   MaxLength,
@@ -27,12 +28,15 @@ import {
   VAULT_KEY_KINDS,
   VAULT_MAX_BATCH,
   VAULT_MAX_CIPHERTEXT_BASE64,
+  VAULT_MAX_RECORDS,
+  VAULT_PLAINTEXT_BODY_BYTES,
   VAULT_RECORD_TYPES,
 } from '../expense-vault.constants';
 
 const BASE64 =
   /^(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const MAX_INT = 2_147_483_647;
+const AMOUNT = /^(?:|(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?)$/;
 
 export class VaultWrappedKeyDto {
   @IsInt()
@@ -204,4 +208,77 @@ export class EraseVaultDto extends VaultTargetDto {
   // Cancelling keeps legacy plaintext; erasing destroys ciphertext nobody can restore.
   @IsIn(['CANCEL_MIGRATION', 'ERASE_ENCRYPTED_DATA'])
   action!: 'CANCEL_MIGRATION' | 'ERASE_ENCRYPTED_DATA';
+}
+
+export class VaultPlaintextEntryDto {
+  @IsUUID()
+  id!: string;
+
+  @IsIn(['expense', 'income'])
+  type!: 'expense' | 'income';
+
+  @IsString()
+  @Matches(/^(?:|\d{4}-\d{2}-\d{2})$/)
+  date!: string;
+
+  @IsString()
+  @MaxLength(120)
+  category!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  customCategory?: string;
+
+  @IsString()
+  @MaxLength(500)
+  note!: string;
+
+  @IsBoolean()
+  showNote!: boolean;
+
+  @IsString()
+  @MaxLength(64)
+  @Matches(AMOUNT)
+  amount!: string;
+}
+
+export class VaultPlaintextProfileDto {
+  @IsIn(['USD', 'KHR'])
+  currency!: 'USD' | 'KHR';
+
+  @IsIn(['all', 'month', 'week', 'today'])
+  rangeMode!: 'all' | 'month' | 'week' | 'today';
+
+  @IsIn(['monthly', 'weekly'])
+  budgetPeriod!: 'monthly' | 'weekly';
+
+  @IsString()
+  @MaxLength(64)
+  @Matches(AMOUNT)
+  budgetAmount!: string;
+
+  @IsString()
+  @MaxLength(VAULT_PLAINTEXT_BODY_BYTES)
+  raw!: string;
+}
+
+/** Everything the owner's browser decrypted, handed back so the account stops being encrypted. */
+export class RestorePlaintextDto extends VaultTargetDto {
+  // The last change the browser decrypted. A later one means its copy is no longer complete.
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  lastSeq!: number;
+
+  @ValidateNested()
+  @Type(() => VaultPlaintextProfileDto)
+  profile!: VaultPlaintextProfileDto;
+
+  // In list order: an entry's place here becomes its position.
+  @IsArray()
+  @ArrayMaxSize(VAULT_MAX_RECORDS)
+  @ValidateNested({ each: true })
+  @Type(() => VaultPlaintextEntryDto)
+  entries!: VaultPlaintextEntryDto[];
 }

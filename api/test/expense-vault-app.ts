@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../src/auth/auth.module';
 import { ExpensesModule } from '../src/expenses/expenses.module';
+import { acceptVaultPlaintextBody } from '../src/expenses/vault/plaintext-body';
 import { FavoritesModule } from '../src/favorites/favorites.module';
 import { FeatureAvailabilityModule } from '../src/feature-availability/feature-availability.module';
 import { PrismaModule } from '../src/prisma/prisma.module';
@@ -39,6 +40,7 @@ export async function createExpenseVaultTestApp(logger?: LoggerService) {
   const app = await NestFactory.create(ExpenseVaultTestModule, {
     logger: logger ?? ['error', 'warn'],
   });
+  acceptVaultPlaintextBody(app);
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );

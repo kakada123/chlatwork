@@ -65,6 +65,7 @@ export type VaultErrorCode =
   | "CONFLICT"
   | "LOCKED"
   | "RECORD_TOO_LARGE"
+  | "VAULT_TOO_LARGE"
   | "VERIFICATION_FAILED"
   | "UNSUPPORTED_BROWSER";
 

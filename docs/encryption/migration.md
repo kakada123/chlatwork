@@ -41,3 +41,29 @@ later edits are not undone. If the vault was cancelled and created again, the ol
 
 A restored backup from before a migration would bring readable rows back. After any restore, check for
 accounts that had a vault.
+
+## Turning encryption off
+
+A user can go back to readable expenses from **Privacy and lock → More options → Turn off protection**. Nothing
+is lost, and existing vaults are not changed by this feature.
+
+1. The user confirms with the password, the passkey or the recovery key. That opens a session of its own.
+2. The browser downloads every record again and decrypts it with that session.
+3. It sends the entries in list order, the budget settings and the old pasted text to `POST /plaintext`.
+4. The server checks that the vault has not changed since (`lastSeq`) and that the entries are exactly the ones
+   it stores. It cannot check their content, because it cannot read the records.
+5. In one transaction it deletes the vault, its keys and its records, and writes the readable rows.
+
+Until step 5 succeeds the account stays encrypted and no readable copy exists on the server, so a failed or
+interrupted attempt changes nothing and can simply be repeated. There is no half-finished state to resume.
+
+| Limit | Detail |
+| --- | --- |
+| Size | Everything travels in one request of at most 4 MB (the browser refuses above 3.8 MB). That is roughly 15,000 to 25,000 entries. A larger vault cannot be turned off this way |
+| Other devices | A device that still remembers the vault shows "Your protected expenses changed" once and asks the user to confirm |
+| Copies | Ciphertext in backups stays until they expire. From now on the server, its backups and the Telegram bot can read the expenses again |
+| Key change limit | Counts as a key change: 20 in 10 minutes per account |
+
+The page that sent the request is trusted with the result, as it is with every decrypted entry. A hostile script
+in the protected page could already read everything, so this adds no new exposure.
+

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, LifeBuoy, RefreshCw, ScanFace } from "lucide-vue-next";
+import { KeyRound, LifeBuoy, LockOpen, RefreshCw, ScanFace } from "lucide-vue-next";
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useExpenseVault } from "~/composables/useExpenseVault";
 import { useVaultDuration, useVaultMessages } from "~/composables/useVaultMessages";
@@ -9,7 +9,7 @@ import VaultDialog from "./VaultDialog.vue";
 import VaultRecoveryKeyStep from "./VaultRecoveryKeyStep.vue";
 import VaultSecretInput from "./VaultSecretInput.vue";
 
-type View = "menu" | "passphrase" | "recovery" | "rotate" | "passkey";
+type View = "menu" | "passphrase" | "recovery" | "rotate" | "passkey" | "off";
 const emit = defineEmits<{ close: [] }>();
 const { t } = useAppI18n();
 const vault = useExpenseVault();
@@ -46,6 +46,7 @@ const title = computed(() => {
   if (view.value === "recovery") return t("tools.expenseVault.newRecoveryKey");
   if (view.value === "rotate") return t("tools.expenseVault.rotateKeys");
   if (view.value === "passkey") return t("tools.expenseVault.addPasskey");
+  if (view.value === "off") return t("tools.expenseVault.turnOff");
   return t("tools.expenseVault.settingsTitle");
 });
 const description = computed(() => {
@@ -57,6 +58,7 @@ const description = computed(() => {
       ? t("tools.expenseVault.changePassphraseDescription")
       : t("tools.expenseVault.addPassphraseDescription");
   if (view.value === "passkey") return t("tools.expenseVault.addPasskeyDescription");
+  if (view.value === "off") return t("tools.expenseVault.turnOffDescription");
   return t("tools.expenseVault.settingsDescription");
 });
 
@@ -91,6 +93,12 @@ const submit = (proof: () => VaultSecret | Promise<VaultSecret>) =>
       await vault.changePassphrase(await proof(), next.value);
       open("menu");
       done.value = t("tools.expenseVault.passphraseChanged");
+      return;
+    }
+    if (view.value === "off") {
+      await vault.turnOff(await proof());
+      // The expenses are ordinary again, so there is nothing left here to set.
+      emit("close");
       return;
     }
     if (view.value === "passkey") {
@@ -203,6 +211,9 @@ const commit = () =>
         <button type="button" class="vault-secondary mt-2 w-full !justify-start" @click="open('rotate')">
           <RefreshCw class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.rotateKeys") }}
         </button>
+        <button type="button" class="vault-secondary mt-2 w-full !justify-start" data-vault-turn-off @click="open('off')">
+          <LockOpen class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.turnOff") }}
+        </button>
       </details>
     </div>
 
@@ -244,7 +255,7 @@ const commit = () =>
         {{ mismatch ? t("tools.expenseVault.passphraseMismatch") : message(vault.failure.value) }}
       </p>
       <button v-if="typesPassword || byRecoveryKey" type="submit" :disabled="busy || !(byRecoveryKey ? recoveryKey : current)" class="vault-primary">
-        {{ busy ? t("tools.expenseVault.working") : t("tools.expenseVault.continue") }}
+        {{ busy ? t("tools.expenseVault.working") : view === "off" ? t("tools.expenseVault.turnOffNow") : t("tools.expenseVault.continue") }}
       </button>
       <!-- Not a submit button: its own tap has to reach the passkey prompt. -->
       <button

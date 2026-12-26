@@ -7,9 +7,11 @@ import type {
   ExpenseMigrationTransport,
   LegacyPage,
 } from "./expense-vault.migration.ts";
+import type { ExpenseTurnOffTransport } from "./expense-vault.turn-off.ts";
 
 export type EraseAction = "CANCEL_MIGRATION" | "ERASE_ENCRYPTED_DATA";
-export type ExpenseVaultTransport = ExpenseMigrationTransport & {
+export type ExpenseVaultTransport = ExpenseMigrationTransport &
+  ExpenseTurnOffTransport & {
   erase(vaultId: string, action: EraseAction): Promise<RemoteVault>;
 };
 
@@ -32,6 +34,7 @@ export function createExpenseVaultTransport(): ExpenseVaultTransport {
         query: after === undefined ? {} : { after },
       }),
     commitMigration: (body) => send<ExistingVault>("/commit", "POST", body),
+    restorePlaintext: (body) => send<RemoteVault>("/plaintext", "POST", body),
     erase: (vaultId, action) =>
       send<RemoteVault>("", "DELETE", { vaultId, action }),
   };

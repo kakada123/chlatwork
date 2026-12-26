@@ -522,6 +522,39 @@ async function interruptedJourney(user) {
     await button(page, "I made this change, continue").click();
     await button(page, "Protect my expenses").waitFor();
     console.log("ok   interrupted: a vault that vanished from the server is questioned, not replaced by plaintext");
+
+    await setUp(page, passphrases[1]);
+    await unlocked(page).waitFor({ timeout: 60_000 });
+    await addExpense(page, "5", `${label}-kept-after-off`);
+    assert.ok(!databaseDump().includes(`${label}-kept-after-off`));
+    const turnOff = async () => {
+      await button(page, "Privacy and lock").click();
+      await page.locator("summary").filter({ hasText: "More options" }).click();
+      await page.locator("[data-vault-turn-off]").click();
+      await page.getByLabel("Current password").fill(passphrases[1]);
+      await button(page, "Turn off protection").click();
+    };
+    // A request that never arrives leaves everything protected.
+    await page.route("**/api/expenses/vault/plaintext", (route) => route.abort());
+    await turnOff();
+    await page.getByRole("alert").waitFor();
+    assert.equal((await call(user, "GET", "/vault")).body.status, "ACTIVE");
+    assert.ok(!databaseDump().includes(`${label}-kept-after-off`), "nothing readable is stored before the switch");
+    await page.unroute("**/api/expenses/vault/plaintext");
+    await button(page, "Close").click();
+
+    await turnOff();
+    await button(page, "Protect my expenses").waitFor();
+    await visibleText(page, `${label}-kept-after-off`).waitFor();
+    assert.equal((await call(user, "GET", "/vault")).body.status, "NONE");
+    assert.ok(databaseDump().includes(`${label}-kept-after-off`));
+    // Ordinary again: a reload asks for nothing, and new entries are saved the ordinary way.
+    await page.reload();
+    await visibleText(page, `${label}-kept-after-off`).waitFor();
+    assert.equal(await locked(page).count(), 0);
+    await addExpense(page, "6", `${label}-ordinary-again`);
+    await until(async () => databaseDump().includes(`${label}-ordinary-again`), "the new entry was not saved as an ordinary expense");
+    console.log("ok   interrupted: protection can be turned off, keeping every entry, and a failed attempt changes nothing");
   } catch (error) {
     await page.screenshot({ path: join(shots, `${label}-failure.png`) }).catch(() => undefined);
     console.error(`FAIL ${label}:`, error.message);
@@ -678,17 +711,18 @@ async function passkeyJourney(user) {
 try {
   await until(async () => (await fetch(`${origin}/robots.txt`)).ok, "The web server did not start");
   // Separate accounts and browser contexts, so the journeys cannot affect each other.
-  // EXPENSE_VAULT_E2E_ONLY=passkey runs the short journey alone while working on it.
-  const all = process.env.EXPENSE_VAULT_E2E_ONLY !== "passkey";
-  const results = all
-    ? await Promise.allSettled([
+  // EXPENSE_VAULT_E2E_ONLY=passkey or =interrupted runs one short journey alone while working on it.
+  const only = process.env.EXPENSE_VAULT_E2E_ONLY;
+  const results = only
+    ? []
+    : await Promise.allSettled([
         fullJourney("qzdesktop", users[0], devices["Desktop Chrome"]),
         fullJourney("qzmobile", users[1], devices["Pixel 7"]),
         interruptedJourney(users[2]),
-      ])
-    : [];
-  if (all) await freshRateLimit();
-  results.push(...(await Promise.allSettled([passkeyJourney(users[3])])));
+      ]);
+  if (!only) await freshRateLimit();
+  if (only === "interrupted") results.push(...(await Promise.allSettled([interruptedJourney(users[2])])));
+  else results.push(...(await Promise.allSettled([passkeyJourney(users[3])])));
   const failed = results.filter(({ status }) => status === "rejected").length;
   console.log(failed ? `${failed} of ${results.length} journeys failed` : "All journeys passed");
   process.exitCode = failed ? 1 : 0;

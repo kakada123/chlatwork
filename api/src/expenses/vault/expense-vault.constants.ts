@@ -10,6 +10,9 @@ export const VAULT_MAX_RECORDS = 50_000;
 export const VAULT_PAGE_SIZE = 200;
 export const VAULT_PAGE_CIPHERTEXT_BYTES = 1_000_000;
 export const VAULT_LEGACY_PAGE_SIZE = 500;
+// Turning encryption off replaces the vault with its plaintext in one transaction, so every entry
+// arrives in one request. Kept under the 4.5 MB the hosted website proxy accepts.
+export const VAULT_PLAINTEXT_BODY_BYTES = 4_000_000;
 
 // OWASP minimum for Argon2id. The server cannot verify a derivation, but it can refuse to store
 // parameters that would make a stolen database cheap to brute force.

@@ -62,6 +62,7 @@ import {
   migrateExpenses,
   type MigrationProgress,
 } from "~/lib/expense-vault/expense-vault.migration";
+import { restorePlaintext } from "~/lib/expense-vault/expense-vault.turn-off";
 import { createDomainConfig } from "~/lib/product-domains";
 import { SECURE_DOCUMENT_COOKIE } from "~/lib/secure-document";
 
@@ -576,6 +577,25 @@ export function useExpenseVault() {
       run(async () => {
         if (!current.value) throw new VaultError("CONFLICT");
         const remote = await transport.erase(current.value.vaultId, "ERASE_ENCRYPTED_DATA");
+        await forgetVault();
+        adopt(remote);
+      }),
+
+    /**
+     * Turns encryption off and keeps every entry. `proof` opens a session of its own, so the
+     * records are read by what the user just confirmed with, whatever this tab still holds.
+     */
+    turnOff: (proof: VaultSecret) =>
+      run(async () => {
+        if (current.value?.status !== "ACTIVE") throw new VaultError("CONFLICT");
+        const proven = await service().unlock(current.value, proof);
+        let remote: RemoteVault;
+        try {
+          await flushPendingEdits();
+          remote = await restorePlaintext({ session: proven, transport });
+        } finally {
+          proven.lock();
+        }
         await forgetVault();
         adopt(remote);
       }),

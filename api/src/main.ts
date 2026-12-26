@@ -4,9 +4,11 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { frontendOrigins } from './auth/frontend-origins';
+import { acceptVaultPlaintextBody } from './expenses/vault/plaintext-body';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  acceptVaultPlaintextBody(app);
   const config = app.get(ConfigService);
   const frontendOrigin = config.getOrThrow<string>('FRONTEND_ORIGIN');
 

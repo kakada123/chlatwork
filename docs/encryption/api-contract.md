@@ -2,7 +2,7 @@
 
 All routes need a signed-in user and act only on that user's vault. The browser calls `/api/expenses/vault…`
 on Nuxt, which forwards to `/expenses/vault…` on the API with `Cache-Control: no-store`. Unknown properties
-are rejected. The JSON body limit is 100 KB.
+are rejected. The JSON body limit is 100 KB, except for `POST /plaintext`, which accepts 4 MB.
 
 | Route | Body or query | Result |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ are rejected. The JSON body limit is 100 KB.
 | `GET /legacy` | `?after=` | The owner's readable rows, only while `MIGRATING` |
 | `POST /commit` | `{vaultId, legacyDigest}` | Verifies, deletes readable rows, sets `ACTIVE` |
 | `DELETE /` | `{vaultId, action}` | `CANCEL_MIGRATION` or `ERASE_ENCRYPTED_DATA` |
+| `POST /plaintext` | `{vaultId, lastSeq, profile, entries}` | Turns encryption off. Replaces an `ACTIVE` vault with the readable entries the browser decrypted, in one transaction. 409 unless `lastSeq` is current and `entries` holds exactly the stored entry IDs |
 
 A `vaultId` that is not the current vault gets 409. `migrating` must match the vault's status, so a device still
 replaying a migration cannot change records after another device finished it.

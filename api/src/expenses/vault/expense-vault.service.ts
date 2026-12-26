@@ -19,6 +19,7 @@ import type {
   CreateVaultDto,
   EraseVaultDto,
   ReplaceVaultKeysDto,
+  RestorePlaintextDto,
   RetireVaultKeyDto,
   SaveVaultRecordsDto,
   VaultRecordUpsertDto,
@@ -371,6 +372,77 @@ export class ExpenseVaultService {
       await tx.expenseVault.delete({ where: { userId } });
       return { status: 'NONE' as const, setupEnabled: this.setupEnabled };
     }, TRANSACTION);
+  }
+
+  /**
+   * Turns encryption off. The server cannot read a record, so the owner's browser sends what it
+   * decrypted; this only checks that nothing is missing and nothing changed since. The vault goes
+   * and the plaintext arrives in one transaction, so the account is never without its expenses.
+   */
+  async restorePlaintext(userId: string, dto: RestorePlaintextDto) {
+    const ids = dto.entries.map((entry) => entry.id);
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('Invalid expense list');
+    const entries = dto.entries.map((entry, position) => ({
+      id: entry.id,
+      userId,
+      position,
+      type: entry.type.toUpperCase() as 'EXPENSE' | 'INCOME',
+      entryDate: entry.date ? this.plaintextDate(entry.date) : null,
+      category: entry.category,
+      customCategory: entry.customCategory || null,
+      note: entry.note,
+      showNote: entry.showNote,
+      amount: entry.amount ? new Prisma.Decimal(entry.amount) : null,
+      amountInput: entry.amount,
+    }));
+    return this.prisma.$transaction(async (tx) => {
+      const vault = await this.lockVault(tx, userId, dto.vaultId, 'ACTIVE');
+      if (Number(vault.lastSeq) !== dto.lastSeq)
+        throw new ConflictException(
+          'These expenses changed on another device; try again',
+        );
+      const stored = await tx.expenseVaultRecord.findMany({
+        where: { userId, recordType: 'entry', deleted: false },
+        select: { id: true },
+      });
+      const sent = new Set(ids);
+      if (stored.length !== sent.size || stored.some(({ id }) => !sent.has(id)))
+        throw new ConflictException('Some expenses are missing; try again');
+
+      // First, because the database refuses plaintext for as long as the vault exists.
+      await tx.expenseVault.delete({ where: { userId } });
+      await tx.expenseEntry.createMany({ data: entries });
+      const profile = {
+        currency: dto.profile.currency,
+        rangeMode: dto.profile.rangeMode.toUpperCase() as
+          | 'ALL'
+          | 'MONTH'
+          | 'WEEK'
+          | 'TODAY',
+        budgetPeriod: dto.profile.budgetPeriod.toUpperCase() as
+          | 'MONTHLY'
+          | 'WEEKLY',
+        budgetInput: dto.profile.budgetAmount,
+        rawInput: dto.profile.raw,
+      };
+      await tx.expenseProfile.upsert({
+        where: { userId },
+        create: { userId, ...profile },
+        update: profile,
+      });
+      return { status: 'NONE' as const, setupEnabled: this.setupEnabled };
+    }, TRANSACTION);
+  }
+
+  private plaintextDate(value: string) {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== value
+    )
+      throw new BadRequestException('Invalid expense date');
+    return date;
   }
 
   private async removePlaintext(tx: Prisma.TransactionClient, userId: string) {

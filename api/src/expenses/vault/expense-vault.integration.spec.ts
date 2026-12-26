@@ -335,6 +335,46 @@ describeWithDatabase('Expense vault API on PostgreSQL', () => {
     expect((await active.call('DELETE', '/vault', { action: 'ERASE_ENCRYPTED_DATA' })).body.status).toBe('NONE');
   });
 
+  it('turns encryption off only with every entry, in one step that leaves ordinary expenses', async () => {
+    const owner = await activeVault();
+    const ids = [randomUUID(), randomUUID()];
+    const { lastSeq } = (await owner.call('POST', '/vault/records', save(ids.map((id) => record(id))))).body;
+    // Larger than the default request limit, which only this request may exceed.
+    const raw = 'old pasted text '.repeat(20_000);
+    const profile = { currency: 'KHR', rangeMode: 'week', budgetPeriod: 'weekly', budgetAmount: '50', raw };
+    const all = [entry(ids[1], { note: 'second first' }), entry(ids[0], { type: 'income', amount: '7' })];
+    const off = (entries: unknown[], change = {}) =>
+      owner.call('POST', '/vault/plaintext', { lastSeq, profile, entries, ...change });
+
+    // The server cannot read the records, so it insists on exactly the entries it stores.
+    expect((await off([all[0]])).status).toBe(409);
+    expect((await off([all[0], entry(randomUUID())])).status).toBe(409);
+    expect((await off([all[0], all[0]])).status).toBe(400);
+    expect((await off(all, { lastSeq: lastSeq - 1 })).status).toBe(409);
+    expect((await off([all[0], entry(ids[0], { date: '2026-13-40' })])).status).toBe(400);
+    expect((await off(all, { vaultId: randomUUID() })).status).toBe(409);
+    expect((await (await user()).call('POST', '/vault/plaintext', { lastSeq, profile, entries: all })).status).toBe(404);
+    // Every refusal left the account encrypted and without plaintext.
+    expect((await owner.call('GET', '/vault')).body.status).toBe('ACTIVE');
+    expect(await prisma.expenseEntry.count({ where: { userId: owner.id } })).toBe(0);
+
+    expect((await off(all)).body).toEqual({ status: 'NONE', setupEnabled: true });
+    expect(await prisma.expenseVaultRecord.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await prisma.expenseVaultKey.count({ where: { userId: owner.id } })).toBe(0);
+    const rows = await prisma.expenseEntry.findMany({ where: { userId: owner.id }, orderBy: { position: 'asc' } });
+    expect(rows.map(({ id, note, type, amountInput }) => ({ id, note, type, amountInput }))).toEqual([
+      { id: ids[1], note: 'second first', type: 'EXPENSE', amountInput: '12.34' },
+      { id: ids[0], note: 'plain-note-marker', type: 'INCOME', amountInput: '7' },
+    ]);
+    expect(await prisma.expenseProfile.findUnique({ where: { userId: owner.id } })).toMatchObject({
+      currency: 'KHR', rangeMode: 'WEEK', budgetPeriod: 'WEEKLY', budgetInput: '50', rawInput: raw,
+    });
+    // A retry after a lost response finds no vault, and the ordinary endpoints work again.
+    expect((await off(all)).status).toBe(404);
+    expect((await owner.call('PATCH', '/entries', { upserts: [entry(randomUUID())], deleted: [] })).status).toBe(200);
+    expect((await owner.call('GET', '/summary?from=2026-10-01&to=2026-10-31')).status).toBe(200);
+  });
+
   it('refuses every write meant for a vault that was erased and created again', async () => {
     const owner = await activeVault();
     const id = randomUUID();

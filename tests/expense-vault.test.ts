@@ -14,6 +14,7 @@ import { EncryptedExpenseStore } from "../app/lib/expense-vault/encrypted-expens
 import { summarizeEntries } from "../app/lib/expense-vault/expense-local-summary.ts";
 import { decodeExpensePayload, entryPayload, type EntryPayload, type ExpensePayload } from "../app/lib/expense-vault/expense-vault.codec.ts";
 import { migrateExpenses, type LegacyEntry } from "../app/lib/expense-vault/expense-vault.migration.ts";
+import { restorePlaintext } from "../app/lib/expense-vault/expense-vault.turn-off.ts";
 import { FakeVaultServer } from "./helpers/fake-vault-server.ts";
 
 const FAST = { memoryKib: 19_456, iterations: 2, parallelism: 1 };
@@ -275,6 +276,88 @@ test("rotation re-encrypts everything, survives interruption, and retires the ol
   const entries = reopened.store.getAllEntries();
   assert.equal(entries.length, 120);
   assert.equal(entries.find((item) => item.id === uuid(5))!.amount, "77");
+});
+
+test("turning encryption off hands back every entry, the budget, and old pasted text, in order", async () => {
+  const server = legacyServer(130);
+  const { raw } = server.legacyProfile!;
+  const prepared = await service(server).prepareCreate(PASSPHRASE);
+  const { session } = await prepared.commit();
+  await migrateExpenses({ session, transport: server });
+  const { store } = await device(server, session);
+  const [first, second] = store.getAllEntries();
+  await store.saveEntries({
+    upserts: [row(first!.id, { amount: "77", updatedAt: first!.updatedAt }), row(uuid(900), { note: "added-later" })],
+    deleted: [{ id: second!.id, updatedAt: second!.updatedAt }],
+  });
+  const expected = store.getAllEntries();
+
+  // An interrupted attempt changes nothing: still encrypted, and no plaintext anywhere.
+  server.failNext = { name: "restorePlaintext", when: "before" };
+  await assert.rejects(restorePlaintext({ session, transport: server }));
+  assert.equal(server.vault!.status, "ACTIVE");
+  assert.equal(server.plaintext, null);
+
+  // With a session of its own, as the settings screen does after asking who is there.
+  const proven = await unlock(server, prepared.recoveryKey, "RECOVERY");
+  assert.deepEqual(await restorePlaintext({ session: proven, transport: server }), { status: "NONE", setupEnabled: true });
+  assert.equal(server.vault, null);
+  assert.equal(server.records.size, 0);
+  const { entries, profile } = server.plaintext!;
+  assert.equal(entries.length, 130);
+  assert.deepEqual(
+    entries.map(({ id, type, date, category, note, showNote, amount }) => ({ id, type, date, category, note, showNote, amount })),
+    expected.map(({ id, type, date, category, note, showNote, amount }) => ({ id, type, date, category, note, showNote, amount })),
+  );
+  assert.equal(entries[0]!.amount, "77");
+  assert.equal(entries.at(-1)!.note, "added-later");
+  assert.ok(entries.every((entry) => !("position" in entry) && !("v" in entry)));
+  assert.deepEqual(profile, { currency: "KHR", rangeMode: "month", budgetPeriod: "weekly", budgetAmount: "500", raw });
+});
+
+test("turning encryption off is refused when another device changed an entry meanwhile", async () => {
+  const { server, session } = await activeVault();
+  const other = await device(server, await unlock(server));
+  await other.store.saveEntries({ upserts: [row(uuid(1))], deleted: [] });
+  const racing = Object.create(server) as FakeVaultServer;
+  racing.restorePlaintext = async (body) => {
+    await other.store.saveEntries({ upserts: [row(uuid(2))], deleted: [] });
+    return server.restorePlaintext(body);
+  };
+  for (const name of ["getVault", "getRecords", "saveRecords"] as const)
+    racing[name] = server[name].bind(server) as never;
+  await rejects(restorePlaintext({ session, transport: racing }), "CONFLICT");
+  assert.equal(server.vault!.status, "ACTIVE");
+  assert.equal(server.plaintext, null);
+  // Nothing was lost, and a second attempt includes the new entry.
+  await restorePlaintext({ session, transport: server });
+  assert.deepEqual(server.plaintext!.entries.map((entry) => entry.id), [uuid(1), uuid(2)]);
+});
+
+test("a vault too large for one request is refused before anything is sent", async () => {
+  const { server, session } = await activeVault();
+  const { sync } = await device(server, session);
+  const text = "x".repeat(5_000);
+  for (let start = 0; start < 800; start += 100)
+    await sync.save({
+      upserts: Array.from({ length: 100 }, (_, offset) => ({
+        id: uuid(10_000 + start + offset), recordType: "legacy-input", baseRevision: 0,
+        value: { v: 1 as const, index: start + offset, total: 800, text },
+      })),
+      deletes: [],
+    });
+  await rejects(restorePlaintext({ session, transport: server }), "VAULT_TOO_LARGE");
+  assert.ok(!server.calls.some((call) => call.name === "restorePlaintext"));
+  assert.equal(server.vault!.status, "ACTIVE");
+});
+
+test("turning protection off is offered in settings, behind proof of ownership", async () => {
+  const settings = await readFile(new URL("../app/components/expense-vault/VaultSettingsDialog.vue", import.meta.url), "utf8");
+  assert.match(settings, /data-vault-turn-off/);
+  assert.match(settings, /await vault\.turnOff\(await proof\(\)\)/);
+  const vault = await readFile(new URL("../app/composables/useExpenseVault.ts", import.meta.url), "utf8");
+  // The proof opens its own session, and the local traces go only after the server agreed.
+  assert.match(vault, /service\(\)\.unlock\(current\.value, proof\)[\s\S]*restorePlaintext\(\{ session: proven, transport \}\)[\s\S]*await forgetVault\(\);\s*adopt\(remote\)/);
 });
 
 function legacyServer(count: number) {

@@ -15,6 +15,7 @@
 | Visible metadata | Record counts, sizes in 256-byte steps, times, deletions, currency |
 | Withheld or old data | A device that synced before notices an older server copy. A new device does not |
 | Stolen session | Cannot decrypt, but can delete the vault |
+| Turning encryption off | The website asks for a way to unlock first, and only someone who can unlock gets the real entries out. The server cannot check content, so a stolen session could replace the vault with invented entries; that destroys data, as deleting the vault already could, and reveals nothing. The larger request limit on that one route applies before sign-in is checked |
 | Old backup with old keys | An old passphrase or recovery key still opens backups made before the keys were replaced |
 | Guest entries | Entries typed before signing in wait in `sessionStorage` as readable text until imported |
 | Passkey | Anyone who can pass Face ID, Touch ID or the device PIN can open the vault. A script on any `chlatwork.com` subdomain could ask for it, but the user must approve and the script still needs the signed-in account's data |

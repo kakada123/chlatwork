@@ -10,12 +10,16 @@ import type {
   LegacyEntry,
   LegacySnapshot,
 } from "../../app/lib/expense-vault/expense-vault.migration.ts";
+import type {
+  ExpenseTurnOffTransport,
+  PlaintextExpenses,
+} from "../../app/lib/expense-vault/expense-vault.turn-off.ts";
 
 const fail = (statusCode: number) =>
   Object.assign(new Error(`HTTP ${statusCode}`), { statusCode });
 
 /** In-memory copy of the API's revision, sequence, and migration rules. Holds only what it is sent. */
-export class FakeVaultServer implements ExpenseMigrationTransport {
+export class FakeVaultServer implements ExpenseMigrationTransport, ExpenseTurnOffTransport {
   readonly ownerId: string;
   vault: ExistingVault | null = null;
   records = new Map<string, StoredRecord>();
@@ -23,6 +27,8 @@ export class FakeVaultServer implements ExpenseMigrationTransport {
   pageSize = 200;
   legacy: LegacyEntry[] = [];
   legacyProfile: LegacySnapshot["profile"] = null;
+  /** What the account holds as ordinary expenses after encryption was turned off. */
+  plaintext: PlaintextExpenses | null = null;
   calls: { name: string; body?: unknown }[] = [];
   /** Throw before ("lost request") or after ("lost response") applying the named call. */
   failNext: { name: string; when: "before" | "after" } | null = null;
@@ -179,6 +185,27 @@ export class FakeVaultServer implements ExpenseMigrationTransport {
       this.legacy = [];
       this.legacyProfile = null;
       return (this.vault = { ...this.vault!, status: "ACTIVE" });
+    });
+  }
+  restorePlaintext(body: PlaintextExpenses) {
+    return this.#call<RemoteVault>("restorePlaintext", body, () => {
+      this.#target(body.vaultId);
+      const stored = [...this.records.values()].filter(
+        (record) => record.recordType === "entry" && !record.deleted,
+      );
+      const sent = new Set(body.entries.map((entry) => entry.id));
+      if (
+        this.vault!.status !== "ACTIVE" ||
+        body.lastSeq !== this.seq ||
+        sent.size !== body.entries.length ||
+        stored.length !== sent.size ||
+        stored.some((record) => !sent.has(record.id))
+      )
+        throw fail(409);
+      this.vault = null;
+      this.records.clear();
+      this.plaintext = body;
+      return { status: "NONE", setupEnabled: true };
     });
   }
 }

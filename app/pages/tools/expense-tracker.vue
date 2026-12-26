@@ -899,8 +899,14 @@ watch(signedIn, (current, previous) => {
   clearDashboard();
 });
 
-watch(vaultStatus, (status) => {
+watch(vaultStatus, (status, previous) => {
   if (!signedIn.value) return;
+  // Protection was turned off or erased here. A reload must not open the setup it once asked for.
+  if (status === "none" && previous !== "unknown") {
+    const url = new URL(window.location.href);
+    url.searchParams.delete(SECURE_DOCUMENT_QUERY);
+    window.history.replaceState(window.history.state, "", url);
+  }
   if (status === "unlocked" || status === "none") {
     void openDashboard();
     return;

@@ -18,6 +18,7 @@ import {
   CreateVaultDto,
   EraseVaultDto,
   ReplaceVaultKeysDto,
+  RestorePlaintextDto,
   RetireVaultKeyDto,
   SaveVaultRecordsDto,
 } from './dto/expense-vault.dto';
@@ -96,6 +97,16 @@ export class ExpenseVaultController {
     @Body() dto: CommitVaultMigrationDto,
   ) {
     return this.vaults.commitMigration(user.id, dto);
+  }
+
+  @Post('plaintext')
+  @HttpCode(200)
+  @VaultKeyChange()
+  restorePlaintext(
+    @CurrentAuthUser() user: CurrentUser,
+    @Body() dto: RestorePlaintextDto,
+  ) {
+    return this.vaults.restorePlaintext(user.id, dto);
   }
 
   @Delete()

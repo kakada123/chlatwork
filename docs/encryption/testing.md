@@ -49,7 +49,7 @@ node tests/e2e/expense-vault.bench.mjs
 | Offline retries, conflicts, rollback, replaced vaults, two devices migrating, migration failures, local summaries | `tests/expense-vault.test.ts` |
 | Ownership between users, limits, replay, migration commit, database dump before and after, rollback SQL | `api/src/expenses/vault/expense-vault.integration.spec.ts` |
 | Telegram refusal without reading data or calling AI | `api/src/telegram-bot/telegram-encrypted-expenses.spec.ts` |
-| Setup with a password and with a passkey alone, the one-tap passkey offer, trusted and untrusted devices, sign-out with a trusted device, migration, two devices, edit, delete, lock, recovery, staying open across reloads and pages, attempts to read the device secret, rotation, sign-out, auto-lock, a vanished vault, traffic and storage scan | `tests/e2e/expense-vault.e2e.mjs`, desktop and Pixel 7 emulation |
+| Setup with a password and with a passkey alone, the one-tap passkey offer, trusted and untrusted devices, sign-out with a trusted device, migration, two devices, edit, delete, lock, recovery, staying open across reloads and pages, attempts to read the device secret, rotation, sign-out, auto-lock, a vanished vault, turning protection off, traffic and storage scan | `tests/e2e/expense-vault.e2e.mjs`, desktop and Pixel 7 emulation |
 | The protected calendar: page rules, reading and writing through the vault, locking, forwarding from the ordinary calendar | `tests/secure-document.test.ts`, `tests/calendar-finance.test.ts`, and the passkey journey in the browser script |
 
 ## Benchmark, 18 December 2026

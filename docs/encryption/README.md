@@ -29,5 +29,6 @@ budgets before they leave the device. ChlatWork stores ciphertext it cannot read
 | Revisions and sequence numbers | Detects lost updates, replays and rollbacks on a device that synced before | A new device cannot detect an old server copy | `tests/expense-vault.test.ts` |
 | Database triggers | Older code cannot write readable finances for a vault account | SQL scripts must respect them | `expense-vault.integration.spec.ts` |
 | Vault ID and remembered vault | A server cannot silently switch an account back to readable storage | A legitimate erase on one device asks for confirmation on the others | `tests/expense-vault.test.ts`, browser journeys |
+| Turning encryption off | A user who no longer wants it keeps every entry instead of erasing | One request of at most 4 MB; the server reads the expenses again | `expense-vault.integration.spec.ts`, `tests/expense-vault.test.ts`, browser journeys |
 | Verified migration | Readable rows go only after a decrypted comparison | Old backups still hold them | `expense-vault.integration.spec.ts` |
 | Protected page | No ad or analytics code next to decrypted data | No ads for these users; a full page load on entry and exit | `tests/secure-document.test.ts`, browser journeys |
