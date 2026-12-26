@@ -1,20 +1,28 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AuthProvider, type User } from '@prisma/client';
+import { AuthProvider, type Prisma, type User } from '@prisma/client';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TelegramCodeAuthDto } from './dto/telegram-code-auth.dto';
 import type { GoogleLinkCodeDto } from './dto/google-link-code.dto';
-import type { AccessTokenPayload, GoogleLinkTicketPayload } from './types';
+import type { AccessTokenPayload, CurrentUser, GoogleLinkTicketPayload } from './types';
 import { TelegramMiniAppDataError, verifyTelegramMiniAppDataWithTokens } from './telegram-mini-app';
 import { getTelegramOidcIdentity } from './telegram-identity';
 import { frontendOrigins, isAllowedCallback } from './frontend-origins';
+import { deviceLabel } from './device-label';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const TELEGRAM_JWKS = createRemoteJWKSet(new URL('https://oauth.telegram.org/.well-known/jwks.json'));
 const REFRESH_TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+// A session lives as long as its newest refresh token could, and slides forward on every refresh.
+const SESSION_LIFETIME_MS = REFRESH_TOKEN_LIFETIME_MS;
 const REFRESH_TOKEN_ROTATION_GRACE_MS = 10_000;
 const GOOGLE_LINK_TICKET_AUDIENCE = 'chlatwork-google-link';
 
@@ -36,13 +44,13 @@ export class AuthService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async google(token: string) {
-    return this.authenticateProvider(await this.verifyGoogleToken(token));
+  async google(token: string, userAgent?: string) {
+    return this.authenticateProvider(await this.verifyGoogleToken(token), userAgent);
   }
 
-  async telegramMiniApp(initData: string) {
+  async telegramMiniApp(initData: string, userAgent?: string) {
     const profile = this.verifyTelegramInitData(initData);
-    return this.authenticateProvider(profile);
+    return this.authenticateProvider(profile, userAgent);
   }
 
   async createGoogleLinkTicket(userId: string) {
@@ -93,7 +101,8 @@ export class AuthService {
     return { user: await this.linkProvider(ticket.sub, profile) };
   }
 
-  async telegramCode(dto: TelegramCodeAuthDto) {
+  // The website server forwards the browser's User-Agent header, only to name the device.
+  async telegramCode(dto: TelegramCodeAuthDto, userAgent?: string) {
     if (!isAllowedCallback(dto.redirectUri, '/api/auth/telegram/callback', this.allowedFrontendOrigins())) {
       throw new UnauthorizedException('Invalid Telegram redirect URI');
     }
@@ -119,7 +128,7 @@ export class AuthService {
 
     const tokens = (await response.json()) as { id_token?: string };
     if (!tokens.id_token) throw new UnauthorizedException('Telegram did not return an ID token');
-    return this.authenticateTelegramToken(tokens.id_token);
+    return this.authenticateTelegramToken(tokens.id_token, userAgent);
   }
 
   private allowedFrontendOrigins() {
@@ -134,7 +143,7 @@ export class AuthService {
     const now = new Date();
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
-      include: { user: true },
+      include: { user: true, session: true },
     });
     const rotationGraceStartedAt = new Date(now.getTime() - REFRESH_TOKEN_ROTATION_GRACE_MS);
     if (
@@ -142,6 +151,7 @@ export class AuthService {
       || stored.expiresAt <= now
       || !stored.user.isActive
       || (stored.revokedAt && stored.revokedAt < rotationGraceStartedAt)
+      || (stored.session && (stored.session.revokedAt || stored.session.expiresAt <= now))
     ) {
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -154,17 +164,85 @@ export class AuthService {
       });
     }
 
-    return this.issueTokens(stored.user);
+    if (stored.sessionId) {
+      await this.prisma.authSession.updateMany({
+        where: { id: stored.sessionId, revokedAt: null },
+        data: { lastSeenAt: now, expiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS) },
+      });
+    }
+    return this.issueTokens(stored.user, stored.sessionId ?? null, stored.clientId ?? null);
   }
 
   async logout(refreshToken?: string) {
     if (refreshToken) {
-      // Deletion distinguishes an explicit logout from rotation, which has a brief concurrency grace period.
-      await this.prisma.refreshToken.deleteMany({
-        where: { tokenHash: this.hashToken(refreshToken) },
+      const tokenHash = this.hashToken(refreshToken);
+      const stored = await this.prisma.refreshToken.findUnique({
+        where: { tokenHash },
+        select: { sessionId: true },
       });
+      // Signing out of one application ends the whole sign-in, so every other application sharing it
+      // stops working too. Tokens from before sessions existed can only end themselves.
+      if (stored?.sessionId) await this.endSessions({ id: stored.sessionId });
+      // Deletion distinguishes an explicit logout from rotation, which has a brief concurrency grace period.
+      await this.prisma.refreshToken.deleteMany({ where: { tokenHash } });
     }
     return { message: 'Logged out successfully' };
+  }
+
+  /** Active sign-ins for the device list, newest activity first. */
+  async sessions(user: CurrentUser) {
+    const rows = await this.prisma.authSession.findMany({
+      where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { lastSeenAt: 'desc' },
+      select: { id: true, provider: true, deviceLabel: true, createdAt: true, lastSeenAt: true },
+    });
+    return {
+      sessions: rows.map((row) => ({ ...row, current: row.id === user.sessionId })),
+    };
+  }
+
+  async revokeSession(user: CurrentUser, sessionId: string) {
+    const ended = await this.endSessions({ id: sessionId, userId: user.id });
+    if (!ended) throw new NotFoundException('Session not found');
+    return { revoked: ended, current: sessionId === user.sessionId };
+  }
+
+  /**
+   * Signs the account out everywhere. Refresh tokens from before sessions existed are removed as
+   * well, otherwise an old browser would stay signed in after "sign out of all devices".
+   */
+  async revokeAllSessions(user: CurrentUser, keepCurrent = false) {
+    const keep = keepCurrent && user.sessionId ? user.sessionId : null;
+    const revoked = await this.endSessions({
+      userId: user.id,
+      ...(keep ? { id: { not: keep } } : {}),
+    });
+    await this.prisma.refreshToken.deleteMany({ where: { userId: user.id, sessionId: null } });
+    return { revoked, current: !keep };
+  }
+
+  /** Issues tokens for an application joining an existing sign-in through single sign-on. */
+  issueSessionTokens(user: User, sessionId: string, clientId: string) {
+    return this.issueTokens(user, sessionId, clientId);
+  }
+
+  private async endSessions(where: Prisma.AuthSessionWhereInput) {
+    const sessions = await this.prisma.authSession.findMany({
+      where: { ...where, revokedAt: null },
+      select: { id: true },
+    });
+    const ids = sessions.map((session) => session.id);
+    if (!ids.length) return 0;
+    await this.prisma.$transaction([
+      this.prisma.authSession.updateMany({
+        where: { id: { in: ids } },
+        data: { revokedAt: new Date() },
+      }),
+      // The row stays for the audit trail; its tokens and unused codes cannot be used again.
+      this.prisma.refreshToken.deleteMany({ where: { sessionId: { in: ids } } }),
+      this.prisma.ssoAuthorizationCode.deleteMany({ where: { sessionId: { in: ids } } }),
+    ]);
+    return ids.length;
   }
 
   async me(userId: string) {
@@ -203,7 +281,7 @@ export class AuthService {
     }
   }
 
-  private async authenticateTelegramToken(idToken: string) {
+  private async authenticateTelegramToken(idToken: string, userAgent?: string) {
     try {
       const { payload } = await jwtVerify(idToken, TELEGRAM_JWKS, {
         issuer: 'https://oauth.telegram.org',
@@ -219,7 +297,7 @@ export class AuthService {
         phone: payload.phone_number_verified === true ? this.telegramPhoneClaim(payload) : null,
         name: this.stringClaim(payload, 'name') ?? this.stringClaim(payload, 'preferred_username'),
         avatarUrl: this.stringClaim(payload, 'picture'),
-      });
+      }, userAgent);
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
       throw new UnauthorizedException('Invalid Telegram login token');
@@ -288,7 +366,7 @@ export class AuthService {
     return this.safeUserWithProviders(updated);
   }
 
-  private async authenticateProvider(profile: ProviderProfile) {
+  private async authenticateProvider(profile: ProviderProfile, userAgent?: string) {
     const providerUserIds = [...new Set([profile.providerUserId, profile.legacyProviderUserId].filter((value): value is string => Boolean(value)))];
     const accounts = await this.prisma.socialAccount.findMany({
       where: {
@@ -356,24 +434,41 @@ export class AuthService {
         data: { phone: profile.phone },
       });
     }
-    return this.issueTokens(user);
+    // Every provider sign-in starts its own session, so each browser appears once in the device list.
+    const session = await this.prisma.authSession.create({
+      data: {
+        userId: user.id,
+        provider: profile.provider,
+        deviceLabel: deviceLabel(userAgent),
+        expiresAt: new Date(Date.now() + SESSION_LIFETIME_MS),
+      },
+      select: { id: true },
+    });
+    return this.issueTokens(user, session.id, null);
   }
 
-  private async issueTokens(user: User) {
-    const payload: AccessTokenPayload = { sub: user.id, role: user.role, type: 'access' };
+  private async issueTokens(user: User, sessionId: string | null, clientId: string | null) {
+    const payload: AccessTokenPayload = {
+      sub: user.id,
+      role: user.role,
+      type: 'access',
+      ...(sessionId ? { sid: sessionId } : {}),
+    };
     const accessToken = await this.jwt.signAsync(payload);
     const refreshToken = randomBytes(48).toString('base64url');
     await this.prisma.refreshToken.create({
       data: {
         tokenHash: this.hashToken(refreshToken),
         userId: user.id,
+        sessionId,
+        clientId,
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS),
       },
     });
     return { user: await this.safeUserWithProviders(user), accessToken, refreshToken };
   }
 
-  private async safeUserWithProviders(user: User) {
+  async safeUserWithProviders(user: User) {
     const accounts = await this.prisma.socialAccount.findMany({
       where: { userId: user.id },
       select: { provider: true },

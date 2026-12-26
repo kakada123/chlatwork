@@ -30,6 +30,8 @@ const user: User = {
   updatedAt: new Date('2026-08-21T00:00:00.000Z'),
 };
 
+const SESSION_ID = '5f0f7f4e-7a52-4c0b-9d0c-0d1c2b3a4e5f';
+
 function createService() {
   const refreshToken = {
     findUnique: jest.fn(),
@@ -43,17 +45,28 @@ function createService() {
     update: jest.fn(),
   };
   const userModel = { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() };
+  const authSession = {
+    create: jest.fn().mockResolvedValue({ id: SESSION_ID }),
+    findMany: jest.fn().mockResolvedValue([]),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  };
+  const ssoAuthorizationCode = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
   const prisma = {
     refreshToken,
     socialAccount,
+    authSession,
+    ssoAuthorizationCode,
     user: userModel,
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(async (work) => work(prisma));
+  // Prisma accepts either a callback or a list of pending queries.
+  prisma.$transaction.mockImplementation(async (work) =>
+    typeof work === 'function' ? work(prisma) : Promise.all(work),
+  );
   const jwt = { signAsync: jest.fn().mockResolvedValue('new-access-token') };
   const service = new AuthService({} as never, jwt as never, prisma as never);
 
-  return { service, refreshToken, socialAccount, userModel, prisma };
+  return { service, refreshToken, socialAccount, userModel, authSession, jwt, prisma };
 }
 
 function storedToken(revokedAt: Date | null) {
@@ -118,6 +131,7 @@ describe('AuthService refresh rotation', () => {
 
   it('deletes the presented token on explicit logout so rotation grace cannot revive it', async () => {
     const { service, refreshToken } = createService();
+    refreshToken.findUnique.mockResolvedValue({ sessionId: null });
 
     await service.logout('logout-refresh-token');
 
@@ -251,10 +265,10 @@ describe('AuthService Telegram OIDC phone consent', () => {
     await (service as unknown as { authenticateTelegramToken(token: string): Promise<unknown> })
       .authenticateTelegramToken('signed-id-token');
 
-    expect(authenticateProvider).toHaveBeenCalledWith(expect.objectContaining({
-      providerUserId: '987654321',
-      phone: '+85512345678',
-    }));
+    expect(authenticateProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ providerUserId: '987654321', phone: '+85512345678' }),
+      undefined,
+    );
   });
 
   it('ignores an unverified phone claim', async () => {
@@ -266,6 +280,167 @@ describe('AuthService Telegram OIDC phone consent', () => {
     await (service as unknown as { authenticateTelegramToken(token: string): Promise<unknown> })
       .authenticateTelegramToken('signed-id-token');
 
-    expect(authenticateProvider).toHaveBeenCalledWith(expect.objectContaining({ phone: null }));
+    expect(authenticateProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: null }),
+      undefined,
+    );
+  });
+});
+
+describe('AuthService sessions', () => {
+  const current = { id: user.id, role: UserRole.USER, sessionId: SESSION_ID };
+  const session = (overrides: Record<string, unknown> = {}) => ({
+    id: SESSION_ID,
+    userId: user.id,
+    revokedAt: null,
+    expiresAt: new Date(Date.now() + 60_000),
+    ...overrides,
+  });
+
+  it('starts a session at sign-in and names the device without keeping the User-Agent', async () => {
+    const { service, socialAccount, authSession, refreshToken, jwt } = createService();
+    socialAccount.findMany
+      .mockResolvedValueOnce([{ id: 'account', providerUserId: 'google-sub', userId: user.id, user }])
+      .mockResolvedValueOnce([{ provider: AuthProvider.GOOGLE }]);
+    const userAgent =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+
+    await (
+      service as unknown as {
+        authenticateProvider(profile: unknown, userAgent: string): Promise<unknown>;
+      }
+    ).authenticateProvider(
+      { provider: AuthProvider.GOOGLE, providerUserId: 'google-sub', email: null, name: null, avatarUrl: null },
+      userAgent,
+    );
+
+    expect(authSession.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId: user.id,
+          provider: AuthProvider.GOOGLE,
+          deviceLabel: 'Chrome on Mac',
+        }),
+      }),
+    );
+    expect(jwt.signAsync).toHaveBeenCalledWith(expect.objectContaining({ sid: SESSION_ID }));
+    expect(refreshToken.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ sessionId: SESSION_ID, clientId: null }),
+    });
+  });
+
+  it('keeps the session and application on refresh and slides the session forward', async () => {
+    const { service, refreshToken, authSession, jwt } = createService();
+    refreshToken.findUnique.mockResolvedValue({
+      ...storedToken(null),
+      sessionId: SESSION_ID,
+      clientId: 'https://expense.example.test',
+      session: session(),
+    });
+
+    await service.refresh('app-refresh-token');
+
+    expect(authSession.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: SESSION_ID, revokedAt: null } }),
+    );
+    expect(jwt.signAsync).toHaveBeenCalledWith(expect.objectContaining({ sid: SESSION_ID }));
+    expect(refreshToken.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        sessionId: SESSION_ID,
+        clientId: 'https://expense.example.test',
+      }),
+    });
+  });
+
+  it('keeps tokens from before sessions existed working, without a session claim', async () => {
+    const { service, refreshToken, authSession, jwt } = createService();
+    refreshToken.findUnique.mockResolvedValue(storedToken(null));
+
+    await service.refresh('legacy-refresh-token');
+
+    expect(authSession.updateMany).not.toHaveBeenCalled();
+    expect(jwt.signAsync).toHaveBeenCalledWith({ sub: user.id, role: user.role, type: 'access' });
+  });
+
+  it('refuses to refresh a revoked or expired session', async () => {
+    for (const ended of [{ revokedAt: new Date() }, { expiresAt: new Date(Date.now() - 1) }]) {
+      const { service, refreshToken } = createService();
+      refreshToken.findUnique.mockResolvedValue({
+        ...storedToken(null),
+        sessionId: SESSION_ID,
+        session: session(ended),
+      });
+      await expect(service.refresh('app-refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(refreshToken.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it('ends the whole session, on every application, when one of them signs out', async () => {
+    const { service, refreshToken, authSession } = createService();
+    refreshToken.findUnique.mockResolvedValue({ sessionId: SESSION_ID });
+    authSession.findMany.mockResolvedValue([{ id: SESSION_ID }]);
+
+    await service.logout('app-refresh-token');
+
+    expect(authSession.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [SESSION_ID] } },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(refreshToken.deleteMany).toHaveBeenCalledWith({
+      where: { sessionId: { in: [SESSION_ID] } },
+    });
+  });
+
+  it('revokes only sessions owned by the caller', async () => {
+    const { service, authSession } = createService();
+    const other = '0a5fa027-e46d-4630-89d0-753af994b336';
+    authSession.findMany.mockResolvedValue([]);
+
+    await expect(service.revokeSession(current, other)).rejects.toThrow('Session not found');
+    expect(authSession.findMany).toHaveBeenCalledWith({
+      where: { id: other, userId: user.id, revokedAt: null },
+      select: { id: true },
+    });
+    expect(authSession.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('signs out of every device, including browsers from before sessions existed', async () => {
+    const { service, authSession, refreshToken } = createService();
+    authSession.findMany.mockResolvedValue([{ id: SESSION_ID }, { id: 'other-session' }]);
+
+    await expect(service.revokeAllSessions(current)).resolves.toEqual({ revoked: 2, current: true });
+    expect(authSession.findMany).toHaveBeenCalledWith({
+      where: { userId: user.id, revokedAt: null },
+      select: { id: true },
+    });
+    expect(refreshToken.deleteMany).toHaveBeenCalledWith({
+      where: { userId: user.id, sessionId: null },
+    });
+  });
+
+  it('can keep the current browser signed in while ending the others', async () => {
+    const { service, authSession } = createService();
+    authSession.findMany.mockResolvedValue([{ id: 'other-session' }]);
+
+    await expect(service.revokeAllSessions(current, true)).resolves.toEqual({
+      revoked: 1,
+      current: false,
+    });
+    expect(authSession.findMany).toHaveBeenCalledWith({
+      where: { userId: user.id, id: { not: SESSION_ID }, revokedAt: null },
+      select: { id: true },
+    });
+  });
+
+  it('marks the current session in the device list', async () => {
+    const { service, authSession } = createService();
+    authSession.findMany.mockResolvedValue([{ id: SESSION_ID }, { id: 'other-session' }]);
+
+    await expect(service.sessions(current)).resolves.toEqual({
+      sessions: [
+        { id: SESSION_ID, current: true },
+        { id: 'other-session', current: false },
+      ],
+    });
   });
 });

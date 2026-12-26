@@ -20,6 +20,7 @@
     "preview": "nuxt preview",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "test:expense-vault:db": "node scripts/expense-vault-stack.mjs test",
+    "test:sso:db": "node scripts/sso-stack.mjs test",
     "test:expense-vault:e2e": "node tests/e2e/expense-vault.e2e.mjs",
     "tidy:temp": "node scripts/tidy-temp.mjs",
     "food:catalog:prepare": "node scripts/prepare-food-menu-catalog.mjs",

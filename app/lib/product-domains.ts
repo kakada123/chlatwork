@@ -22,6 +22,8 @@ export type DomainConfigSetting = ProductListSetting | "NUXT_PUBLIC_DOMAINS_PREV
 type ProductListValue = string | readonly string[];
 export interface DomainOptions {
   mainOrigin?: string;
+  /** The central sign-in host. Single sign-on is off while this is empty. */
+  authOrigin?: string;
   productOrigins?: string | Record<string, string>;
   enabledProducts?: ProductListValue;
   canonicalProducts?: ProductListValue;
@@ -30,6 +32,8 @@ export interface DomainOptions {
 }
 export interface DomainConfig {
   mainOrigin: string;
+  /** Null while single sign-on is off; every host then keeps its own sign-in. */
+  authOrigin: string | null;
   origins: Record<Product | "tools" | "payback", string>;
   enabled: Product[];
   canonical: Product[];
@@ -101,21 +105,24 @@ export function createDomainConfig(options: DomainOptions = {}, reportInvalid?: 
     )]),
   ) as DomainConfig["origins"];
   // A host identifies exactly one app; ambiguous destinations must fail closed.
-  const hosts = [mainOrigin, ...Object.values(origins)].map((value) => new URL(value).host);
+  const authOrigin = options.authOrigin ? origin(options.authOrigin) : null;
+  const hosts = [mainOrigin, ...(authOrigin ? [authOrigin] : []), ...Object.values(origins)].map((value) => new URL(value).host);
   if (new Set(hosts).size !== hosts.length) throw new Error("Product origins must have distinct hosts");
   const enabled = products(options.enabledProducts, "NUXT_PUBLIC_DOMAINS_ENABLED_PRODUCTS", reportInvalid);
   const canonical = products(options.canonicalProducts, "NUXT_PUBLIC_DOMAINS_CANONICAL_PRODUCTS", reportInvalid).filter((product) => enabled.includes(product));
   const explicitPreviews = previewOrigins(options.previewOrigins, reportInvalid);
   const previews = [...new Set([...explicitPreviews, ...runtimeVercelPreviewOrigins()])];
   return {
-    mainOrigin, origins, enabled, canonical,
+    mainOrigin, authOrigin, origins, enabled, canonical,
     redirects: products(options.redirectProducts, "NUXT_PUBLIC_DOMAINS_REDIRECT_PRODUCTS", reportInvalid).filter((product) => canonical.includes(product) && product !== "draw"),
     previews,
   };
 }
 
-export function resolveHost(host: string, config: DomainConfig): { kind: "main" | "preview" | "product" | "unsupported"; product?: Product } {
+export function resolveHost(host: string, config: DomainConfig): { kind: "main" | "auth" | "preview" | "product" | "unsupported"; product?: Product } {
   const normalized = host.toLowerCase();
+  // Checked first: the sign-in host serves only sign-in, never a product or the main site.
+  if (config.authOrigin && normalized === new URL(config.authOrigin).host) return { kind: "auth" };
   if (normalized === new URL(config.mainOrigin).host || (config.mainOrigin === "https://chlatwork.com" && normalized === "www.chlatwork.com")) return { kind: "main" };
   const product = config.enabled.find((name) => new URL(config.origins[name]).host === normalized);
   if (product) return { kind: "product", product };
@@ -137,6 +144,8 @@ export function productForPath(path: string): Product | null {
   if (/^\/(?:moments(?:\/|$)|moment\/|m\/|i\/)/.test(value)) return "moment";
   if (/^\/food(?:\/|$)/.test(value)) return "food";
   if (/^\/(?:tools\/khmer-calendar|date)(?:\/|$)/.test(value)) return "calendar";
+  // The calendar with decrypted amounts belongs to the application that holds the vault.
+  if (value === "/tools/expense-calendar") return "expense";
   return (Object.keys(PRODUCTS) as Product[]).find((product) => PRODUCTS[product].entry === value) || null;
 }
 

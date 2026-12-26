@@ -7,8 +7,9 @@ import { compileScript, parse } from "@vue/compiler-sfc";
 import ts from "../api/node_modules/typescript/lib/typescript.js";
 import * as i18n from "../app/lib/i18n.ts";
 import { createI18nStub } from "./helpers/i18n-stubs.ts";
+import * as productDomains from "../app/lib/product-domains.ts";
 
-function socialAuth(locale: "en" | "km", configured = true) {
+function socialAuth(locale: "en" | "km", configured = true, centralSignInUrl: string | null = null) {
   const transpile = (source: string) => ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -27,6 +28,7 @@ function socialAuth(locale: "en" | "km", configured = true) {
     vue,
     "~/composables/useLanguage": languageModule.exports,
     "~/composables/useAppI18n": { useAppI18n: createI18nStub },
+    "~/lib/product-domains": productDomains,
   };
   const globals = {
     ...vue,
@@ -35,6 +37,8 @@ function socialAuth(locale: "en" | "km", configured = true) {
       telegramClientId: configured ? "dummy-telegram-client" : "",
     } }),
     useAuth: () => ({}),
+    useRoute: () => ({ query: { redirect: "/account" }, fullPath: "/login?redirect=/account" }),
+    useSingleSignOn: () => ({ signInUrl: () => centralSignInUrl }),
     onMounted() {},
   };
   const module = { exports: {} as any };
@@ -65,4 +69,13 @@ test("unconfigured providers render explanations instead of an empty login card"
 test("login dialogs can override the shared language preference", async () => {
   const html = await renderToString(vue.createSSRApp(socialAuth("en"), { locale: "km" }));
   assert.match(html, /បន្តជាមួយ Telegram/);
+});
+
+test("with central sign-in, a host offers one link instead of its own provider buttons", async () => {
+  const url = "/api/auth/sso/start?redirect=%2Faccount";
+  for (const [locale, label] of [["en", "Continue to sign in"], ["km", "បន្តទៅចូលគណនី"]] as const) {
+    const html = await renderToString(vue.createSSRApp(socialAuth(locale, true, url)));
+    assert.match(html, new RegExp(`<a href="${url.replace("?", "\\?")}"[^>]*>${label}</a>`));
+    assert.doesNotMatch(html, /Telegram|<button/);
+  }
 });

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useAppI18n } from "~/composables/useAppI18n";
 import { useLanguage } from "~/composables/useLanguage";
-import { safeReturnPath } from "~/lib/product-domains";
 
 const { t } = useAppI18n();
 definePageMeta({ middleware: "guest" });
@@ -14,12 +13,9 @@ useSeoMeta({
 });
 
 const route = useRoute();
-const errorMessage = ref("");
-
-function redirectTarget() {
-  const value = route.query.redirect;
-  return safeReturnPath(value);
-}
+const { continueTo } = useSingleSignOn();
+// Set by this host's sign-in callback when the central sign-in could not be completed.
+const errorMessage = ref(route.query.sso === "failed" ? t("shared.pages_login.sign_in_could_not_be_completed") : "");
 
 </script>
 
@@ -36,7 +32,7 @@ function redirectTarget() {
 
       <p v-if="errorMessage" role="alert" class="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300">{{ errorMessage }}</p>
 
-      <AuthSocialAuthButtons @success="navigateTo(redirectTarget())" @error="errorMessage = $event" />
+      <AuthSocialAuthButtons auto-redirect @success="continueTo(route.query.redirect)" @error="errorMessage = $event" />
     </section>
   </div>
 </template>

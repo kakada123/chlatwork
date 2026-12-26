@@ -225,6 +225,7 @@ model User {
   updatedAt                                  DateTime                      @updatedAt
   socialAccounts                             SocialAccount[]
   refreshTokens                              RefreshToken[]
+  authSessions                               AuthSession[]
   expenseProfile                             ExpenseProfile?
   expenseEntries                             ExpenseEntry[]
   expenseVault                               ExpenseVault?
@@ -1147,17 +1148,61 @@ model SocialAccount {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  tokenHash String    @unique
-  userId    String    @db.Uuid
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  tokenHash String       @unique
+  userId    String       @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Null only for tokens issued before sessions existed; they keep working until they expire.
+  sessionId String?      @map("session_id") @db.Uuid
+  session   AuthSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // The registered application origin this token was issued to through single sign-on.
+  clientId  String?      @map("client_id") @db.VarChar(255)
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt DateTime     @default(now())
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+// One sign-in on one browser. Every application that browser reaches through single sign-on
+// shares it, so revoking the row signs all of them out.
+model AuthSession {
+  id            String                 @id @default(uuid()) @db.Uuid
+  userId        String                 @map("user_id") @db.Uuid
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      AuthProvider
+  deviceLabel   String?                @map("device_label") @db.VarChar(80)
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  lastSeenAt    DateTime               @default(now()) @map("last_seen_at") @db.Timestamptz
+  expiresAt     DateTime               @map("expires_at") @db.Timestamptz
+  revokedAt     DateTime?              @map("revoked_at") @db.Timestamptz
+  refreshTokens RefreshToken[]
+  codes         SsoAuthorizationCode[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+// Single-use authorization codes. Only a SHA-256 hash is stored.
+model SsoAuthorizationCode {
+  codeHash      String      @id @map("code_hash") @db.VarChar(64)
+  sessionId     String      @map("session_id") @db.Uuid
+  session       AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  clientId      String      @map("client_id") @db.VarChar(255)
+  redirectUri   String      @map("redirect_uri") @db.VarChar(512)
+  codeChallenge String      @map("code_challenge") @db.VarChar(128)
+  nonce         String?     @db.VarChar(255)
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz
+  usedAt        DateTime?   @map("used_at") @db.Timestamptz
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("sso_authorization_codes")
 }
 
 // Bot restrictions are independent of website User.isActive.

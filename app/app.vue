@@ -97,7 +97,7 @@ const htmlLocale = computed(() => (isKhmer.value ? "km" : "en"));
 const normalizedPath = computed(() =>
   sourcePath.value,
 );
-const robotsContent = computed(() => domainContext.kind === "preview" || (domainContext.product && !domainConfig.canonical.includes(domainContext.product)) ? "noindex, nofollow" : getPublisherRobots(normalizedPath.value));
+const robotsContent = computed(() => domainContext.kind === "preview" || domainContext.kind === "auth" || (domainContext.product && !domainConfig.canonical.includes(domainContext.product)) ? "noindex, nofollow" : getPublisherRobots(normalizedPath.value));
 const canonicalUrl = productCanonical;
 
 useSeoMeta({

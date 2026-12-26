@@ -1,3 +1,5 @@
+import { createIdTokenSigner } from '../auth/sso/id-token';
+import { readSsoConfig } from '../auth/sso/sso-clients';
 import { readWebRiskConfig } from './web-risk';
 import { readSecurityWarningThresholds } from './security-warnings';
 
@@ -113,6 +115,11 @@ export function validateEnvironment(config: Record<string, unknown>) {
         'FRONTEND_ORIGIN must use HTTPS for the Creator bot Mini App',
       );
     }
+  }
+
+  // Fails at startup, not at the first sign-in, when single sign-on is half configured.
+  if (readSsoConfig((key) => config[key])) {
+    createIdTokenSigner(String(config.SSO_SIGNING_PRIVATE_JWK ?? ''));
   }
 
   for (const key of [

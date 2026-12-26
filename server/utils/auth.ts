@@ -102,6 +102,14 @@ export const getAccessToken = (event: H3Event) => {
   return getCookie(event, ACCESS_TOKEN_COOKIE);
 };
 export const getRefreshToken = (event: H3Event) => getCookie(event, REFRESH_TOKEN_COOKIE);
+export const hasAuthCookies = (event: H3Event) =>
+  Boolean(getCookie(event, ACCESS_TOKEN_COOKIE) || getCookie(event, REFRESH_TOKEN_COOKIE));
+
+/** The browser's User-Agent, forwarded so the API can name the device in the session list. */
+export function deviceHeaders(event: H3Event): Record<string, string> {
+  const userAgent = getHeader(event, "user-agent");
+  return userAgent ? { "User-Agent": userAgent.slice(0, 512) } : {};
+}
 
 export async function getFreshAccessToken(event: H3Event) {
   let accessToken = getAccessToken(event);
@@ -121,9 +129,20 @@ export function setAuthCookies(event: H3Event, tokens: AuthTokenResponse) {
   setCookie(event, REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions(event, REFRESH_TOKEN_MAX_AGE));
 }
 
+/**
+ * The half of an open Expense Tracker vault that only this server can hand to a page; see
+ * `DEVICE_COOKIE` in `app/lib/secure-document.ts`. Named again here because this file is loaded by
+ * tests that cannot resolve application imports.
+ */
+export const VAULT_DEVICE_COOKIE = "chlatwork-expense-device";
+
 export function clearAuthCookies(event: H3Event) {
   deleteCookie(event, ACCESS_TOKEN_COOKIE, { path: "/" });
   deleteCookie(event, REFRESH_TOKEN_COOKIE, { path: "/" });
+  // A vault must stay locked after sign-out, also one that ended in another ChlatWork app. Without
+  // this secret the keys a trusted browser kept can no longer be opened, so the next sign-in has
+  // to unlock again.
+  deleteCookie(event, VAULT_DEVICE_COOKIE, { path: "/" });
 }
 
 export async function refreshAuthCookies(event: H3Event) {

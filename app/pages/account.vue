@@ -32,6 +32,7 @@ import {
 import CommandQuickCard from "~/components/developer-commands/CommandQuickCard.vue";
 import TelegramPhoneSetting from "~/components/account/TelegramPhoneSetting.vue";
 import AccountDesktopNavigation from "~/components/account/AccountDesktopNavigation.vue";
+import AccountSessions from "~/components/account/AccountSessions.vue";
 import { DESKTOP_ACCOUNT_SECTIONS, type DesktopAccountSection } from "~/lib/account-navigation";
 import ToolIcon from "~/components/icons/ToolIcon.vue";
 import HomeToolCard from "~/components/landing/HomeToolCard.vue";
@@ -1094,6 +1095,10 @@ onBeforeUnmount(() => {
           <span v-if="isKhmer">{{ isDark ? t("shared.appearance.dark") : t("shared.appearance.light") }}</span><span v-else lang="en">{{ isDark ? t("shared.appearance.dark") : t("shared.appearance.light") }}</span>
         </button>
       </div>
+    </section>
+
+    <section :class="[desktopPanelClass('settings'), mobileAccountSection ? 'hidden lg:block' : '']" :aria-label="t(&quot;shared.account_sessions.title&quot;)">
+      <AccountSessions />
     </section>
 
     <button

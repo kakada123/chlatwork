@@ -3,7 +3,7 @@ import { destinationUrl, productForPath, type DomainConfig, type resolveHost } f
 type DomainContext = ReturnType<typeof resolveHost>;
 
 export function sitemapUrls(paths: string[], config: DomainConfig, context: DomainContext) {
-  if (context.kind === "preview" || context.kind === "unsupported") return [];
+  if (context.kind === "preview" || context.kind === "auth" || context.kind === "unsupported") return [];
   if (context.product && !config.canonical.includes(context.product)) return [];
   return [...new Set(paths.filter((path) => {
     const product = productForPath(path);
@@ -12,7 +12,7 @@ export function sitemapUrls(paths: string[], config: DomainConfig, context: Doma
 }
 
 export function robotsText(config: DomainConfig, context: DomainContext) {
-  if (context.kind === "preview" || context.kind === "unsupported" || (context.product && !config.canonical.includes(context.product))) {
+  if (context.kind === "preview" || context.kind === "auth" || context.kind === "unsupported" || (context.product && !config.canonical.includes(context.product))) {
     return "User-agent: *\nDisallow: /\n";
   }
   const origin = context.product ? config.origins[context.product] : config.mainOrigin;

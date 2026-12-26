@@ -1,7 +1,8 @@
 import { deleteCookie, getCookie, getQuery, sendRedirect, type H3Event } from "h3";
 import { trustedRequestOrigin } from "../../../utils/product-domain";
 import { safeReturnPath } from "../../../../app/lib/product-domains";
-import { clearAuthCookies, requestAuthApi, setAuthCookies, type AuthTokenResponse } from "../../../utils/auth";
+import { clearAuthCookies, deviceHeaders, requestAuthApi, setAuthCookies, type AuthTokenResponse } from "../../../utils/auth";
+import { markCentralSignIn } from "../../../utils/sso";
 
 const STATE_COOKIE = "chlatwork_telegram_oidc_state";
 const VERIFIER_COOKIE = "chlatwork_telegram_oidc_verifier";
@@ -29,9 +30,11 @@ export default defineEventHandler(async (event) => {
   try {
     const auth = await requestAuthApi<AuthTokenResponse>(event, "/auth/telegram/code", {
       method: "POST",
+      headers: deviceHeaders(event),
       body: { code, codeVerifier, redirectUri: `${trustedRequestOrigin(event)}/api/auth/telegram/callback` },
     });
     setAuthCookies(event, auth);
+    markCentralSignIn(event);
     clearFlow(event);
     return await sendRedirect(event, returnPath, 302);
   } catch {

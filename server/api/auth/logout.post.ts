@@ -1,4 +1,5 @@
 import { clearAuthCookies, getAccessToken, getRefreshToken, requestAuthApi } from "../../utils/auth";
+import { clearSignInHint } from "../../utils/sso";
 
 export default defineEventHandler(async (event) => {
   const accessToken = getAccessToken(event);
@@ -11,6 +12,8 @@ export default defineEventHandler(async (event) => {
     });
   } finally {
     clearAuthCookies(event);
+    // The API ended the shared session, so sibling hosts have nothing left to join.
+    clearSignInHint(event);
   }
   return { message: "Logged out successfully" };
 });

@@ -132,9 +132,13 @@ export default defineNuxtConfig({
     appOrigin: nodeEnv.NUXT_APP_ORIGIN || "",
     telegramBotUsername: nodeEnv.NUXT_TELEGRAM_BOT_USERNAME || "",
     telegramMiniAppShortName: nodeEnv.NUXT_TELEGRAM_MINI_APP_SHORT_NAME || "",
+    // Parent domain for the "a central sign-in may exist" hint. It carries no identity or token.
+    ssoHintCookieDomain: nodeEnv.NUXT_SSO_HINT_COOKIE_DOMAIN || "",
     public: {
       domains: {
         mainOrigin: nodeEnv.NUXT_PUBLIC_DOMAINS_MAIN_ORIGIN || "https://chlatwork.com",
+        // Central sign-in host. Empty keeps single sign-on off and every host on its own sign-in.
+        authOrigin: nodeEnv.NUXT_PUBLIC_DOMAINS_AUTH_ORIGIN || "",
         productOrigins: nodeEnv.NUXT_PUBLIC_DOMAINS_PRODUCT_ORIGINS || "{}",
         enabledProducts: nodeEnv.NUXT_PUBLIC_DOMAINS_ENABLED_PRODUCTS || "",
         canonicalProducts: nodeEnv.NUXT_PUBLIC_DOMAINS_CANONICAL_PRODUCTS || "",

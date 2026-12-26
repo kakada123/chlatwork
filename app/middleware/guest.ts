@@ -1,5 +1,3 @@
-import { safeReturnPath } from "~/lib/product-domains";
-
 export default defineNuxtRouteMiddleware(async (to) => {
   const { user, isReady, fetchMe } = useAuth();
 
@@ -8,6 +6,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (user.value) {
-    return navigateTo(safeReturnPath(to.query.redirect));
+    return useSingleSignOn().continueTo(to.query.redirect);
   }
 });

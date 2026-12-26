@@ -32,7 +32,7 @@ export default defineEventHandler((event) => {
     setHeader(event, "Cache-Control", "no-store");
     return send(event, robotsText(config, context));
   }
-  if (context.kind === "preview" || (context.product && !config.canonical.includes(context.product)) || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
+  if (context.kind === "preview" || context.kind === "auth" || (context.product && !config.canonical.includes(context.product)) || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
     setHeader(event, "X-Robots-Tag", "noindex, nofollow");
   }
   const requestOrigin = getHeader(event, "origin");

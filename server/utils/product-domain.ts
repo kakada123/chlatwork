@@ -23,6 +23,7 @@ export function requestDomain(event: H3Event) {
 export function trustedRequestOrigin(event: H3Event) {
   const { config, context, host } = requestDomain(event);
   if (context.kind === "unsupported") throw createError({ statusCode: 400, statusMessage: "Unconfigured request host" });
+  if (context.kind === "auth") return config.authOrigin!;
   if (context.product) return config.origins[context.product];
   if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}`;
   if (context.kind === "preview") return config.previews.find((value) => new URL(value).host === host)!;

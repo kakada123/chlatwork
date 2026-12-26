@@ -4,6 +4,8 @@ export interface AccessTokenPayload {
   sub: string;
   role: UserRole;
   type: 'access';
+  /** Sign-in session. Absent only on tokens issued before sessions existed. */
+  sid?: string;
 }
 
 export interface GoogleLinkTicketPayload {
@@ -14,4 +16,6 @@ export interface GoogleLinkTicketPayload {
 export interface CurrentUser {
   id: string;
   role: UserRole;
+  /** Absent when the request carries a token issued before sessions existed. */
+  sessionId?: string;
 }
