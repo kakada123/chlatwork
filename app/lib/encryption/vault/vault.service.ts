@@ -34,6 +34,18 @@ type VaultOwner = Omit<VaultContext, "vaultId">;
 
 export type { VaultSecret };
 
+/** Asks this device to create a passkey for the vault and returns the secret it derives. */
+export type RegisterPasskey = (vaultId: string, salt: Bytes) => Promise<PasskeySecret>;
+
+/** A typed string is always the password; the other ways in say what they are. */
+export type VaultProof = string | VaultSecret;
+const asSecret = (proof: VaultProof): VaultSecret =>
+  typeof proof === "string" ? { kind: "PASSPHRASE", value: proof } : proof;
+
+/** False for a vault that only a passkey and the recovery key open. */
+export const hasPassphrase = (vault: ExistingVault) =>
+  vault.keys.some((key) => key.kind === "PASSPHRASE");
+
 /** Where to find the passkey that opens this vault, or null when none was added. */
 export function passkeyOf(vault: ExistingVault) {
   const wrap = vault.keys.find((key) => key.kind === "PASSKEY");
@@ -47,6 +59,8 @@ export type PreparedSession = {
   recoveryKey: string;
   commit(): Promise<{ vault: ExistingVault; session: VaultSession }>;
 };
+/** `authorize` is the only step that may prompt the user, so it can run straight from a tap. */
+export type PreparedVault = PreparedSession & { authorize(): Promise<void> };
 
 /** Vault lifecycle: create, unlock, and change keys. It never sees or stores a financial record. */
 export class VaultService {
@@ -71,27 +85,44 @@ export class VaultService {
   /**
    * Everything is generated and encrypted on this device. Nothing is uploaded until `commit`, so a
    * user who closes the page before saving the recovery key has not locked anything away.
+   *
+   * With a passkey instead of a password, the device is only asked for it inside `commit`. That
+   * keeps the prompt next to the tap that allows it, and leaves no passkey behind when the user
+   * stops at the recovery key.
    */
-  async prepareCreate(passphrase: string): Promise<PreparedSession> {
-    assertStrongPassphrase(passphrase);
+  async prepareCreate(access: string | RegisterPasskey): Promise<PreparedVault> {
+    if (typeof access === "string") assertStrongPassphrase(access);
     const vaultId = crypto.randomUUID();
     const context = this.#contextOf({ vaultId });
     const dataKey = await generateDataKey();
     const keyring: Keyring = new Map([[1, dataKey]]);
     const recovery = await this.#wrapForNewRecoveryKey(context, keyring);
-    const keys = [
-      ...(await this.#wrapForPassphrase(context, keyring, passphrase)),
-      ...recovery.keys,
-    ];
+    let everyday =
+      typeof access === "string"
+        ? await this.#wrapForPassphrase(context, keyring, access)
+        : null;
     const session = await this.#openSession(context, keyring, 1);
+    // Kept for a retry, so a lost connection does not ask for the passkey a second time.
+    const authorize = async () => {
+      everyday ??= await this.#wrapForNewPasskey(
+        context,
+        keyring,
+        access as RegisterPasskey,
+      );
+      return everyday;
+    };
     return {
       recoveryKey: recovery.text,
-      commit: async () => ({
-        vault: await this.#confirm(keys, () =>
-          this.#transport.createVault({ vaultId, keys }),
-        ),
-        session,
-      }),
+      authorize: async () => void (await authorize()),
+      commit: async () => {
+        const keys = [...(await authorize()), ...recovery.keys];
+        return {
+          vault: await this.#confirm(keys, () =>
+            this.#transport.createVault({ vaultId, keys }),
+          ),
+          session,
+        };
+      },
     };
   }
 
@@ -132,50 +163,62 @@ export class VaultService {
     return this.#replace(vault, vault.keyVersion, keys);
   }
 
-  /** The passphrase is checked before `register` asks the device to create a passkey. */
-  async addPasskey(
-    passphrase: string,
-    register: (vaultId: string, salt: Bytes) => Promise<PasskeySecret>,
-  ) {
+  /** The proof is checked before `register` asks the device to create a passkey. */
+  async addPasskey(proof: VaultProof, register: RegisterPasskey) {
     const vault = await this.#current();
     const context = this.#contextOf(vault);
-    const keyring = await this.#extractable(vault, {
-      kind: "PASSPHRASE",
-      value: passphrase,
-    });
-    const salt = randomBytes(KDF_SALT_BYTES);
-    const passkey = await register(vault.vaultId, salt);
-    try {
-      const added = await wrapKeyring(
-        context,
-        keyring,
-        await createPasskeyWrappingKey(context, passkey, salt),
-      );
-      return await this.#replace(vault, vault.keyVersion, [
-        ...vault.keys.filter((key) => key.kind !== "PASSKEY"),
-        ...added,
-      ]);
-    } finally {
-      wipe(passkey.secret);
-    }
+    const keyring = await this.#extractable(vault, asSecret(proof));
+    return this.#replace(vault, vault.keyVersion, [
+      ...vault.keys.filter((key) => key.kind !== "PASSKEY"),
+      ...(await this.#wrapForNewPasskey(context, keyring, register)),
+    ]);
   }
 
+  /**
+   * Unlocks, and keeps the means to add a passkey without asking for the secret again. The offer
+   * holds exportable keys, so the caller must `discard` it as soon as the user has answered.
+   */
+  async unlockOfferingPasskey(vault: ExistingVault, secret: VaultSecret) {
+    const context = this.#contextOf(vault);
+    let keyring: Keyring | null = await this.#extractable(vault, secret);
+    const session = await this.#openSession(context, keyring, vault.keyVersion);
+    return {
+      session,
+      /** `register` runs first: Safari only allows a passkey prompt right after the user's tap. */
+      accept: async (register: RegisterPasskey) => {
+        if (!keyring) throw new VaultError("LOCKED");
+        const added = await this.#wrapForNewPasskey(context, keyring, register);
+        const current = await this.#current();
+        if (current.vaultId !== vault.vaultId || !keyring.has(current.keyVersion))
+          throw new VaultError("KEYS_CHANGED");
+        return this.#replace(current, current.keyVersion, [
+          ...current.keys.filter((key) => key.kind !== "PASSKEY"),
+          ...added.filter((key) =>
+            current.keys.some((live) => live.keyVersion === key.keyVersion),
+          ),
+        ]);
+      },
+      discard: () => {
+        keyring?.clear();
+        keyring = null;
+      },
+    };
+  }
+
+  /** A vault without a password keeps its passkey: the recovery key alone is not a daily way in. */
   async removePasskey() {
     const vault = await this.#current();
     const keys = vault.keys.filter((key) => key.kind !== "PASSKEY");
-    return keys.length === vault.keys.length
-      ? vault
-      : this.#replace(vault, vault.keyVersion, keys);
+    if (keys.length === vault.keys.length) return vault;
+    if (!hasPassphrase(vault)) throw new VaultError("CONFLICT");
+    return this.#replace(vault, vault.keyVersion, keys);
   }
 
   /** On commit the stored recovery wrap is replaced, so the previous recovery key stops working. */
-  async prepareRecoveryKey(passphrase: string) {
+  async prepareRecoveryKey(proof: VaultProof) {
     const vault = await this.#current();
     const context = this.#contextOf(vault);
-    const keyring = await this.#extractable(vault, {
-      kind: "PASSPHRASE",
-      value: passphrase,
-    });
+    const keyring = await this.#extractable(vault, asSecret(proof));
     const recovery = await this.#wrapForNewRecoveryKey(context, keyring);
     const keys = [
       ...vault.keys.filter((key) => key.kind !== "RECOVERY"),
@@ -189,24 +232,43 @@ export class VaultService {
 
   /**
    * Adds a new data key while keeping the old one readable. Records are re-encrypted afterwards by
-   * the synchronization service, and only then does `retire` remove the old key. A passkey is
-   * dropped: this is the answer to a leaked secret, so every way in has to be set up again.
+   * the synchronization service, and only then does `retire` remove the old key. This is the
+   * answer to a leaked secret, so only the way in that was just proven survives, next to a new
+   * recovery key. Every other way has to be set up again.
    */
-  async prepareRotation(passphrase: string): Promise<PreparedSession> {
+  async prepareRotation(proof: VaultProof): Promise<PreparedSession> {
+    const secret = asSecret(proof);
+    if (secret.kind !== "PASSPHRASE" && secret.kind !== "PASSKEY")
+      throw new VaultError("CONFLICT");
     const vault = await this.#current();
     const context = this.#contextOf(vault);
-    const keyring = await this.#extractable(vault, {
-      kind: "PASSPHRASE",
-      value: passphrase,
-    });
-    if (keyring.size !== 1) throw new VaultError("CONFLICT");
+    const passkey = secret.kind === "PASSKEY" ? passkeyOf(vault) : null;
+    // Unwrapping clears the bytes it is given, and the passkey has to wrap the new key too.
+    const passkeySecret = secret.kind === "PASSKEY" ? secret.value.slice() : null;
+    let everyday: WrappedKey[];
+    let keyring: Keyring;
+    try {
+      keyring = await this.#extractable(vault, secret);
+      if (keyring.size !== 1) throw new VaultError("CONFLICT");
+      keyring.set(vault.keyVersion + 1, await generateDataKey());
+      everyday =
+        secret.kind === "PASSPHRASE"
+          ? await this.#wrapForPassphrase(context, keyring, secret.value)
+          : await wrapKeyring(
+              context,
+              keyring,
+              await createPasskeyWrappingKey(
+                context,
+                { credentialId: passkey!.credentialId, secret: passkeySecret! },
+                passkey!.salt,
+              ),
+            );
+    } finally {
+      if (passkeySecret) wipe(passkeySecret);
+    }
     const keyVersion = vault.keyVersion + 1;
-    keyring.set(keyVersion, await generateDataKey());
     const recovery = await this.#wrapForNewRecoveryKey(context, keyring);
-    const keys = [
-      ...(await this.#wrapForPassphrase(context, keyring, passphrase)),
-      ...recovery.keys,
-    ];
+    const keys = [...everyday, ...recovery.keys];
     const session = await this.#openSession(context, keyring, keyVersion);
     return {
       recoveryKey: recovery.text,
@@ -272,6 +334,24 @@ export class VaultService {
       keyring,
       await createPassphraseWrappingKey(passphrase, this.#parameters),
     );
+  }
+
+  async #wrapForNewPasskey(
+    context: VaultContext,
+    keyring: Keyring,
+    register: RegisterPasskey,
+  ) {
+    const salt = randomBytes(KDF_SALT_BYTES);
+    const passkey = await register(context.vaultId, salt);
+    try {
+      return await wrapKeyring(
+        context,
+        keyring,
+        await createPasskeyWrappingKey(context, passkey, salt),
+      );
+    } finally {
+      wipe(passkey.secret);
+    }
   }
 
   async #wrapForNewRecoveryKey(context: VaultContext, keyring: Keyring) {

@@ -473,9 +473,16 @@ export class ExpenseVaultService {
   }
 
   private assertKeySet(keys: VaultWrappedKeyDto[], versions: number[]) {
-    // A passkey is optional, but one that opened only some versions would look like data loss.
-    const kinds = ['PASSPHRASE', 'RECOVERY'];
-    if (keys.some((key) => key.kind === 'PASSKEY')) kinds.push('PASSKEY');
+    // The recovery key is the only way back in after a lost phone or a forgotten password, so it
+    // is never optional. Day to day a password, a passkey, or both may open the vault; whichever
+    // is used must open every live version, or a rotation would look like data loss.
+    const kinds = ['RECOVERY'];
+    for (const kind of ['PASSPHRASE', 'PASSKEY'])
+      if (keys.some((key) => key.kind === kind)) kinds.push(kind);
+    if (kinds.length === 1)
+      throw new BadRequestException(
+        'A vault needs a password or a passkey besides its recovery key',
+      );
     const expected = versions.flatMap((version) =>
       kinds.map((kind) => `${version}:${kind}`),
     );

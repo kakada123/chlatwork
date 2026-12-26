@@ -66,6 +66,8 @@ const props = defineProps<{
   error: string;
   actionError: string;
   trackerHref: string;
+  /** Where a vault owner's amounts can be shown: the Expense Tracker's protected calendar. */
+  privateHref: string;
   menuTarget?: HTMLElement | null;
 }>();
 const emit = defineEmits<{
@@ -210,8 +212,8 @@ defineExpose({
     <div v-if="status === 'encrypted'" class="finance-notice">
       <LockKeyhole :size="16" aria-hidden="true" />
       <p>{{ t("tools.khmerCalendar.finance.encrypted") }}</p>
-      <a :href="trackerHref" class="finance-link">
-        {{ t("tools.khmerCalendar.finance.openTracker") }}
+      <a :href="privateHref" class="finance-link">
+        {{ t("tools.khmerCalendar.finance.openPrivateCalendar") }}
         <ExternalLink :size="13" aria-hidden="true" />
       </a>
     </div>

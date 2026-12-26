@@ -10,16 +10,23 @@ import {
 } from "~/lib/encryption/crypto/crypto.types";
 import { createIndexedDbCache } from "~/lib/encryption/synchronization/envelope-cache";
 import { EncryptedSyncService } from "~/lib/encryption/synchronization/encrypted-sync.service";
-import { DeviceSession, readDeviceSecret } from "~/lib/encryption/vault/device-session";
 import {
-  AUTO_LOCK_MINUTES,
+  DeviceSession,
+  deviceKeyStore,
+  forgetDeviceSessions,
+  readDeviceSecret,
+} from "~/lib/encryption/vault/device-session";
+import {
   broadcastLock,
   DEFAULT_AUTO_LOCK_MINUTES,
+  lockOptions,
+  lockPreference,
   VaultLockService,
 } from "~/lib/encryption/vault/vault-lock.service";
 import {
   createPasskey,
   passkeyDomain,
+  passkeysAvailable,
   readPasskey,
 } from "~/lib/encryption/vault/passkey";
 import {
@@ -28,14 +35,17 @@ import {
   writePin,
 } from "~/lib/encryption/vault/vault-pin";
 import {
+  hasPassphrase,
   passkeyOf,
   VaultService,
+  type RegisterPasskey,
   type VaultSecret,
 } from "~/lib/encryption/vault/vault.service";
 import type { VaultSession } from "~/lib/encryption/vault/vault.store";
-import type {
-  ExistingVault,
-  RemoteVault,
+import {
+  httpStatus,
+  type ExistingVault,
+  type RemoteVault,
 } from "~/lib/encryption/vault/vault.types";
 import { EncryptedExpenseStore } from "~/lib/expense-vault/encrypted-expense-store";
 import {
@@ -69,6 +79,10 @@ export type VaultActivity =
   | { stage: "opening" | "rotating"; done: number; total: number };
 
 const AUTO_LOCK_KEY = "chlatwork-expense-vault-auto-lock";
+const TRUST_KEY = "chlatwork-expense-vault-trust";
+const PASSKEY_OFFER_KEY = "chlatwork-expense-vault-passkey-offer";
+/** An unanswered offer holds exportable keys, so it does not wait forever. */
+const PASSKEY_OFFER_MS = 5 * 60_000;
 
 // Deliberately not useState: Nuxt serializes that into the page. These live in one tab's memory and
 // are only ever assigned in the browser, so the server never shares them between requests.
@@ -77,6 +91,15 @@ const setupEnabled = ref(false);
 const activity = shallowRef<VaultActivity | null>(null);
 const failure = ref<VaultErrorCode | "NETWORK" | "">("");
 const autoLockMinutes = ref<number>(DEFAULT_AUTO_LOCK_MINUTES);
+const trusted = ref(false);
+const passkeysSupported = ref(false);
+const passkeyOffered = ref(false);
+type PasskeyOffer = Pick<
+  Awaited<ReturnType<VaultService["unlockOfferingPasskey"]>>,
+  "accept" | "discard"
+>;
+let passkeyOffer: PasskeyOffer | null = null;
+let passkeyOfferTimer: ReturnType<typeof setTimeout> | undefined;
 let ownerId = "";
 // Reactive, because the lock screen offers a passkey only when this vault has one.
 const current = shallowRef<ExistingVault | null>(null);
@@ -94,8 +117,38 @@ const service = () =>
     undefined,
     readDeviceSecret(),
   );
-const deviceSession = () => new DeviceSession(EXPENSE_VAULT_NAMESPACE, ownerId);
+const deviceSession = () =>
+  new DeviceSession(EXPENSE_VAULT_NAMESPACE, ownerId, deviceKeyStore(trusted.value));
+const forgetDevice = () => forgetDeviceSessions(EXPENSE_VAULT_NAMESPACE, ownerId);
 const autoLockMs = () => autoLockMinutes.value * 60_000;
+
+function withdrawPasskeyOffer() {
+  clearTimeout(passkeyOfferTimer);
+  passkeyOffer?.discard();
+  passkeyOffer = null;
+  passkeyOffered.value = false;
+}
+
+function readLockPreference() {
+  const minutes = Number(localStorage.getItem(AUTO_LOCK_KEY)) || DEFAULT_AUTO_LOCK_MINUTES;
+  // A person's own device stays open, like any app they are signed in to. Asking to unlock again
+  // after a while is the optional app lock, which is remembered here once it was chosen.
+  const preference = lockPreference(localStorage.getItem(TRUST_KEY) !== "0", minutes);
+  trusted.value = preference.trusted;
+  autoLockMinutes.value = preference.minutes;
+}
+
+function saveLockPreference(nextTrusted: boolean, minutes: number) {
+  const preference = lockPreference(nextTrusted, minutes);
+  const moved = preference.trusted !== trusted.value;
+  // Before the switch, so the keys leave the place they were kept in until now.
+  if (moved) forgetDevice();
+  trusted.value = preference.trusted;
+  autoLockMinutes.value = preference.minutes;
+  localStorage.setItem(TRUST_KEY, preference.trusted ? "1" : "0");
+  localStorage.setItem(AUTO_LOCK_KEY, String(preference.minutes));
+  if (moved && session && status.value === "unlocked") deviceSession().save(session.deviceKeys);
+}
 let resuming: Promise<void> | null = null;
 
 type TrustedTypes = {
@@ -124,6 +177,7 @@ function rememberSecureDocument(enabled: boolean) {
 }
 
 function closeSession() {
+  withdrawPasskeyOffer();
   autoLock?.stop();
   autoLock = null;
   session?.lock();
@@ -134,13 +188,13 @@ function closeSession() {
 function adopt(remote: RemoteVault) {
   if (contradictsPin(readPin(EXPENSE_VAULT_NAMESPACE, ownerId), remote)) {
     closeSession();
-    deviceSession().forget();
+    forgetDevice();
     current.value = null;
     status.value = "changed";
     return false;
   }
   if (remote.status === "NONE") {
-    deviceSession().forget();
+    forgetDevice();
     current.value = null;
     setupEnabled.value = remote.setupEnabled;
     status.value = "none";
@@ -156,7 +210,7 @@ function adopt(remote: RemoteVault) {
 /** The user chose to leave the remembered vault, so its local traces go and other tabs lock. */
 async function forgetVault() {
   closeSession();
-  deviceSession().forget();
+  forgetDevice();
   broadcastLock(ownerId);
   writePin(EXPENSE_VAULT_NAMESPACE, ownerId, null);
   await createIndexedDbCache(`${EXPENSE_VAULT_NAMESPACE}:${ownerId}`).clear();
@@ -164,7 +218,7 @@ async function forgetVault() {
 
 /** Also removes what a reload would reopen, in the same step, so a quick reload stays locked. */
 function lock() {
-  if (ownerId) deviceSession().forget();
+  if (ownerId) forgetDevice();
   hideSession();
 }
 
@@ -181,6 +235,8 @@ async function run<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     failure.value = error instanceof VaultError ? error.code : "NETWORK";
+    // The sign-in ended somewhere else, for example by signing out of another ChlatWork app.
+    if (httpStatus(error) === 401) lock();
     throw error;
   }
 }
@@ -221,7 +277,11 @@ async function openSession(next: VaultSession) {
     ownerId,
     timeoutMs: autoLockMs,
     onLock: lock,
-    shared: deviceSession(),
+    // Looked up on each use, because trusting the device moves where activity is recorded.
+    shared: {
+      lastActivity: (now) => deviceSession().lastActivity(now),
+      recordActivity: (now) => deviceSession().recordActivity(now),
+    },
   });
   autoLock.start();
   try {
@@ -259,6 +319,8 @@ async function openSession(next: VaultSession) {
     store = closeOnUntrustedData(encrypted);
     const { vaultId } = next.context;
     writePin(EXPENSE_VAULT_NAMESPACE, ownerId, { vaultId, keyVersion: next.keyVersion });
+    // Clears a copy left where an earlier trust setting kept it.
+    forgetDevice();
     deviceSession().save(next.deviceKeys);
     status.value = "unlocked";
   } catch (error) {
@@ -299,7 +361,7 @@ async function resumeSession() {
     resumed = await service().resume(current.value, saved);
   } catch {
     // The lock screen is the right answer to keys that no longer fit; there is nothing to explain.
-    deviceSession().forget();
+    forgetDevice();
     activity.value = null;
     return;
   }
@@ -320,9 +382,8 @@ async function refresh(userId: string) {
     current.value = null;
     status.value = "unknown";
   }
-  const minutes = Number(localStorage.getItem(AUTO_LOCK_KEY));
-  if (AUTO_LOCK_MINUTES.some((option) => option === minutes))
-    autoLockMinutes.value = minutes;
+  readLockPreference();
+  passkeysSupported.value = await passkeysAvailable();
   try {
     adopt(await run(() => transport.getVault()));
     // The page and the quick-add button may both ask; only one may open the vault.
@@ -335,17 +396,67 @@ async function refresh(userId: string) {
   }
 }
 
+/**
+ * Opens the vault. After a typed secret, on a device that could use a passkey for a vault that has
+ * none, it also keeps what is needed to add one with a single tap.
+ */
+async function unlockWith(secret: VaultSecret) {
+  if (!adopt(await transport.getVault()) || !current.value) return;
+  const vault = current.value;
+  const offering =
+    secret.kind !== "PASSKEY" &&
+    vault.status === "ACTIVE" &&
+    passkeysSupported.value &&
+    !passkeyOf(vault) &&
+    !!readDeviceSecret() &&
+    localStorage.getItem(PASSKEY_OFFER_KEY) !== "0";
+  if (!offering) return openSession(await service().unlock(vault, secret));
+  const { session: opened, ...offer } = await service().unlockOfferingPasskey(vault, secret);
+  try {
+    await openSession(opened);
+  } catch (error) {
+    offer.discard();
+    throw error;
+  }
+  passkeyOffer = offer;
+  passkeyOffered.value = true;
+  passkeyOfferTimer = setTimeout(withdrawPasskeyOffer, PASSKEY_OFFER_MS);
+}
+
 export function useExpenseVault() {
   const domain = passkeyDomain(
     useRequestURL().hostname,
     createDomainConfig(useRuntimeConfig().public.domains).mainOrigin,
   );
+  const registerPasskey =
+    (label: string): RegisterPasskey =>
+    (vaultId, salt) =>
+      createPasskey(domain, vaultId, label, salt);
+  /** Asks for Face ID, Touch ID or the screen lock, and returns the secret the passkey derives. */
+  async function passkeyProof(): Promise<VaultSecret> {
+    const known = current.value && passkeyOf(current.value);
+    if (!known) throw new VaultError("PASSKEY_FAILED");
+    const { secret } = await readPasskey(domain, known.credentialId, known.salt);
+    return { kind: "PASSKEY", value: secret };
+  }
   return {
     status: computed(() => status.value),
     setupEnabled: computed(() => setupEnabled.value),
     activity: computed(() => activity.value),
     failure,
     autoLockMinutes: computed(() => autoLockMinutes.value),
+    trusted: computed(() => trusted.value),
+    passkeysSupported: computed(() => passkeysSupported.value),
+    passkeyOffered: computed(() => passkeyOffered.value),
+    /**
+     * True while the expenses are being reopened without anything to ask the user. The page shows
+     * its own outline then, never a lock.
+     */
+    opening: computed(
+      () =>
+        !failure.value &&
+        (status.value === "unknown" || activity.value?.stage === "opening"),
+    ),
     refresh,
 
     /** The only way to read or write expenses. It fails closed while the vault state is uncertain. */
@@ -355,46 +466,57 @@ export function useExpenseVault() {
       throw new VaultError("LOCKED");
     },
 
-    unlock: (secret: VaultSecret) =>
-      run(async () => {
-        if (!adopt(await transport.getVault()) || !current.value) return;
-        await openSession(await service().unlock(current.value, secret));
-      }),
+    unlock: (secret: VaultSecret) => run(() => unlockWith(secret)),
 
     hasPasskey: computed(() => !!current.value && passkeyOf(current.value) !== null),
+    /** False when only a passkey and the recovery key open this vault. */
+    hasPassphrase: computed(() => !!current.value && hasPassphrase(current.value)),
 
     /** Asks for the passkey first: Safari only allows that right after the user's tap. */
-    unlockWithPasskey: () =>
+    unlockWithPasskey: () => run(async () => unlockWith(await passkeyProof())),
+
+    /** For settings that must know it is still the owner. Call it directly from the tap. */
+    passkeyProof: () => run(passkeyProof),
+
+    addPasskey: (proof: VaultSecret, label: string) =>
       run(async () => {
-        const known = current.value && passkeyOf(current.value);
-        if (!known) throw new VaultError("PASSKEY_FAILED");
-        const { secret } = await readPasskey(domain, known.credentialId, known.salt);
-        if (!adopt(await transport.getVault()) || !current.value) return;
-        await openSession(
-          await service().unlock(current.value, { kind: "PASSKEY", value: secret }),
-        );
+        current.value = await service().addPasskey(proof, registerPasskey(label));
       }),
 
-    addPasskey: (passphrase: string, label: string) =>
+    /** One tap after a typed unlock: nothing has to be entered again. */
+    acceptPasskeyOffer: (label: string) =>
       run(async () => {
-        current.value = await service().addPasskey(passphrase, (vaultId, salt) =>
-          createPasskey(domain, vaultId, label, salt),
-        );
+        if (!passkeyOffer) throw new VaultError("LOCKED");
+        current.value = await passkeyOffer.accept(registerPasskey(label));
+        withdrawPasskeyOffer();
       }),
+
+    /** Remembered on this device, so the tracker does not ask on every unlock. */
+    declinePasskeyOffer() {
+      localStorage.setItem(PASSKEY_OFFER_KEY, "0");
+      withdrawPasskeyOffer();
+    },
 
     removePasskey: () =>
       run(async () => {
         current.value = await service().removePasskey();
       }),
 
-    /** Nothing is uploaded until `commit`, after the user proved the recovery key was saved. */
-    prepareSetup: (passphrase: string) =>
+    /**
+     * Nothing is uploaded until `commit`, after the user saved the recovery key. Without a
+     * password, `commit` asks this device for a passkey, so it must run directly from a tap.
+     */
+    prepareSetup: (access: { passphrase: string } | { passkeyLabel: string }) =>
       run(async () => {
-        const prepared = await service().prepareCreate(passphrase);
+        const prepared = await service().prepareCreate(
+          "passphrase" in access ? access.passphrase : registerPasskey(access.passkeyLabel),
+        );
         return {
           recoveryKey: prepared.recoveryKey,
           commit: () =>
             run(async () => {
+              // First, while the tap that started this still allows a passkey prompt.
+              await prepared.authorize();
               await flushPendingEdits();
               const created = await prepared.commit();
               adopt(created.vault);
@@ -408,9 +530,9 @@ export function useExpenseVault() {
         current.value = await service().changePassphrase(secret, next);
       }),
 
-    prepareRecoveryKey: (passphrase: string) =>
+    prepareRecoveryKey: (proof: VaultSecret) =>
       run(async () => {
-        const prepared = await service().prepareRecoveryKey(passphrase);
+        const prepared = await service().prepareRecoveryKey(proof);
         return {
           recoveryKey: prepared.recoveryKey,
           commit: () =>
@@ -420,9 +542,9 @@ export function useExpenseVault() {
         };
       }),
 
-    prepareRotation: (passphrase: string) =>
+    prepareRotation: (proof: VaultSecret) =>
       run(async () => {
-        const prepared = await service().prepareRotation(passphrase);
+        const prepared = await service().prepareRotation(proof);
         return {
           recoveryKey: prepared.recoveryKey,
           commit: () =>
@@ -474,9 +596,7 @@ export function useExpenseVault() {
           { kind: "RECOVERY", value: recoveryKey },
           nextPassphrase,
         );
-        await openSession(
-          await service().unlock(current.value, { kind: "PASSPHRASE", value: nextPassphrase }),
-        );
+        await unlockWith({ kind: "PASSPHRASE", value: nextPassphrase });
       }),
 
     /** Manual lock saves pending edits first, then locks every tab of this account. */
@@ -491,10 +611,14 @@ export function useExpenseVault() {
       beforeLock = handler;
     },
 
+    /** Trusting keeps the vault open after the browser closes; see `deviceKeyStore`. */
+    setTrusted(next: boolean) {
+      saveLockPreference(next, autoLockMinutes.value);
+    },
+
     setAutoLockMinutes(minutes: number) {
-      if (!AUTO_LOCK_MINUTES.some((option) => option === minutes)) return;
-      autoLockMinutes.value = minutes;
-      localStorage.setItem(AUTO_LOCK_KEY, String(minutes));
+      if (lockOptions(trusted.value).some((option) => option === minutes))
+        saveLockPreference(trusted.value, minutes);
     },
   };
 }

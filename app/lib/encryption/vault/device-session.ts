@@ -9,6 +9,24 @@ import type { Bytes, WrappedKey } from "../crypto/crypto.types.ts";
  */
 export type DeviceKeyStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+/**
+ * Where the encrypted keys wait between page loads. A trusted device keeps them after the browser
+ * closes; any other device keeps them for this tab only, so a reload stays open but a closed tab
+ * does not.
+ */
+export const deviceKeyStore = (trusted: boolean): DeviceKeyStore =>
+  trusted ? localStorage : sessionStorage;
+
+/** Sign-out and "stop trusting" must leave nothing behind, wherever the keys were kept. */
+export function forgetDeviceSessions(namespace: string, ownerId: string) {
+  for (const trusted of [true, false])
+    try {
+      new DeviceSession(namespace, ownerId, deviceKeyStore(trusted)).forget();
+    } catch {
+      // Storage can be unavailable in private modes; then there was nothing to forget.
+    }
+}
+
 const keysItem = (namespace: string, ownerId: string) =>
   `chlatwork-vault-device:${namespace}:${ownerId}`;
 const activityItem = (namespace: string, ownerId: string) =>

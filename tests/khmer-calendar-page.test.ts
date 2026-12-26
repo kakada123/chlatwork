@@ -64,6 +64,9 @@ function loadPage(
     "~/lib/calendar-finance": calendarFinance,
     "~/composables/useCalendarFinance": calendarFinanceState,
     "~/lib/expense-tracker": expenseTracker,
+    // Only the Expense Tracker's protected calendar provides this, so here it is never found.
+    "~/lib/expense-vault/vault-calendar": { VAULT_CALENDAR: Symbol("vault-calendar") },
+    "~/lib/secure-document": { CALENDAR_MONEY_QUERY: "money", EXPENSE_CALENDAR_PATH: "/tools/expense-calendar" },
     "~/data/cambodia-holidays": holidays,
     "~/data/calendar-celebrations": celebrations,
     "~/composables/useColorMode": { useColorMode: () => ({ isDark: vue.ref(false), nextColorModeLabel: vue.ref("Use dark mode"), toggleColorMode() {} }) },

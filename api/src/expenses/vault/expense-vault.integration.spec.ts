@@ -279,12 +279,23 @@ describeWithDatabase('Expense vault API on PostgreSQL', () => {
       [...keys(), passkey(1, { credentialId: base64(8) })],
       [...keys(), passkey(1), passkey(1)],
       [key('PASSPHRASE', 1), passkey(1)],
+      [key('RECOVERY', 1)],
     ]) expect((await put(1, 1, sent)).status).toBe(400);
     const added = passkey(1);
     expect((await put(1, 1, [...keys(), added])).body.keys).toContainEqual(expect.objectContaining(added));
     expect((await put(2, 2, [...keys(1), ...keys(2), passkey(2)])).status).toBe(400);
     const removed = await put(2, 1, keys());
     expect(removed.body.keys.some((item: object) => 'credentialId' in item)).toBe(false);
+  });
+
+  it('accepts a vault opened by a passkey alone, as long as the recovery key remains', async () => {
+    const owner = await user();
+    const passkey = { ...key('RECOVERY', 1), kind: 'PASSKEY', credentialId: base64(20) };
+    const recovery = key('RECOVERY', 1);
+    expect((await owner.call('POST', '/vault', { vaultId: randomUUID(), keys: [passkey] })).status).toBe(400);
+    const created = await owner.call('POST', '/vault', { vaultId: randomUUID(), keys: [passkey, recovery] });
+    expect(created.status).toBe(201);
+    expect(created.body.keys.map((item: { kind: string }) => item.kind).sort()).toEqual(['PASSKEY', 'RECOVERY']);
   });
 
   it('refuses malformed payloads and anything that looks like a raw key or passphrase', async () => {

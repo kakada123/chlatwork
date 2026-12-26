@@ -2,7 +2,8 @@
   <div
     class="flex w-full min-w-0 flex-col gap-5 pb-4 text-slate-950 dark:text-white"
   >
-    <VaultGate v-if="vaultClosed" :protected-page="secureDocument" @retry="connectVault" />
+    <VaultOpeningSkeleton v-if="vaultClosed && vault.opening.value && secureDocument" />
+    <VaultGate v-else-if="vaultClosed" :protected-page="secureDocument" @retry="connectVault" />
     <template v-else>
     <div
       v-if="signedIn && vaultStatus === 'unlocked'"
@@ -21,7 +22,27 @@
       </div>
     </div>
     <div
-      v-else-if="signedIn && vaultStatus === 'none' && vault.setupEnabled.value"
+      v-if="signedIn && vaultStatus === 'unlocked' && vault.passkeyOffered.value"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-[#101214] dark:ring-white/[0.08]"
+      data-passkey-offer
+    >
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-semibold">{{ t("tools.expenseVault.passkeyOfferTitle") }}</p>
+        <p class="mt-0.5 text-xs leading-5 text-slate-500 dark:text-white/55">
+          {{ vault.failure.value === "PASSKEY_FAILED" || vault.failure.value === "PASSKEY_UNSUPPORTED" ? vaultMessage(vault.failure.value) : t("tools.expenseVault.passkeyOfferDescription") }}
+        </p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="vault-secondary" @click="vault.declinePasskeyOffer()">
+          {{ t("tools.expenseVault.passkeyOfferDecline") }}
+        </button>
+        <button type="button" class="vault-secondary" @click="acceptPasskeyOffer">
+          <ScanFace class="size-4" aria-hidden="true" />{{ t("tools.expenseVault.passkeyOfferAccept") }}
+        </button>
+      </div>
+    </div>
+    <div
+      v-if="signedIn && vaultStatus === 'none' && vault.setupEnabled.value"
       class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-[#101214] dark:ring-white/[0.08]"
     >
       <div class="min-w-0 flex-1">
@@ -469,9 +490,11 @@ import { localizeToolError } from "~/data/tool-ui-km";
 import ExpenseEntryHistory from "~/components/expense-tracker/ExpenseEntryHistory.vue";
 import ExpenseEntryEditDialog from "~/components/expense-tracker/ExpenseEntryEditDialog.vue";
 import VaultGate from "~/components/expense-vault/VaultGate.vue";
+import VaultOpeningSkeleton from "~/components/expense-vault/VaultOpeningSkeleton.vue";
 import VaultSettingsDialog from "~/components/expense-vault/VaultSettingsDialog.vue";
 import VaultSetupDialog from "~/components/expense-vault/VaultSetupDialog.vue";
 import { useExpenseVault } from "~/composables/useExpenseVault";
+import { useVaultMessages } from "~/composables/useVaultMessages";
 import { SECURE_DOCUMENT_QUERY } from "~/lib/secure-document";
 import {
   ArrowRight,
@@ -481,6 +504,7 @@ import {
   Heart,
   LockKeyhole,
   Plus,
+  ScanFace,
   Settings,
   ShieldCheck,
 } from "lucide-vue-next";
@@ -518,6 +542,7 @@ const signedIn = computed(
   () => isAuthReady.value && Boolean(user.value) && route.query.example !== "1",
 );
 const vault = useExpenseVault();
+const vaultMessage = useVaultMessages();
 const vaultStatus = vault.status;
 const secureDocument = useSecureDocument();
 const vaultSetupOpen = ref(false);
@@ -830,6 +855,15 @@ function openSecureDocument(mode: "unlock" | "setup") {
   if (target.searchParams.has(SECURE_DOCUMENT_QUERY)) return;
   target.searchParams.set(SECURE_DOCUMENT_QUERY, mode);
   window.location.replace(target);
+}
+
+/** Declined devices stop offering, so an unsupported one does not ask on every unlock. */
+async function acceptPasskeyOffer() {
+  try {
+    await vault.acceptPasskeyOffer(t("tools.expenseVault.passkeyLabel"));
+  } catch {
+    if (vault.failure.value === "PASSKEY_UNSUPPORTED") vault.declinePasskeyOffer();
+  }
 }
 
 async function startVaultSetup() {

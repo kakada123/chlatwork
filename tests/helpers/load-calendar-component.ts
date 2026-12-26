@@ -59,6 +59,9 @@ export function loadCalendarComponent(
     "~/lib/calendar-finance": calendarFinance,
     "~/composables/useCalendarFinance": calendarFinanceState,
     "~/lib/expense-tracker": expenseTracker,
+    // Only the Expense Tracker's protected calendar provides this, so here it is never found.
+    "~/lib/expense-vault/vault-calendar": { VAULT_CALENDAR: Symbol("vault-calendar") },
+    "~/lib/secure-document": { CALENDAR_MONEY_QUERY: "money", EXPENSE_CALENDAR_PATH: "/tools/expense-calendar" },
     // Category names are shown as authored here; their translations have their own tests.
     "~/composables/useProductCopy": {
       useProductCopy: () => ({

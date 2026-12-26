@@ -131,7 +131,7 @@ try {
         const { app, signAccessToken } = await createExpenseVaultTestApp();
         const prisma = app.get(PrismaService);
         const tokens = [];
-        for (const name of ["Vault Test A", "Vault Test B", "Vault Test C"]) {
+        for (const name of ["Vault Test A", "Vault Test B", "Vault Test C", "Vault Test D"]) {
           const user = await prisma.user.create({ data: { name } });
           tokens.push({ id: user.id, name, accessToken: await signAccessToken(user.id, "7d") });
         }

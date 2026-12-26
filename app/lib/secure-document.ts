@@ -10,6 +10,13 @@ export const SECURE_DOCUMENT_COOKIE = "chlatwork-expense-vault";
 /** HttpOnly half of what keeps a vault open between page loads; see `device-session.ts`. */
 export const DEVICE_COOKIE = "chlatwork-expense-device";
 const TRACKER_PATH = "/tools/expense-tracker";
+/**
+ * The calendar as vault owners see it: the same page, served by the Expense Tracker application as
+ * a secure document, because decrypted amounts may not appear anywhere else.
+ */
+export const EXPENSE_CALENDAR_PATH = "/tools/expense-calendar";
+/** Sent back to the ordinary calendar, so it stops forwarding here once amounts were turned off. */
+export const CALENDAR_MONEY_QUERY = "money";
 
 export const isExpenseTrackerPath = (
   path: string,
@@ -17,6 +24,13 @@ export const isExpenseTrackerPath = (
 ) =>
   legacyPath(product ?? undefined, path.split(/[?#]/, 1)[0]!).replace(/\/+$/, "") ===
   TRACKER_PATH;
+
+export const isExpenseCalendarPath = (path: string) =>
+  path.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") === EXPENSE_CALENDAR_PATH;
+
+/** Every page an unlocked vault may be used on. Moving between them needs no new page load. */
+export const isVaultPagePath = (path: string, product: Product | null | undefined) =>
+  isExpenseTrackerPath(path, product) || isExpenseCalendarPath(path);
 
 export function contentSecurityPolicy(nonce: string, development = false) {
   return [

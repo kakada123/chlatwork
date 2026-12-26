@@ -12,6 +12,8 @@ import ExpenseEntryEditDialog from "~/components/expense-tracker/ExpenseEntryEdi
 import { useCalendarFinance } from "~/composables/useCalendarFinance";
 import { formatCalendarAmount, type CalendarFinanceDay as DayMoney } from "~/lib/calendar-finance";
 import { createExpenseRow, createIncomeRow, type ExpenseRow } from "~/lib/expense-tracker";
+import { VAULT_CALENDAR } from "~/lib/expense-vault/vault-calendar";
+import { CALENDAR_MONEY_QUERY, EXPENSE_CALENDAR_PATH } from "~/lib/secure-document";
 import { calendarSeason } from "~/lib/calendar-season";
 import {
   calendarDetailPath,
@@ -347,13 +349,50 @@ const selectedDateLabel = computed(
 );
 
 // Income and expenses from the Expense Tracker. Nothing is requested until the toggle is on.
+// Present only on the Expense Tracker's protected calendar page, where an unlocked vault may be read.
+const vaultCalendar = inject(VAULT_CALENDAR, null);
 const finance = useCalendarFinance({
   userId: rosterOwner,
   year: rosterYear,
   month: rosterMonth,
   selectedDate: selectedKey,
+  ...(vaultCalendar
+    ? { store: vaultCalendar.store, hasVault: async () => false, pinned: true }
+    : {}),
 });
 const trackerHref = linkTo("/tools/expense-tracker");
+/** The same date, language and view on the other calendar. */
+function calendarHref(path: string, extra: Record<string, string> = {}) {
+  const query = new URLSearchParams(extra);
+  for (const name of ["date", "lang", "mode"]) {
+    const value = route.query[name];
+    if (typeof value === "string") query.set(name, value);
+  }
+  const search = query.toString();
+  return `${linkTo(path)}${search ? `?${search}` : ""}`;
+}
+const privateCalendarHref = computed(() => calendarHref(EXPENSE_CALENDAR_PATH));
+// A vault owner who asked for amounts gets them where they can be decrypted, without another tap.
+// `replace`, so Back does not return to a page that forwards again.
+watch(
+  () => finance.status.value,
+  (status) => {
+    if (status === "encrypted" && !vaultCalendar && calendarMode.value === "calendar")
+      window.location.replace(privateCalendarHref.value);
+  },
+);
+// Coming back from the protected calendar with amounts turned off: remember that here, or this
+// page would forward straight back.
+watch(
+  rosterOwner,
+  (owner) => {
+    if (!owner || vaultCalendar || route.query[CALENDAR_MONEY_QUERY] !== "off") return;
+    finance.setEnabled(false);
+    const { [CALENDAR_MONEY_QUERY]: _handled, ...query } = route.query;
+    void router.replace({ query });
+  },
+  { immediate: true },
+);
 // Money belongs to the personal calendar view; roster cells keep their own content.
 const financeOn = computed(
   () => calendarMode.value === "calendar" && finance.enabled.value,
@@ -398,6 +437,11 @@ function toggleFinance() {
     financeSignIn.value = !financeSignIn.value;
     return;
   }
+  // The protected calendar only exists to show amounts, so hiding them means leaving it.
+  if (vaultCalendar)
+    return window.location.replace(
+      calendarHref("/tools/khmer-calendar", { [CALENDAR_MONEY_QUERY]: "off" }),
+    );
   finance.setEnabled(!finance.enabled.value);
 }
 
@@ -944,7 +988,7 @@ onBeforeUnmount(() => {
             </p>
             <p v-else-if="finance.status.value === 'encrypted'" role="status">
               {{ t("tools.khmerCalendar.finance.encrypted") }}
-              <a :href="trackerHref">{{ t("tools.khmerCalendar.finance.openTracker") }}</a>
+              <a :href="privateCalendarHref">{{ t("tools.khmerCalendar.finance.openPrivateCalendar") }}</a>
             </p>
             <p v-else-if="finance.status.value === 'error'" role="alert">
               {{ t("tools.khmerCalendar.finance.loadFailed") }}
@@ -1386,6 +1430,7 @@ onBeforeUnmount(() => {
                 :error="financeEntriesError"
                 :action-error="financeDraft ? '' : financeActionError"
                 :tracker-href="trackerHref"
+                :private-href="privateCalendarHref"
                 :menu-target="fullscreen ? calendarRoot : undefined"
                 @add="openFinanceEntry"
                 @edit="editFinanceEntry"
@@ -1542,6 +1587,7 @@ onBeforeUnmount(() => {
           :error="financeEntriesError"
           :action-error="financeDraft ? '' : financeActionError"
           :tracker-href="trackerHref"
+                :private-href="privateCalendarHref"
           :menu-target="container"
           @add="openFinanceEntry"
           @edit="editFinanceEntry"

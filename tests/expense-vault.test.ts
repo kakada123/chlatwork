@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { VaultError, type VaultErrorCode } from "../app/lib/encryption/crypto/crypto.types.ts";
 import { DeviceSession } from "../app/lib/encryption/vault/device-session.ts";
 import { createMemoryCache } from "../app/lib/encryption/synchronization/envelope-cache.ts";
 import { EncryptedSyncService } from "../app/lib/encryption/synchronization/encrypted-sync.service.ts";
-import { passkeyOf, VaultService } from "../app/lib/encryption/vault/vault.service.ts";
+import { hasPassphrase, passkeyOf, VaultService } from "../app/lib/encryption/vault/vault.service.ts";
+import { DEFAULT_AUTO_LOCK_MINUTES, lockOptions, lockPreference, TRUSTED_DEFAULT_MINUTES, UNTRUSTED_MAX_MINUTES } from "../app/lib/encryption/vault/vault-lock.service.ts";
 import type { VaultSession } from "../app/lib/encryption/vault/vault.store.ts";
 import { contradictsPin, readPin, writePin } from "../app/lib/encryption/vault/vault-pin.ts";
 import type { ExistingVault } from "../app/lib/encryption/vault/vault.types.ts";
@@ -486,6 +488,165 @@ test("a passkey survives a new passphrase and recovery key, and ends with rotati
   await service(server).addPasskey("a brand new passphrase", register);
   await (await service(server).prepareRotation("a brand new passphrase")).commit();
   assert.equal(passkeyOf(server.vault as ExistingVault), null);
+});
+
+// Stands in for the device: the same salt always gives the same secret.
+const passkeySecret = (salt: Uint8Array) => Uint8Array.from({ length: 32 }, (_, index) => salt[index % 16]! ^ (index + 7));
+const CREDENTIAL = "BBBBBBBBBBBBBBBBBBBBBBBBBBB=";
+function passkeyDevice() {
+  const state = { prompts: 0 };
+  const register = async (_vault: string, salt: Uint8Array) => {
+    state.prompts += 1;
+    return { credentialId: CREDENTIAL, secret: passkeySecret(salt) };
+  };
+  return { state, register };
+}
+const passkeyProof = (server: FakeVaultServer) =>
+  ({ kind: "PASSKEY", value: passkeySecret(passkeyOf(server.vault as ExistingVault)!.salt) }) as const;
+const kinds = (server: FakeVaultServer) =>
+  [...new Set((server.vault as ExistingVault).keys.map((key) => key.kind))].sort();
+
+test("a vault can be set up with a passkey alone, and no password ever exists", async () => {
+  const server = new FakeVaultServer(OWNER);
+  const { state, register } = passkeyDevice();
+  const prepared = await service(server).prepareCreate(register);
+  assert.equal(state.prompts, 0, "the device is not asked before the recovery key was saved");
+  assert.equal(server.vault, null);
+  server.failNext = { name: "createVault", when: "before" };
+  await assert.rejects(prepared.commit());
+  const { session } = await prepared.commit();
+  assert.equal(state.prompts, 1, "a retry after a lost connection does not ask for the passkey again");
+  await migrateExpenses({ session, transport: server });
+  assert.deepEqual(kinds(server), ["PASSKEY", "RECOVERY"]);
+  assert.equal(hasPassphrase(server.vault as ExistingVault), false);
+
+  const { store } = await device(server, session);
+  await store.saveEntries({ upserts: [row(uuid(1))], deleted: [] });
+  const byPasskey = await device(server, await service(server).unlock(server.vault as ExistingVault, passkeyProof(server)));
+  assert.equal((await byPasskey.store.getEntries(RANGE)).length, 1);
+  const byRecovery = await device(server, await unlock(server, prepared.recoveryKey, "RECOVERY"));
+  assert.equal((await byRecovery.store.getEntries(RANGE)).length, 1);
+  await rejects(unlock(server, PASSPHRASE), "TAMPERED");
+
+  await rejects(service(server).removePasskey(), "CONFLICT");
+  assert.deepEqual(kinds(server), ["PASSKEY", "RECOVERY"], "the only daily way in cannot be removed");
+});
+
+test("a passkey-only vault can get a new recovery key, a password, and new keys by passkey", async () => {
+  const server = new FakeVaultServer(OWNER);
+  const { register } = passkeyDevice();
+  const prepared = await service(server).prepareCreate(register);
+  const { session } = await prepared.commit();
+  await migrateExpenses({ session, transport: server });
+  const first = await device(server, session);
+  await first.store.saveEntries({ upserts: [row(uuid(1))], deleted: [] });
+
+  const replaced = await service(server).prepareRecoveryKey(passkeyProof(server));
+  await replaced.commit();
+  await rejects(unlock(server, prepared.recoveryKey, "RECOVERY"), "WRONG_RECOVERY_KEY");
+  await unlock(server, replaced.recoveryKey, "RECOVERY");
+
+  await service(server).changePassphrase(passkeyProof(server), PASSPHRASE);
+  assert.deepEqual(kinds(server), ["PASSKEY", "PASSPHRASE", "RECOVERY"]);
+  await unlock(server);
+
+  const rotation = await service(server).prepareRotation(passkeyProof(server));
+  const rotated = await rotation.commit();
+  assert.deepEqual(kinds(server), ["PASSKEY", "RECOVERY"], "only the proven way in survives a rotation");
+  const current = await device(server, rotated.session);
+  await current.sync.reencrypt(() => undefined);
+  await service(server).retire(rotated.session);
+  const reopened = await device(server, await service(server).unlock(server.vault as ExistingVault, passkeyProof(server)));
+  assert.equal((await reopened.store.getEntries(RANGE)).length, 1);
+  assert.equal((server.vault as ExistingVault).keyVersion, 2);
+  await rejects(service(server).prepareRotation({ kind: "RECOVERY", value: rotation.recoveryKey }), "CONFLICT");
+});
+
+test("after a typed unlock a passkey is added with one tap, and the offer can be thrown away", async () => {
+  const { server, recoveryKey } = await activeVault();
+  const { state, register } = passkeyDevice();
+  const browser = new VaultService(server, { namespace: "expenses", ownerId: OWNER }, FAST, new Uint8Array(32).fill(5));
+  await rejects(browser.unlockOfferingPasskey(server.vault as ExistingVault, { kind: "PASSPHRASE", value: "not the passphrase" }), "WRONG_PASSPHRASE");
+
+  const declined = await browser.unlockOfferingPasskey(server.vault as ExistingVault, { kind: "PASSPHRASE", value: PASSPHRASE });
+  assert.equal(declined.session.key(1).extractable, false, "the open session never holds exportable keys");
+  declined.discard();
+  await rejects(declined.accept(register), "LOCKED");
+  assert.equal(state.prompts, 0);
+  assert.equal(passkeyOf(server.vault as ExistingVault), null);
+
+  const offered = await browser.unlockOfferingPasskey(server.vault as ExistingVault, { kind: "RECOVERY", value: recoveryKey });
+  await offered.accept(register);
+  offered.discard();
+  assert.deepEqual(kinds(server), ["PASSKEY", "PASSPHRASE", "RECOVERY"]);
+  await service(server).unlock(server.vault as ExistingVault, passkeyProof(server));
+
+  // The keys were replaced on another device while the offer was waiting.
+  const stale = await browser.unlockOfferingPasskey(server.vault as ExistingVault, { kind: "PASSPHRASE", value: PASSPHRASE });
+  const rotated = await (await service(server).prepareRotation(PASSPHRASE)).commit();
+  await (await device(server, rotated.session)).sync.reencrypt(() => undefined);
+  await service(server).retire(rotated.session);
+  await rejects(stale.accept(register), "KEYS_CHANGED");
+  assert.equal(passkeyOf(server.vault as ExistingVault), null);
+});
+
+test("trust and duration never contradict each other", () => {
+  assert.deepEqual(lockPreference(false, 15), { trusted: false, minutes: 15 });
+  assert.deepEqual(lockPreference(false, 10_080), { trusted: false, minutes: DEFAULT_AUTO_LOCK_MINUTES }, "an untrusted device cannot stay open for days");
+  assert.deepEqual(lockPreference(true, 15), { trusted: true, minutes: TRUSTED_DEFAULT_MINUTES });
+  assert.deepEqual(lockPreference(true, 1_440), { trusted: true, minutes: 1_440 });
+  assert.deepEqual(lockPreference(false, 7), { trusted: false, minutes: DEFAULT_AUTO_LOCK_MINUTES }, "an unknown value falls back");
+  assert.equal(TRUSTED_DEFAULT_MINUTES, 7 * 24 * 60, "trust lasts seven days at most");
+  assert.deepEqual(lockOptions(true), [1_440, 10_080]);
+  assert.deepEqual(lockOptions(false), [5, 15, 30, 60]);
+  assert.ok(lockOptions(false).every((minutes) => minutes <= UNTRUSTED_MAX_MINUTES));
+});
+
+test("an untrusted device keeps its keys for the tab only, and nothing survives a sign-out", async () => {
+  const source = await readFile(new URL("../app/lib/encryption/vault/device-session.ts", import.meta.url), "utf8");
+  assert.match(source, /trusted \? localStorage : sessionStorage/);
+  const composable = await readFile(new URL("../app/composables/useExpenseVault.ts", import.meta.url), "utf8");
+  assert.match(composable, /new DeviceSession\(EXPENSE_VAULT_NAMESPACE, ownerId, deviceKeyStore\(trusted\.value\)\)/);
+  assert.doesNotMatch(composable, /deviceSession\(\)\.forget\(\)/, "forgetting always clears both places");
+  assert.match(composable, /if \(httpStatus\(error\) === 401\) lock\(\);/, "a sign-out in another app locks an open tab");
+  assert.match(composable, /lockPreference\(localStorage\.getItem\(TRUST_KEY\) !== "0", minutes\)/, "a device stays open unless app lock was chosen on it");
+  const tracker = await readFile(new URL("../app/pages/tools/expense-tracker.vue", import.meta.url), "utf8");
+  assert.match(tracker, /<VaultOpeningSkeleton v-if="vaultClosed && vault\.opening\.value && secureDocument" \/>\s*<VaultGate v-else-if="vaultClosed"/, "reopening shows the dashboard's outline, and the lock screen only when something is asked");
+  const settings = await readFile(new URL("../app/components/expense-vault/VaultSettingsDialog.vue", import.meta.url), "utf8");
+  assert.match(settings, /:checked="!vault\.trusted\.value"[\s\S]*?data-vault-app-lock/, "app lock is the one switch that stops this device from staying open");
+  const plugin = await readFile(new URL("../app/plugins/expense-vault.client.ts", import.meta.url), "utf8");
+  assert.match(plugin, /forgetDeviceSessions\("expenses", previous\)/);
+
+  const auth = await import("../server/utils/auth.ts");
+  const { DEVICE_COOKIE } = await import("../app/lib/secure-document.ts");
+  assert.equal(auth.VAULT_DEVICE_COOKIE, DEVICE_COOKIE);
+  let headers: string[] = [];
+  const res = {
+    getHeader: () => headers,
+    setHeader: (_: string, value: string | string[]) => void (headers = [value].flat()),
+    removeHeader: () => void (headers = []),
+    appendHeader: (_: string, value: string) => void headers.push(value),
+  };
+  auth.clearAuthCookies({ node: { req: { headers: {} }, res }, context: {} } as never);
+  assert.ok(headers.some((header) => header.startsWith(`${DEVICE_COOKIE}=;`) && /Max-Age=0/.test(header)), "signing out withdraws the server's half of the kept keys");
+});
+
+test("the everyday screens lead with one tap and keep technical words out", async () => {
+  const read = (path: string) => readFile(new URL(`../app/${path}`, import.meta.url), "utf8");
+  const gate = await read("components/expense-vault/VaultGate.vue");
+  assert.match(gate, /const typing = computed\(\(\) => !withPasskey\.value \|\| otherWays\.value\)/);
+  assert.match(gate, /<form v-if="typing && vault\.hasPassphrase\.value"/, "the password stays out of the way when a passkey can open the vault");
+  assert.match(gate, /<VaultTrustDevice/);
+  const setup = await read("components/expense-vault/VaultSetupDialog.vue");
+  assert.match(setup, /const withPasskey = ref\(vault\.passkeysSupported\.value\)/);
+  const step = await read("components/expense-vault/VaultRecoveryKeyStep.vue");
+  assert.match(step, /:disabled="busy \|\| !saved"/, "setup cannot finish before the recovery key was saved");
+  for (const language of ["en", "km"]) {
+    const copy = (await read(`locales/${language}/tools.ts`)).split("\n").filter((line) => line.includes('"tools.expenseVault.'));
+    assert.ok(copy.length > 100);
+    for (const line of copy)
+      assert.doesNotMatch(line.slice(line.indexOf('": ')), /encrypt|passphrase|AES|vault|អ៊ិនគ្រីប|ឃ្លាសម្ងាត់/i, line);
+  }
 });
 
 function memoryStorage() {

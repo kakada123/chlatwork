@@ -36,6 +36,11 @@ type FinanceOptions = {
   selectedDate: Ref<string>;
   store?: ExpenseStore;
   hasVault?: () => Promise<boolean>;
+  /**
+   * For the protected calendar, which exists to show amounts: they are always on there, and the
+   * choice remembered for the ordinary calendar is left alone.
+   */
+  pinned?: boolean;
   storage?: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 };
 
@@ -206,7 +211,7 @@ export function useCalendarFinance(options: FinanceOptions) {
 
   function setEnabled(next: boolean) {
     const userId = options.userId.value;
-    if (!userId) return;
+    if (!userId || options.pinned) return;
     writeCalendarFinancePreference(storage(), userId, next);
     enabled.value = next;
   }
@@ -272,7 +277,9 @@ export function useCalendarFinance(options: FinanceOptions) {
   function restorePreference() {
     const userId = options.userId.value;
     enabled.value =
-      started && userId ? readCalendarFinancePreference(storage(), userId) : false;
+      started && userId
+        ? options.pinned || readCalendarFinancePreference(storage(), userId)
+        : false;
   }
 
   /**

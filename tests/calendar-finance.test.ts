@@ -111,6 +111,7 @@ function mountFinance(options: {
   hasVault?: () => Promise<boolean>;
   storage?: ReturnType<typeof memoryStorage>;
   userId?: string | null;
+  pinned?: boolean;
 }) {
   const userId = ref<string | null>(options.userId === undefined ? "user-a" : options.userId);
   const year = ref(2026);
@@ -141,6 +142,7 @@ function mountFinance(options: {
         store: options.store,
         hasVault: options.hasVault ?? (async () => false),
         storage: () => storage,
+        pinned: options.pinned,
       });
       finance.start();
       return () => null;
@@ -274,6 +276,49 @@ test("an encrypted vault is never read as plaintext from the calendar", async ()
   assert.deepEqual(calls, []);
   assert.equal(await finance.saveEntry(entry({ id: "new", updatedAt: undefined })), false);
   assert.deepEqual(calls, []);
+  unmount();
+});
+
+test("the protected calendar shows amounts without a toggle and leaves the ordinary preference alone", async () => {
+  const { store, calls } = fakeStore();
+  const storage = memoryStorage();
+  const { finance, unmount } = mountFinance({ store, storage, pinned: true });
+  await settle();
+  assert.equal(finance.enabled.value, true);
+  assert.equal(finance.status.value, "ready");
+  assert.ok(calls.some((call) => call.startsWith("summary")), "the month comes from the store it was given");
+  finance.setEnabled(false);
+  await settle();
+  assert.equal(finance.visible.value, true, "amounts cannot be hidden here; leaving the page does that");
+  assert.equal(storage.values.size, 0, "nothing is remembered on the Expense Tracker's origin");
+  assert.equal(await finance.saveEntry(entry({ id: "new", updatedAt: undefined })), true);
+  unmount();
+});
+
+test("a vault that locks while the protected calendar is open stops every read and write", async () => {
+  const { store } = fakeStore();
+  let locked = false;
+  const guard = <A extends unknown[], R>(call: (...input: A) => Promise<R>) => async (...input: A) => {
+    if (locked) throw new Error("LOCKED");
+    return call(...input);
+  };
+  const vaultStore: ExpenseStore = {
+    getProfile: guard(() => store.getProfile()),
+    saveProfile: guard((profile) => store.saveProfile(profile)),
+    getSummary: guard((range) => store.getSummary(range)),
+    getEntries: guard((range) => store.getEntries(range)),
+    saveEntries: guard((changes) => store.saveEntries(changes)),
+  };
+  const { finance, selectedDate, unmount } = mountFinance({ store: vaultStore, pinned: true });
+  await settle();
+  assert.equal(finance.status.value, "ready");
+  locked = true;
+  assert.equal(await finance.saveEntry(entry({ id: "late", updatedAt: undefined })), false);
+  assert.ok(finance.actionError.value);
+  selectedDate.value = "2026-11-09";
+  await settle();
+  assert.deepEqual(finance.entries.value, []);
+  assert.ok(finance.entriesError.value);
   unmount();
 });
 
@@ -466,6 +511,7 @@ const sampleDayProps = {
   error: "",
   actionError: "",
   trackerHref: "/tools/expense-tracker",
+  privateHref: "https://expense.chlatwork.com/tools/expense-calendar?date=2026-11-04",
 };
 
 test("the day panel lists totals, transactions and both add buttons", async () => {
@@ -494,6 +540,7 @@ test("the day panel speaks Khmer and explains an encrypted vault instead of show
   const locked = await renderToString(
     createSSRApp({ render: () => h(panel, { ...sampleDayProps, status: "encrypted" }) }),
   );
-  assert.match(locked, /end-to-end encrypted/);
+  assert.match(locked, /shown in your protected calendar/);
+  assert.match(locked, /href="https:\/\/expense\.chlatwork\.com\/tools\/expense-calendar\?date=2026-11-04"/, "a vault owner is sent to the Expense Tracker's own calendar");
   assert.doesNotMatch(locked, /\$12\.50|Lunch|Add expense/);
 });

@@ -26,3 +26,14 @@ export function useVaultMessages() {
   const { t } = useAppI18n();
   return (code: VaultErrorCode | "NETWORK" | "") => (code ? t(MESSAGES[code]) : "");
 }
+
+/** "15 minutes", "1 day" or "7 days", wherever a lock duration is named. */
+export function useVaultDuration() {
+  const { t } = useAppI18n();
+  return (minutes: number) =>
+    minutes === 1_440
+      ? t("tools.expenseVault.oneDay")
+      : minutes === 10_080
+        ? t("tools.expenseVault.sevenDays")
+        : t("tools.expenseVault.minutes", { minutes });
+}

@@ -1,5 +1,32 @@
 export const AUTO_LOCK_MINUTES = [5, 15, 30, 60, 1_440, 10_080] as const;
 export const DEFAULT_AUTO_LOCK_MINUTES = 15;
+/** The longest a device that was not marked as trusted may stay open without activity. */
+export const UNTRUSTED_MAX_MINUTES = 60;
+/** What "Trust this device" means until the user picks another duration. */
+export const TRUSTED_DEFAULT_MINUTES = 10_080;
+
+export type LockPreference = { trusted: boolean; minutes: number };
+
+/**
+ * Trust and duration are one decision for the user, so they are never allowed to contradict each
+ * other: an untrusted device cannot stay open for days, and trusting one means more than an hour.
+ */
+export function lockPreference(trusted: boolean, minutes: number): LockPreference {
+  const known = AUTO_LOCK_MINUTES.some((option) => option === minutes);
+  if (trusted)
+    return {
+      trusted,
+      minutes: known && minutes > UNTRUSTED_MAX_MINUTES ? minutes : TRUSTED_DEFAULT_MINUTES,
+    };
+  return {
+    trusted,
+    minutes: known && minutes <= UNTRUSTED_MAX_MINUTES ? minutes : DEFAULT_AUTO_LOCK_MINUTES,
+  };
+}
+
+/** The durations offered for each kind of device. */
+export const lockOptions = (trusted: boolean) =>
+  AUTO_LOCK_MINUTES.filter((minutes) => minutes > UNTRUSTED_MAX_MINUTES === trusted);
 
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
 const CHECK_INTERVAL_MS = 10_000;

@@ -24,6 +24,9 @@ web app**, or signed-in users will see an error on the tracker.
 The API reads a column from the passkey update on **every** vault request. Deploying it before that SQL locks every
 vault owner out until the SQL runs. Never edit an update that has already been applied; add a new file.
 
+The simpler unlock flow (passkey-first setup, trusted devices) needs no SQL. It relaxes one API rule, so it has
+its own order and rollback in [unlock-experience.md](unlock-experience.md).
+
 ## Check after release
 
 - An account without a vault can still add, edit and delete expenses, and Telegram entry still works.

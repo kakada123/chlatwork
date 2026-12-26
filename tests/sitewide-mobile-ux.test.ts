@@ -79,6 +79,7 @@ test("all page routes inherit the app shell unless they are responsive immersive
     "app/pages/merry-christmas/o-neth.vue",
     "app/pages/most-annoying.vue",
     "app/pages/our-story.vue",
+    "app/pages/tools/expense-calendar.vue",
     "app/pages/tools/khmer-calendar/date/[date].vue",
     "app/pages/tools/khmer-calendar/index.vue",
     "app/pages/u/[slug].vue",

@@ -18,6 +18,10 @@
 | Old backup with old keys | An old passphrase or recovery key still opens backups made before the keys were replaced |
 | Guest entries | Entries typed before signing in wait in `sessionStorage` as readable text until imported |
 | Passkey | Anyone who can pass Face ID, Touch ID or the device PIN can open the vault. A script on any `chlatwork.com` subdomain could ask for it, but the user must approve and the script still needs the signed-in account's data |
+| No passphrase | A vault set up with a passkey depends on the passkey provider (Apple, Google, a password manager) and on the recovery key. Losing both loses the data |
+| Unconfirmed recovery key | Setup accepts a download, a copy or a tick as proof that the key was saved. It no longer checks that the copy is correct |
+| Passkey offer | For up to five minutes after a typed unlock the page holds an exportable copy of the data key, so that adding a passkey needs one tap. Code running in the protected page could export it; such code could already read every decrypted entry |
+| Trusted by default | A device stays open after its first unlock unless the user turns on the app lock or unticks **Trust this device**. On a shared computer that leaves the expenses readable to the next person until sign-out |
 | Vault kept open | Anyone who can use the unlocked browser profile can open the expenses until the lock time passes. A copy of the profile's files holds both halves and does not expire by itself. The server could combine its half with the other only by serving hostile code |
 | Remembered vault | `localStorage` keeps the account ID, vault ID and key version after sign-out. Clearing site data removes the check |
 | Deletions | Tombstones are not authenticated, so a server can claim that a record was deleted |

@@ -9,8 +9,10 @@ budgets before they leave the device. ChlatWork stores ciphertext it cannot read
 | --- | --- |
 | [architecture.md](architecture.md) | How the parts fit together, and which features changed |
 | [threat-model.md](threat-model.md) | Who is kept out, and who is not |
-| [key-management.md](key-management.md) | Keys, passphrases and rotation |
+| [key-management.md](key-management.md) | Keys, passkeys, passphrases, trusted devices and rotation |
+| [unlock-experience.md](unlock-experience.md) | What users see: setup, unlocking, trusting a device, and how that release is rolled out and back |
 | [recovery.md](recovery.md) | Lost passphrases and support answers |
+| [calendar.md](calendar.md) | How vault owners see and edit amounts on the Khmer calendar without decrypting outside the tracker's origin |
 | [migration.md](migration.md) | Moving existing readable expenses |
 | [database-schema.md](database-schema.md) | Tables, constraints and triggers |
 | [api-contract.md](api-contract.md) | Routes and errors |

@@ -4,6 +4,7 @@ import {
   contentSecurityPolicy,
   DEVICE_COOKIE,
   hardenScripts,
+  isExpenseCalendarPath,
   isExpenseTrackerPath,
   SECURE_DOCUMENT_COOKIE,
   SECURE_DOCUMENT_QUERY,
@@ -37,7 +38,13 @@ export default defineNitroPlugin((nitro) => {
     const asked =
       getQuery(event)[SECURE_DOCUMENT_QUERY] !== undefined ||
       getCookie(event, SECURE_DOCUMENT_COOKIE) === "1";
-    if (!asked || event.path.startsWith("/api/")) return;
+    if (event.path.startsWith("/api/")) return;
+    // The calendar with amounts exists only for vault owners, so it is always protected.
+    if (isExpenseCalendarPath(event.path)) {
+      event.context.secureDocument = true;
+      return;
+    }
+    if (!asked) return;
     const { context } = requestDomain(event);
     if (isExpenseTrackerPath(event.path, context.product))
       event.context.secureDocument = true;
