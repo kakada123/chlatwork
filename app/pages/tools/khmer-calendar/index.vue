@@ -3,6 +3,15 @@ import { useAppI18n } from "~/composables/useAppI18n";
 import CelebrationBrowser from "~/components/khmer-calendar/CelebrationBrowser.vue";
 import CalendarShareButton from "~/components/khmer-calendar/CalendarShareButton.vue";
 import CalendarRobot from "~/components/khmer-calendar/CalendarRobot.vue";
+import CalendarFinanceDay from "~/components/khmer-calendar/CalendarFinanceDay.vue";
+import CalendarFinanceMenu, {
+  type CalendarFinanceMenuItem,
+} from "~/components/khmer-calendar/CalendarFinanceMenu.vue";
+import CalendarFinanceSheet from "~/components/khmer-calendar/CalendarFinanceSheet.vue";
+import ExpenseEntryEditDialog from "~/components/expense-tracker/ExpenseEntryEditDialog.vue";
+import { useCalendarFinance } from "~/composables/useCalendarFinance";
+import { formatCalendarAmount, type CalendarFinanceDay as DayMoney } from "~/lib/calendar-finance";
+import { createExpenseRow, createIncomeRow, type ExpenseRow } from "~/lib/expense-tracker";
 import { calendarSeason } from "~/lib/calendar-season";
 import {
   calendarDetailPath,
@@ -19,7 +28,9 @@ import {
   Clock,
   Download,
   Expand,
+  ExternalLink,
   Flower2,
+  List,
   Lock,
   LogIn,
   LogOut,
@@ -31,6 +42,7 @@ import {
   Settings as SettingsIcon,
   Sparkles,
   Sun,
+  Wallet,
 } from "lucide-vue-next";
 import { useCalendarLanguage } from "~/composables/useCalendarLanguage";
 import { useAuth } from "~/composables/useAuth";
@@ -72,7 +84,7 @@ import {
 definePageMeta({ layout: false, blankCanvas: true });
 
 const route = useRoute();
-const { product: calendarProduct } = useProductDomain();
+const { product: calendarProduct, linkTo } = useProductDomain();
 const productLanguage = calendarProduct ? useCalendarLanguage() : null;
 const localKhmer = ref(route.query.lang !== "en");
 // Product chrome and calendar/roster content use the same preference; main-host local switching stays independent.
@@ -241,9 +253,17 @@ async function saveRosterEntry(payload: Parameters<typeof roster.saveDay>[1]) {
 }
 
 function handleDayClick(day: CalendarDay) {
+  // The long press that just opened the quick menu must not also act as a tap.
+  if (suppressDayClick) {
+    suppressDayClick = false;
+    return;
+  }
   selectDate(day.date);
   if (calendarMode.value === "roster") {
     rosterEditorOpen.value = true;
+  } else if (financeVisible.value && mobileCalendar()) {
+    // The sidebar is hidden on small screens, so the day's money opens in a sheet instead.
+    financeSheetOpen.value = true;
   } else {
     void activateDate(day.date);
   }
@@ -321,6 +341,185 @@ const monthHolidayCount = computed(
   () => cells.value.filter((day) => day && publicHoliday(day)).length,
 );
 const lunarYear = computed(() => lunarYearText(detail.value));
+const selectedDateLabel = computed(
+  () =>
+    `${weekdays.value[detail.value.weekday]} ${digits(selected.value.day)} ${months.value[selected.value.month - 1]} ${digits(selected.value.year)}`,
+);
+
+// Income and expenses from the Expense Tracker. Nothing is requested until the toggle is on.
+const finance = useCalendarFinance({
+  userId: rosterOwner,
+  year: rosterYear,
+  month: rosterMonth,
+  selectedDate: selectedKey,
+});
+const trackerHref = linkTo("/tools/expense-tracker");
+// Money belongs to the personal calendar view; roster cells keep their own content.
+const financeOn = computed(
+  () => calendarMode.value === "calendar" && finance.enabled.value,
+);
+const financeVisible = computed(
+  () => calendarMode.value === "calendar" && finance.visible.value,
+);
+const NO_MONEY = new Map<string, DayMoney>();
+const financeDays = computed(() =>
+  financeVisible.value ? finance.days.value : NO_MONEY,
+);
+const financeSignIn = ref(false);
+const financeSheetOpen = ref(false);
+const financeDayPanel = ref<InstanceType<typeof CalendarFinanceDay> | null>(null);
+const financeDraft = ref<{
+  mode: "create" | "edit";
+  row: ExpenseRow;
+  /** Where the entry was before this edit, so both days can be refreshed if it moves. */
+  previousDate: string;
+} | null>(null);
+const dateMenu = ref<{ x: number; y: number } | null>(null);
+const financeEntriesError = computed(() =>
+  finance.entriesError.value ? t(finance.entriesError.value) : "",
+);
+const financeActionError = computed(() =>
+  finance.actionError.value ? t(finance.actionError.value) : "",
+);
+const dateMenuItems = computed<CalendarFinanceMenuItem[]>(() => [
+  { id: "expense", label: t("tools.khmerCalendar.finance.addExpense"), icon: Plus, tone: "expense" },
+  { id: "income", label: t("tools.khmerCalendar.finance.addIncome"), icon: Plus, tone: "income" },
+  { id: "transactions", label: t("tools.khmerCalendar.finance.viewTransactions"), icon: List, divided: true },
+  { id: "summary", label: t("tools.khmerCalendar.finance.viewDailySummary"), icon: Wallet },
+  { id: "tracker", label: t("tools.khmerCalendar.finance.openTracker"), icon: ExternalLink, href: trackerHref, divided: true },
+]);
+
+function money(value: number, sign: "income" | "expense" | "net", compact = true) {
+  return formatCalendarAmount(value, finance.currency.value, sign, compact);
+}
+function toggleFinance() {
+  if (!signedIn.value) {
+    // Amounts are private to an account, so a guest is pointed to sign-in instead.
+    financeSignIn.value = !financeSignIn.value;
+    return;
+  }
+  finance.setEnabled(!finance.enabled.value);
+}
+
+function openFinanceEntry(type: "expense" | "income", date = selectedKey.value) {
+  if (!financeVisible.value || finance.busy.value) return;
+  dateMenu.value = null;
+  finance.actionError.value = "";
+  const row = type === "income" ? createIncomeRow(undefined, date) : createExpenseRow(undefined, date);
+  // One client ID per draft, so retrying after a lost response cannot add the entry twice.
+  financeDraft.value = { mode: "create", previousDate: date, row: { ...row, id: crypto.randomUUID() } };
+}
+function editFinanceEntry(row: ExpenseRow) {
+  if (finance.busy.value) return;
+  finance.actionError.value = "";
+  // A detached copy keeps typing and Cancel separate from the saved list.
+  financeDraft.value = { mode: "edit", previousDate: row.date, row: { ...row } };
+}
+function duplicateFinanceEntry(row: ExpenseRow) {
+  if (finance.busy.value) return;
+  finance.actionError.value = "";
+  // The copy opens in the form first, so it can be adjusted or moved to another day before saving.
+  financeDraft.value = {
+    mode: "create",
+    previousDate: row.date,
+    row: { ...row, id: crypto.randomUUID(), updatedAt: undefined },
+  };
+}
+function closeFinanceEntry() {
+  if (finance.busy.value) return;
+  financeDraft.value = null;
+  finance.actionError.value = "";
+}
+async function saveFinanceEntry(row: ExpenseRow) {
+  const draft = financeDraft.value;
+  if (!draft) return;
+  if (await finance.saveEntry(row, draft.previousDate)) financeDraft.value = null;
+}
+function addFromCell(day: CalendarDay) {
+  if (selectDate(day.date)) openFinanceEntry("expense");
+}
+function handleDayDoubleClick(day: CalendarDay) {
+  if (!financeVisible.value || mobileCalendar()) return;
+  addFromCell(day);
+}
+
+function openDateMenu(day: CalendarDay, point: { x: number; y: number }) {
+  // Every menu action then applies to the date that was clicked.
+  if (selectDate(day.date)) dateMenu.value = point;
+}
+function handleDayContextMenu(event: MouseEvent, day: CalendarDay) {
+  // With amounts hidden the calendar keeps the browser's own menu.
+  if (!financeVisible.value) return;
+  event.preventDefault();
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const inside =
+    event.clientX >= box.left && event.clientX <= box.right &&
+    event.clientY >= box.top && event.clientY <= box.bottom;
+  // The keyboard's menu key reports no pointer position, so the menu opens on the date itself.
+  openDateMenu(
+    day,
+    inside
+      ? { x: event.clientX, y: event.clientY }
+      : { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+  );
+}
+async function runDateMenu(action: string) {
+  dateMenu.value = null;
+  if (action === "expense" || action === "income") return openFinanceEntry(action);
+  if (action !== "transactions" && action !== "summary") return;
+  if (mobileCalendar()) {
+    financeSheetOpen.value = true;
+    return;
+  }
+  await nextTick();
+  if (action === "summary") financeDayPanel.value?.focusSummary();
+  else financeDayPanel.value?.focusTransactions();
+}
+
+// Touch has no right click: holding a date opens the same quick menu.
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP = 10;
+let longPress: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null;
+let suppressDayClick = false;
+function cancelLongPress() {
+  if (longPress) clearTimeout(longPress.timer);
+  longPress = null;
+}
+function handleDayPointerDown(event: PointerEvent, day: CalendarDay) {
+  suppressDayClick = false;
+  cancelLongPress();
+  if (!financeVisible.value || event.pointerType === "mouse") return;
+  const point = { x: event.clientX, y: event.clientY };
+  longPress = {
+    ...point,
+    timer: setTimeout(() => {
+      longPress = null;
+      suppressDayClick = true;
+      openDateMenu(day, point);
+    }, LONG_PRESS_MS),
+  };
+}
+function handleDayPointerMove(event: PointerEvent) {
+  // A finger that travels is scrolling the month, not holding a date.
+  if (longPress && Math.hypot(event.clientX - longPress.x, event.clientY - longPress.y) > LONG_PRESS_SLOP)
+    cancelLongPress();
+}
+
+watch(financeVisible, (visible) => {
+  if (visible) return;
+  // Hiding amounts also closes everything that could still show or change them.
+  dateMenu.value = null;
+  financeSheetOpen.value = false;
+  financeDraft.value = null;
+  cancelLongPress();
+});
+watch(signedIn, (value) => {
+  if (value) financeSignIn.value = false;
+});
+// The tracker may have changed these entries in another tab while this one was in the background.
+function refreshFinance() {
+  void finance.refresh(15_000);
+}
 
 function digits(value: number | string) {
   return khmer.value ? toKhmerDigits(value) : String(value);
@@ -344,9 +543,19 @@ function dayLabel(day: CalendarDay) {
     lunarDateText(day),
     day.holyDay ? t("tools.khmerCalendar.buddhistHolyDay") : "",
     ...day.events.filter(visibleEvent).map(eventName),
+    ...dayMoneyLabels(day.key),
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+function dayMoneyLabels(key: string) {
+  const day = financeDays.value.get(key);
+  if (!day) return [];
+  return [
+    day.income ? `${t("tools.khmerCalendar.finance.income")} ${money(day.income, "income", false)}` : "",
+    day.spent ? `${t("tools.khmerCalendar.finance.expense")} ${money(day.spent, "expense", false)}` : "",
+  ];
 }
 
 function selectDate(date: CalendarDate) {
@@ -460,11 +669,15 @@ onMounted(() => {
   todayTimer = setInterval(refreshToday, 60_000);
   document.addEventListener("fullscreenchange", syncFullscreen);
   window.addEventListener("focus", refreshToday);
+  window.addEventListener("focus", refreshFinance);
+  finance.start();
 });
 onBeforeUnmount(() => {
   if (todayTimer) clearInterval(todayTimer);
   document.removeEventListener("fullscreenchange", syncFullscreen);
   window.removeEventListener("focus", refreshToday);
+  window.removeEventListener("focus", refreshFinance);
+  cancelLongPress();
   if (calendarRoot.value && document.fullscreenElement === calendarRoot.value)
     void document.exitFullscreen().catch(() => undefined);
 });
@@ -665,6 +878,19 @@ onBeforeUnmount(() => {
                 </option>
               </ModernSelect>
             </div>
+            <button
+              v-if="calendarMode !== 'roster'"
+              type="button"
+              class="finance-toggle"
+              :class="{ 'is-on': financeOn }"
+              :aria-pressed="financeOn"
+              :disabled="checkingSession"
+              :title="t(financeOn ? 'tools.khmerCalendar.finance.hide' : 'tools.khmerCalendar.finance.toggle')"
+              @click="toggleFinance"
+            >
+              <Wallet :size="15" aria-hidden="true" />
+              <span>{{ t("tools.khmerCalendar.finance.toggle") }}</span>
+            </button>
             <div class="month-controls">
               <button
                 type="button"
@@ -698,7 +924,36 @@ onBeforeUnmount(() => {
             />
           </div>
 
-          <table class="month-grid" role="table" :style="{ '--calendar-week-rows': weeks.length }">
+          <div
+            v-if="financeOn || (financeSignIn && !signedIn && calendarMode !== 'roster')"
+            class="finance-summary"
+            role="group"
+            :aria-label="t('tools.khmerCalendar.finance.monthlySummary')"
+          >
+            <template v-if="financeVisible">
+              <span class="is-income"><small>{{ t("tools.khmerCalendar.finance.totalIncome") }}</small><strong :title="money(finance.monthTotals.value.income, 'income', false)">{{ money(finance.monthTotals.value.income, "income") }}</strong></span>
+              <span class="is-expense"><small>{{ t("tools.khmerCalendar.finance.totalExpense") }}</small><strong :title="money(finance.monthTotals.value.spent, 'expense', false)">{{ money(finance.monthTotals.value.spent, "expense") }}</strong></span>
+              <span><small>{{ t("tools.khmerCalendar.finance.netBalance") }}</small><strong :title="money(finance.monthTotals.value.net, 'net', false)">{{ money(finance.monthTotals.value.net, "net") }}</strong></span>
+              <button type="button" class="finance-summary-add" :disabled="finance.busy.value" aria-haspopup="dialog" @click="openFinanceEntry('expense')">
+                <Plus :size="14" aria-hidden="true" />{{ t("tools.khmerCalendar.finance.addTransaction") }}
+              </button>
+            </template>
+            <p v-else-if="!signedIn" role="status">
+              {{ t("tools.khmerCalendar.finance.signIn") }}
+              <NuxtLink :to="{ path: '/login', query: { redirect: route.fullPath || '/tools/khmer-calendar' } }">{{ khmer ? "ចូល" : "Log in" }}</NuxtLink>
+            </p>
+            <p v-else-if="finance.status.value === 'encrypted'" role="status">
+              {{ t("tools.khmerCalendar.finance.encrypted") }}
+              <a :href="trackerHref">{{ t("tools.khmerCalendar.finance.openTracker") }}</a>
+            </p>
+            <p v-else-if="finance.status.value === 'error'" role="alert">
+              {{ t("tools.khmerCalendar.finance.loadFailed") }}
+              <button type="button" @click="finance.retry()">{{ t("tools.khmerCalendar.finance.retry") }}</button>
+            </p>
+            <p v-else role="status">{{ t("tools.khmerCalendar.finance.loading") }}</p>
+          </div>
+
+          <table class="month-grid" :class="{ 'has-finance': financeVisible }" role="table" :style="{ '--calendar-week-rows': weeks.length }">
             <caption class="sr-only">
               {{
                 monthTitle
@@ -753,6 +1008,7 @@ onBeforeUnmount(() => {
                       'is-holiday': publicHoliday(day),
                       'is-sunday': day.weekday === 0,
                       'is-roster-mode': calendarMode === 'roster',
+                      'has-money': financeDays.has(day.key),
                     }"
                     :data-date="day.key"
                     :aria-label="dayLabel(day)"
@@ -760,6 +1016,13 @@ onBeforeUnmount(() => {
                     :aria-current="day.key === todayKey ? 'date' : undefined"
                     :tabindex="day.key === selectedKey ? 0 : -1"
                     @click="handleDayClick(day)"
+                    @dblclick="handleDayDoubleClick(day)"
+                    @contextmenu="handleDayContextMenu($event, day)"
+                    @pointerdown="handleDayPointerDown($event, day)"
+                    @pointermove="handleDayPointerMove"
+                    @pointerup="cancelLongPress"
+                    @pointercancel="cancelLongPress"
+                    @pointerleave="cancelLongPress"
                     @keydown="handleDayKey($event, day)"
                   >
                     <span class="day-top"
@@ -838,7 +1101,25 @@ onBeforeUnmount(() => {
                           "
                           class="observance-dot"
                       /></span>
+                      <!-- Below the occasions on purpose: a holiday stays the first thing read in a cell. -->
+                      <span v-if="financeDays.has(day.key)" class="day-finance" aria-hidden="true"
+                        ><span v-if="financeDays.get(day.key)!.income" class="is-income">{{ money(financeDays.get(day.key)!.income, "income") }}</span
+                        ><span v-if="financeDays.get(day.key)!.spent" class="is-expense">{{ money(financeDays.get(day.key)!.spent, "expense") }}</span
+                        ><span v-if="financeDays.get(day.key)!.income && financeDays.get(day.key)!.spent" class="is-net">= {{ money(financeDays.get(day.key)!.net, "net") }}</span
+                      ></span>
                     </template>
+                  </button>
+                  <!-- A sibling, because a button cannot contain another button. Pointer users only: the sidebar offers the same action to everyone. -->
+                  <button
+                    v-if="day && financeVisible"
+                    type="button"
+                    class="day-add"
+                    tabindex="-1"
+                    :aria-label="`${t('tools.khmerCalendar.finance.addExpense')} · ${digits(day.date.day)} ${months[day.date.month - 1]}`"
+                    :title="t('tools.khmerCalendar.finance.addExpense')"
+                    @click="addFromCell(day)"
+                  >
+                    <Plus :size="13" aria-hidden="true" />
                   </button>
                 </td>
               </tr>
@@ -1090,6 +1371,31 @@ onBeforeUnmount(() => {
               </p>
             </section>
 
+            <section v-if="financeOn" class="day-detail-panel finance-panel">
+              <h3><Wallet :size="15" aria-hidden="true" />{{ t("tools.khmerCalendar.finance.dayHeading") }}</h3>
+              <CalendarFinanceDay
+                ref="financeDayPanel"
+                :khmer="khmer"
+                :date-label="selectedDateLabel"
+                :status="finance.status.value"
+                :currency="finance.currency.value"
+                :entries="finance.entriesDate.value === selectedKey ? finance.entries.value : []"
+                :totals="finance.dayTotals.value"
+                :loading="finance.entriesLoading.value || finance.entriesDate.value !== selectedKey"
+                :busy="finance.busy.value"
+                :error="financeEntriesError"
+                :action-error="financeDraft ? '' : financeActionError"
+                :tracker-href="trackerHref"
+                :menu-target="fullscreen ? calendarRoot : undefined"
+                @add="openFinanceEntry"
+                @edit="editFinanceEntry"
+                @duplicate="duplicateFinanceEntry"
+                @delete="finance.deleteEntry($event)"
+                @retry="finance.retry()"
+                @retry-day="finance.retryDay()"
+              />
+            </section>
+
             <section class="month-event-panel">
               <div class="section-heading">
                 <h3>{{ t("tools.khmerCalendar.thisMonth") }}</h3>
@@ -1205,6 +1511,59 @@ onBeforeUnmount(() => {
         :summary="roster.summary.value"
         :khmer="khmer"
         @close="rosterExportOpen = false"
+      />
+
+      <CalendarFinanceMenu
+        v-if="dateMenu"
+        :key="`${dateMenu.x}:${dateMenu.y}`"
+        :items="dateMenuItems"
+        :anchor="dateMenu"
+        :label="`${t('tools.khmerCalendar.finance.dayHeading')} · ${selectedDateLabel}`"
+        :teleport-to="fullscreen ? calendarRoot : undefined"
+        @select="runDateMenu"
+        @close="dateMenu = null"
+      />
+      <CalendarFinanceSheet
+        v-if="financeSheetOpen && financeVisible"
+        v-slot="{ container }"
+        :title="selectedDateLabel"
+        :close-label="t('tools.khmerCalendar.finance.close')"
+        @close="financeSheetOpen = false"
+      >
+        <CalendarFinanceDay
+          :khmer="khmer"
+          :date-label="selectedDateLabel"
+          :status="finance.status.value"
+          :currency="finance.currency.value"
+          :entries="finance.entriesDate.value === selectedKey ? finance.entries.value : []"
+          :totals="finance.dayTotals.value"
+          :loading="finance.entriesLoading.value || finance.entriesDate.value !== selectedKey"
+          :busy="finance.busy.value"
+          :error="financeEntriesError"
+          :action-error="financeDraft ? '' : financeActionError"
+          :tracker-href="trackerHref"
+          :menu-target="container"
+          @add="openFinanceEntry"
+          @edit="editFinanceEntry"
+          @duplicate="duplicateFinanceEntry"
+          @delete="finance.deleteEntry($event)"
+          @retry="finance.retry()"
+          @retry-day="finance.retryDay()"
+        />
+        <NuxtLink class="finance-sheet-link" :to="calendarDetailPath(selected, undefined, khmer)">{{ t("tools.khmerCalendar.viewDateDetails") }}</NuxtLink>
+      </CalendarFinanceSheet>
+      <ExpenseEntryEditDialog
+        v-if="financeDraft"
+        :key="financeDraft.row.id"
+        :row="financeDraft.row"
+        :currency="finance.currency.value"
+        :busy="finance.busy.value"
+        :error="financeActionError"
+        :heading="financeDraft.mode === 'create' ? t(financeDraft.row.type === 'income' ? 'tools.khmerCalendar.finance.addIncome' : 'tools.khmerCalendar.finance.addExpense') : undefined"
+        :description="financeDraft.mode === 'create' ? t('tools.khmerCalendar.finance.addHint') : undefined"
+        :submit-label="financeDraft.mode === 'create' ? t('tools.khmerCalendar.finance.save') : undefined"
+        @close="closeFinanceEntry"
+        @save="saveFinanceEntry"
       />
 
       <!-- Reset Month Confirmation Modal -->
@@ -1340,6 +1699,11 @@ onBeforeUnmount(() => {
   --on-today: #fff;
   --gold: #80590f;
   --teal: #0f7257;
+  --grid-line: #dde1e6;
+  --grid-head: #f5f6f8;
+  --cell-hover: #f3f4f6;
+  --selected-bg: #fff1f4;
+  --selected-line: #d12d52;
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);
@@ -1358,6 +1722,12 @@ onBeforeUnmount(() => {
   --on-today: #1c1012;
   --gold: #f5c56b;
   --teal: #5ed6b3;
+  /* Lighter than the panel so every boundary stays visible on a dark surface. */
+  --grid-line: #45474e;
+  --grid-head: #2a2b30;
+  --cell-hover: #2e2f35;
+  --selected-bg: #3a262c;
+  --selected-line: #ff7d91;
 }
 .khmer-calendar:fullscreen {
   overflow: auto;
@@ -1586,6 +1956,21 @@ h1 {
   font-size: 13px;
   color: var(--muted);
   font-weight: 600;
+  background: var(--grid-head);
+}
+/*
+ * Every cell draws only its top and left edge, so two neighbours never stack their lines into a
+ * double border. The panel's own border and the legend's top edge close the outside of the grid.
+ */
+.month-grid th,
+.month-grid td {
+  border: 0;
+  border-top: 1px solid var(--grid-line);
+  border-left: 1px solid var(--grid-line);
+}
+.month-grid th:first-child,
+.month-grid td:first-child {
+  border-left: 0;
 }
 .month-grid th abbr {
   text-decoration: none;
@@ -1594,8 +1979,7 @@ h1 {
   color: var(--red);
 }
 .month-grid td {
-  border: 0;
-  border-top: 1px solid var(--line);
+  position: relative;
   padding: 0;
   vertical-align: top;
   height: clamp(88px, calc((100dvh - 380px) / var(--calendar-week-rows)), 160px);
@@ -1623,16 +2007,16 @@ h1 {
   position: relative;
   min-width: 0;
   overflow: hidden;
+  /* Square and edge to edge: a day is a cell of the grid, not a card floating inside it. */
   border: 1.5px solid transparent;
-  border-radius: 12px;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 .day-button:hover {
-  background: var(--hover);
+  background: var(--cell-hover);
 }
 .day-button.is-selected {
-  border-color: color-mix(in srgb, var(--ink) 34%, transparent);
-  background: var(--hover);
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
 }
 
 
@@ -1713,6 +2097,160 @@ h1 {
 .mobile-markers {
   display: none;
 }
+.finance-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.finance-toggle:hover:not(:disabled) {
+  background: var(--hover);
+}
+.finance-toggle.is-on {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 9%, transparent);
+  color: var(--teal);
+}
+.finance-toggle:disabled {
+  opacity: 0.55;
+}
+.month-panel > .finance-summary { order: 3; }
+.finance-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--grid-line);
+  font-size: 12.5px;
+}
+.finance-summary > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.finance-summary small,
+.finance-summary p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.finance-summary strong {
+  font-weight: min(650, var(--weight-cap));
+  font-variant-numeric: tabular-nums;
+}
+.finance-summary p a,
+.finance-summary p button {
+  margin-left: 6px;
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.finance-summary .is-income strong,
+.day-finance .is-income {
+  color: var(--teal);
+}
+.finance-summary .is-expense strong,
+.day-finance .is-expense {
+  color: var(--red);
+}
+.finance-summary-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-weight: 600;
+}
+.finance-summary-add:hover:not(:disabled) {
+  background: var(--hover);
+}
+.finance-summary-add:disabled {
+  opacity: 0.5;
+}
+.day-finance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  width: 100%;
+  /* Pinned to the bottom edge, so amounts line up across a week whatever sits above them. */
+  margin-top: auto;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.day-finance .is-net {
+  color: var(--muted);
+}
+/* A day with money keeps its first occasion; the sidebar still lists every one. */
+.day-button.has-money .cell-event + .cell-event {
+  display: none;
+}
+.has-finance .day-button {
+  /* Holding a date opens the quick menu; the system callout would cover it. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.day-add {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .day-add {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--grid-line);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .month-grid td:hover .day-add,
+  .day-add:focus-visible {
+    opacity: 1;
+  }
+  .day-add:hover {
+    border-color: var(--selected-line);
+    color: var(--selected-line);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 541px) {
+  /* Keeps the amounts clear of the add button in the corner; phone-width cells have no room to give. */
+  .has-finance .day-finance {
+    padding-right: 26px;
+  }
+}
+.finance-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.finance-sheet-link {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .holiday-dot,
 .observance-dot {
   display: inline-block;
@@ -1731,7 +2269,7 @@ h1 {
   gap: 6px 18px;
   font-size: 12px;
   color: var(--muted);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--grid-line);
 }
 .calendar-legend > span {
   display: inline-flex;
@@ -2111,6 +2649,10 @@ summary:focus-visible {
   .month-grid td {
     height: 105px;
   }
+  /* Opt-in room for the amounts; the plain calendar keeps its usual cell height. */
+  .month-grid.has-finance td {
+    height: 122px;
+  }
   .calendar-header {
     padding: 10px 22px 14px;
   }
@@ -2232,6 +2774,41 @@ summary:focus-visible {
   .mobile-markers i {
     width: 4px;
     height: 4px;
+  }
+  .month-grid.has-finance td {
+    height: 102px;
+  }
+  .has-finance .day-button {
+    min-height: 102px;
+  }
+  .day-finance {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    font-size: 10px;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+  /* Two lines fit a phone cell; the net balance stays one tap away in the day sheet. */
+  .day-finance .is-net {
+    display: none;
+  }
+  .finance-toggle {
+    order: 4;
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .finance-summary {
+    padding: 8px 12px;
+    gap: 4px 14px;
+  }
+  .finance-summary-add {
+    flex-basis: 100%;
+    justify-content: center;
+    min-height: 44px;
+    margin-left: 0;
   }
   .calendar-legend {
     padding: 11px 12px;
@@ -2592,6 +3169,7 @@ summary:focus-visible {
   .month-panel > .month-toolbar { grid-row: 1; padding: 12px 16px 10px; }
   .month-panel > .roster-toolbar-actions { grid-row: 2; padding: 0 16px 8px; }
   .month-panel > .roster-summary-container { display: block; grid-row: 3; }
+  .month-panel > .finance-summary { grid-row: 3; padding: 6px 16px; }
   .month-panel > .month-grid { grid-row: 4; }
   .month-panel > .calendar-legend { grid-row: 5; padding: 6px 16px; }
   .month-heading h2 { font-size: 22px; line-height: 1.45; }
@@ -2606,7 +3184,8 @@ summary:focus-visible {
   .month-grid tbody { display: grid; grid-template-rows: repeat(var(--calendar-week-rows), minmax(0, 1fr)); min-height: 0; }
   .month-grid tbody tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 0; }
   .month-grid td { min-width: 0; min-height: 0; height: auto; position: relative; }
-  .day-button { position: absolute; inset: 3px; width: auto; min-height: 0; height: auto; padding: 4px 8px; }
+  /* Fills the cell up to its grid lines; the padding keeps the content where it was. */
+  .day-button { position: absolute; inset: 0; width: auto; min-height: 0; height: auto; padding: 7px 11px; }
   .roster-cell-badge { gap: 2px; margin-top: 2px; }
   .roster-cell-holiday { margin: 1px 0; }
   .calendar-sidebar { max-height: none; overflow-y: auto; min-height: 0; align-content: start; gap: 10px; padding-right: 2px; }

@@ -14,6 +14,10 @@ const props = defineProps<{
   currency: ExpenseCurrency;
   busy: boolean;
   error: string;
+  /** Set when the same sheet adds a new entry, e.g. from the calendar. Defaults describe an edit. */
+  heading?: string;
+  description?: string;
+  submitLabel?: string;
 }>();
 const emit = defineEmits<{ close: []; save: [row: ExpenseRow] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -108,10 +112,10 @@ onBeforeUnmount(() => {
                 {{ row.date }}
               </p>
               <h2 :id="titleId" class="mt-1 text-2xl font-semibold">
-                {{ row.type === "income" ? t("products.expenses.edit_income") : t("products.expenses.edit_expense") }}
+                {{ heading || (row.type === "income" ? t("products.expenses.edit_income") : t("products.expenses.edit_expense")) }}
               </h2>
               <p class="mt-1 text-sm text-slate-500 dark:text-white/50">
-                {{ t("products.expenses.update_the_details_then_save_your_changes") }}
+                {{ description || t("products.expenses.update_the_details_then_save_your_changes") }}
               </p>
             </div>
             <button
@@ -130,7 +134,7 @@ onBeforeUnmount(() => {
               :initial-row="row"
               :currency="currency"
               :busy="busy"
-              :submit-label="t(&quot;products.moments.save_changes&quot;)"
+              :submit-label="submitLabel || t(&quot;products.moments.save_changes&quot;)"
               @submit="emit('save', $event)"
             />
           </fieldset>

@@ -15,6 +15,9 @@ import * as holidays from "../../app/data/cambodia-holidays.ts";
 import * as modernSelect from '../../app/lib/modern-select.ts';
 import * as datePickerPosition from '../../app/lib/date-picker-position.ts';
 import * as celebrations from "../../app/data/calendar-celebrations.ts";
+import * as calendarFinance from "../../app/lib/calendar-finance.ts";
+import * as calendarFinanceState from "../../app/composables/useCalendarFinance.ts";
+import * as expenseTracker from "../../app/lib/expense-tracker.ts";
 
 export function loadCalendarComponent(
   filename: string,
@@ -53,6 +56,16 @@ export function loadCalendarComponent(
     // The robot draws itself in the browser only.
     "~/components/khmer-calendar/CalendarRobot.vue": { __esModule: true, default: { props: ["scene"], template: "<i :data-scene=\"scene\" />" } },
     "~/lib/calendar-sharing": sharing,
+    "~/lib/calendar-finance": calendarFinance,
+    "~/composables/useCalendarFinance": calendarFinanceState,
+    "~/lib/expense-tracker": expenseTracker,
+    // Category names are shown as authored here; their translations have their own tests.
+    "~/composables/useProductCopy": {
+      useProductCopy: () => ({
+        productText: (label: string) => label,
+        productCategoryText: (label: string) => label,
+      }),
+    },
     "~/data/cambodia-holidays": holidays,
     "~/data/calendar-celebrations": celebrations,
     "~/composables/useColorMode": { useColorMode: () => ({ isDark: vue.ref(false), nextColorModeLabel: vue.ref("Use dark mode"), toggleColorMode() {} }) },
@@ -144,6 +157,7 @@ export function loadCalendarComponent(
     useProductDomain: () => ({
       config: { mainOrigin: "https://chlatwork.com" },
       destination: (path: string) => new URL(path, "https://chlatwork.com").href,
+      linkTo: (path: string) => path,
     }),
     useState: () => vue.ref({ year: 2026, month: 11, day: 4 }),
     createError: (data: object) => Object.assign(new Error("Not found"), data),
@@ -156,11 +170,16 @@ export function loadCalendarComponent(
     (name: string) => {
       if (name === "~/components/roster/RosterEntryBadge.vue")
         return { __esModule: true, default: loadCalendarComponent("app/components/roster/RosterEntryBadge.vue") };
-      if (name.startsWith("~/components/roster/"))
+      if (
+        name.startsWith("~/components/roster/") ||
+        // Money panels only mount for a signed-in account that turned them on.
+        name.startsWith("~/components/khmer-calendar/CalendarFinance") ||
+        name.startsWith("~/components/expense-tracker/")
+      )
         return {
           __esModule: true,
           default: {
-            name: name.replace("~/components/roster/", "").replace(".vue", ""),
+            name: name.split("/").pop()!.replace(".vue", ""),
             setup: () => () => null,
           },
         };

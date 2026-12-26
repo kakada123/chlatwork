@@ -18,6 +18,9 @@ import * as celebrations from "../app/data/calendar-celebrations.ts";
 import { ModernSelect } from "./helpers/load-modern-select.ts";
 import * as sharing from "../app/lib/calendar-sharing.ts";
 import { loadCalendarComponent } from "./helpers/load-calendar-component.ts";
+import * as calendarFinance from "../app/lib/calendar-finance.ts";
+import * as calendarFinanceState from "../app/composables/useCalendarFinance.ts";
+import * as expenseTracker from "../app/lib/expense-tracker.ts";
 
 function loadPage(
   inlineTemplate = false,
@@ -58,6 +61,9 @@ function loadPage(
     // The robot draws itself in the browser only.
     "~/components/khmer-calendar/CalendarRobot.vue": { __esModule: true, default: { props: ["scene"], template: "<i :data-scene=\"scene\" />" } },
     "~/lib/calendar-sharing": sharing,
+    "~/lib/calendar-finance": calendarFinance,
+    "~/composables/useCalendarFinance": calendarFinanceState,
+    "~/lib/expense-tracker": expenseTracker,
     "~/data/cambodia-holidays": holidays,
     "~/data/calendar-celebrations": celebrations,
     "~/composables/useColorMode": { useColorMode: () => ({ isDark: vue.ref(false), nextColorModeLabel: vue.ref("Use dark mode"), toggleColorMode() {} }) },
@@ -150,6 +156,7 @@ function loadPage(
       product: productLocale ? "calendar" : undefined,
       config: { mainOrigin: "https://chlatwork.com" },
       destination: (path: string) => new URL(path, "https://chlatwork.com").href,
+      linkTo: (path: string) => path,
     }),
     navigateTo() {},
     onMounted() {},
@@ -176,11 +183,16 @@ function loadPage(
             "app/components/khmer-calendar/CalendarShareButton.vue",
           ),
         };
-      if (name.startsWith("~/components/roster/"))
+      if (
+        name.startsWith("~/components/roster/") ||
+        // Money panels only mount for a signed-in account that turned them on.
+        name.startsWith("~/components/khmer-calendar/CalendarFinance") ||
+        name.startsWith("~/components/expense-tracker/")
+      )
         return {
           __esModule: true,
           default: {
-            name: name.replace("~/components/roster/", "").replace(".vue", ""),
+            name: name.split("/").pop()!.replace(".vue", ""),
             setup: () => () => null,
           },
         };
@@ -496,4 +508,127 @@ test("the calendar robot dresses for the chosen day and stays plain in mourning"
   assert.equal(scene(2026, 10, 15), "season-remembrance");
   assert.equal(scene(2026, 8, 6), "season-holy");
   assert.equal(scene(2026, 8, 7), "season-day");
+});
+
+function signedInFinancePage(preference: Record<string, string> = {}) {
+  const requests: string[] = [];
+  (globalThis as any).localStorage = {
+    getItem: (key: string) => preference[key] ?? null,
+    setItem: (key: string, value: string) => void (preference[key] = value),
+    removeItem: (key: string) => void delete preference[key],
+  };
+  (globalThis as any).$fetch = async (path: string) => {
+    requests.push(path);
+    if (path === "/api/expenses/vault") return { status: "NONE", setupEnabled: false };
+    if (path === "/api/expenses/profile")
+      return { currency: "USD", budgetPeriod: "monthly", budgetAmount: "" };
+    if (path === "/api/expenses/summary")
+      return {
+        itemsCount: 1,
+        totalIncome: 0,
+        totalSpent: 12.5,
+        categoryBreakdown: [],
+        dailyTrend: [{ date: "2026-11-04", spent: 12.5, income: 0 }],
+      };
+    if (path === "/api/expenses/entries") return [];
+    throw new Error(`Unexpected request: ${path}`);
+  };
+  const user = vue.ref<AuthUser | null>({ id: "user-a", name: "Dara" } as AuthUser);
+  const component = loadPage(false, undefined, undefined, {}, {
+    user,
+    isReady: vue.ref(true),
+    fetchMe: () => Promise.resolve(user.value),
+    logout: () => Promise.resolve(),
+  });
+  const page = component.setup({}, { expose() {} });
+  page.finance.start();
+  return { component, page, requests };
+}
+const financeSettled = async () => {
+  for (let turn = 0; turn < 12; turn += 1) {
+    await vue.nextTick();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+};
+function contextMenuEvent() {
+  return {
+    prevented: false,
+    clientX: 40,
+    clientY: 30,
+    currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 80, width: 100, height: 80 }) },
+    preventDefault() { this.prevented = true; },
+  };
+}
+
+test("income and expenses stay hidden and unrequested until the wallet toggle is turned on", async () => {
+  const { component, page, requests } = signedInFinancePage();
+  await financeSettled();
+  assert.deepEqual(requests, []);
+  const html = await renderToString(vue.createSSRApp(loadPage(true)));
+  assert.match(html, /finance-toggle/);
+  assert.match(html, /បង្ហាញចំណូលចំណាយ/);
+  assert.doesNotMatch(html, /day-finance|finance-summary|day-add|\$12\.50/);
+  assert.ok(component);
+
+  // With amounts hidden a date keeps the browser's own context menu and plain double-click.
+  const day = page.cells.value.find((cell: any) => cell?.key === "2026-11-04");
+  const event = contextMenuEvent();
+  page.handleDayContextMenu(event, day);
+  page.handleDayDoubleClick(day);
+  assert.equal(event.prevented, false);
+  assert.equal(page.dateMenu.value, null);
+  assert.equal(page.financeDraft.value, null);
+});
+
+test("with the toggle on, right-click opens the date menu and double-click starts an expense on that date", async () => {
+  const { page, requests } = signedInFinancePage();
+  page.toggleFinance();
+  await financeSettled();
+  assert.equal(page.financeVisible.value, true);
+  assert.equal(requests.filter((path) => path === "/api/expenses/summary").length, 1);
+  assert.deepEqual(page.financeDays.value.get("2026-11-04"), { income: 0, spent: 12.5, net: -12.5 });
+  assert.match(page.dayLabel(page.cells.value.find((cell: any) => cell?.key === "2026-11-04")), /-\$12\.50/);
+
+  const day = page.cells.value.find((cell: any) => cell?.key === "2026-11-18");
+  const event = contextMenuEvent();
+  page.handleDayContextMenu(event, day);
+  assert.equal(event.prevented, true);
+  assert.deepEqual(page.dateMenu.value, { x: 40, y: 30 });
+  assert.equal(page.selectedKey.value, "2026-11-18");
+  assert.deepEqual(
+    page.dateMenuItems.value.map((item: any) => item.id),
+    ["expense", "income", "transactions", "summary", "tracker"],
+  );
+
+  await page.runDateMenu("income");
+  assert.equal(page.dateMenu.value, null);
+  assert.equal(page.financeDraft.value.row.type, "income");
+  assert.equal(page.financeDraft.value.row.date, "2026-11-18");
+  page.closeFinanceEntry();
+
+  const yesterday = page.cells.value.find((cell: any) => cell?.key === "2026-11-03");
+  page.handleDayDoubleClick(yesterday);
+  assert.equal(page.financeDraft.value.mode, "create");
+  assert.equal(page.financeDraft.value.row.type, "expense");
+  assert.equal(page.financeDraft.value.row.date, "2026-11-03");
+  assert.ok(page.financeDraft.value.row.id, "one client ID per draft prevents duplicate entries");
+
+  // Turning the toggle off restores the plain calendar and drops anything that showed money.
+  page.toggleFinance();
+  await financeSettled();
+  assert.equal(page.financeDraft.value, null);
+  assert.equal(page.financeDays.value.size, 0);
+  const plain = contextMenuEvent();
+  page.handleDayContextMenu(plain, day);
+  assert.equal(plain.prevented, false);
+});
+
+test("the roster view never shows money even when the toggle is on", async () => {
+  const { page } = signedInFinancePage({ "chlatwork-calendar-finance:user-a": "1" });
+  await financeSettled();
+  assert.equal(page.financeVisible.value, true);
+  page.setCalendarMode("roster");
+  await financeSettled();
+  assert.equal(page.financeVisible.value, false);
+  assert.equal(page.financeDays.value.size, 0);
 });
