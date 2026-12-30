@@ -451,6 +451,9 @@ dialog.character-browser {
   max-height: min(44rem, calc(100dvh - 2rem));
   margin: auto;
   padding: 1rem;
+  /* A column whose list is the one scrolling part, so search and filters stay in reach. */
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   border: 1px solid var(--app-color-border);
   border-radius: 1rem;
@@ -460,8 +463,12 @@ dialog.character-browser {
 dialog.character-browser::backdrop {
   background: rgb(0 0 0 / 0.55);
 }
-/* The popup scrolls as a whole, so its list does not need a scroll of its own. */
+dialog.character-browser > * {
+  flex: none;
+}
 dialog.character-browser .character-grid {
+  flex: 1 1 auto;
+  min-height: 8rem;
   max-height: none;
 }
 .character-browser-head {

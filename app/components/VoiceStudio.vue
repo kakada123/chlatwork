@@ -1401,6 +1401,7 @@ function archive() {
   /* The pane already scrolls, so the character list does not need a scroll of its own. */
   .is-fitted .studio-pane :deep(.character-grid) {
     max-height: none;
+    overflow: visible;
   }
   .is-fitted .studio-bar {
     position: static;
