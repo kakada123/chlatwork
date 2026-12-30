@@ -63,6 +63,20 @@ function open(next: "single" | "multi") {
   view.value = "editor";
   mode.value = next;
 }
+// On a desktop the studio takes exactly the screen left below the page header, and its panes
+// scroll inside it. The header's height varies by language and account, so it is measured.
+const shell = ref<HTMLElement>();
+const fit = ref("");
+function measure() {
+  if (!shell.value) return;
+  const top = shell.value.getBoundingClientRect().top + window.scrollY;
+  fit.value = `calc(100dvh - ${Math.round(top)}px - 1rem)`;
+}
+onMounted(() => {
+  measure();
+  window.addEventListener("resize", measure);
+});
+onBeforeUnmount(() => window.removeEventListener("resize", measure));
 // Only one cast member's settings are open at a time, so a large cast does not become a long form.
 const activeActorId = ref("");
 const activeActor = computed(
@@ -709,7 +723,12 @@ function archive() {
 }
 </script>
 <template>
-  <div class="studio text-sm text-gray-900 dark:text-gray-100">
+  <div
+    ref="shell"
+    class="studio text-sm text-gray-900 dark:text-gray-100"
+    :class="{ 'is-fitted': user && options }"
+    :style="{ '--studio-fit': fit }"
+  >
     <p v-if="!user">
       {{
         l(
@@ -832,8 +851,8 @@ function archive() {
               {{
                 single
                   ? l(
-                      "One character reads the whole text. Split it into lines to set emotion and pauses for each one. Use analysis for scripts with directions. Voice requests go to Gemini.",
-                      "តួតែម្នាក់អានអត្ថបទទាំងមូល។ បំបែកជាឃ្លាៗ ដើម្បីកំណត់អារម្មណ៍ និងការឈប់សម្រាប់ឃ្លានីមួយៗ។ ប្រើការវិភាគបើមានការណែនាំសម្ដែង។ សំណើសំឡេងផ្ញើទៅ Gemini។",
+                      "Split for per-line emotion and pauses. Analyze scripts that contain directions. Requests go to Gemini.",
+                      "បំបែកដើម្បីកំណត់អារម្មណ៍ និងការឈប់តាមឃ្លា។ វិភាគបើមានការណែនាំសម្ដែង។ សំណើផ្ញើទៅ Gemini។",
                     )
                   : l(
                       "Analysis replaces the timeline. Script and voice requests go to Gemini. Review every line before generating.",
@@ -1051,7 +1070,7 @@ function archive() {
           </section>
         </div>
 
-        <div v-if="actors.length" class="studio-column">
+        <div v-if="actors.length" class="studio-column studio-inspector">
           <section>
             <div class="studio-heading">
               <h2>
@@ -1179,7 +1198,7 @@ function archive() {
         </div>
       </fieldset>
 
-      <fieldset v-if="view === 'library'" :disabled="busy" class="min-w-0">
+      <fieldset v-if="view === 'library'" :disabled="busy" class="studio-pane min-w-0">
       <section>
         <div class="studio-heading">
           <h2>{{ l("ChlatWork Original Characters", "តួអង្គដើម ChlatWork") }}</h2>
@@ -1219,7 +1238,7 @@ function archive() {
       </section>
       </fieldset>
 
-      <section v-if="view === 'history'">
+      <section v-if="view === 'history'" class="studio-pane">
         <h2>{{ l("History", "ប្រវត្តិ") }}</h2>
         <p class="studio-muted">
           {{
@@ -1318,7 +1337,7 @@ function archive() {
 <style scoped>
 .studio {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 .studio-tabs {
@@ -1352,7 +1371,7 @@ function archive() {
 .studio-workspace,
 .studio-column {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   min-width: 0;
   align-content: start;
 }
@@ -1361,6 +1380,30 @@ function archive() {
   .studio-workspace {
     grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
     align-items: start;
+  }
+  /* One screen: tabs on top, the player below, and the panes between them scroll on their own. */
+  .studio.is-fitted {
+    height: var(--studio-fit);
+    min-height: 30rem;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .is-fitted .studio-workspace {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .is-fitted .studio-column,
+  .is-fitted .studio-pane {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The pane already scrolls, so the character list does not need a scroll of its own. */
+  .is-fitted .studio-pane :deep(.character-grid) {
+    max-height: none;
+  }
+  .is-fitted .studio-bar {
+    position: static;
   }
 }
 section,
@@ -1371,7 +1414,7 @@ article {
   grid-template-columns: minmax(0, 1fr);
 }
 section {
-  padding: 1rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--app-color-border);
   border-radius: 0.75rem;
   background: var(--app-color-card-bg);
@@ -1433,8 +1476,8 @@ textarea {
 }
 /* The script is the workspace, so it gets the room a form field would not. */
 .studio-script {
-  min-height: 9rem;
-  height: 34vh;
+  min-height: 8rem;
+  height: clamp(8rem, 24vh, 16rem);
   margin-top: 0;
   resize: vertical;
 }
@@ -1496,6 +1539,12 @@ button:disabled {
   }
   .studio-generate {
     flex: 1;
+  }
+}
+@media (min-width: 640px) {
+  /* Signed-in users can pin a quick-expense button to the corner. Keep Generate clear of it. */
+  :global(body:has([data-quick-expense-trigger]) .studio-bar) {
+    padding-right: 15rem;
   }
 }
 .studio-generate {

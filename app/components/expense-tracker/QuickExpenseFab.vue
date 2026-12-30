@@ -314,6 +314,7 @@ onBeforeUnmount(() => {
       v-if="shouldShowTrigger"
       ref="trigger"
       type="button"
+      data-quick-expense-trigger
       class="fixed inline-flex items-center bg-sky-600 font-semibold text-white shadow-[0_14px_35px_rgba(2,132,199,0.38)] transition hover:-translate-y-0.5 hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 dark:bg-cyan-200 dark:text-slate-950 dark:shadow-[0_14px_35px_rgba(103,232,249,0.2)] dark:hover:bg-cyan-100"
       :class="[
         props.productNavigation ? 'hidden sm:inline-flex' : undefined,

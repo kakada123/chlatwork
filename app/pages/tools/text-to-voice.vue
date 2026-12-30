@@ -1,16 +1,24 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
+    <!-- Title and engine share a row on wide screens, so the workspace starts higher.
+         They stay to the left, because the tool mascot stands in the right corner. -->
+    <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
     <div>
       <h1 class="text-xl font-semibold">
         {{ t("tools.textToVoice.textToVoice") }}
       </h1>
-      <p class="mt-1 max-w-2xl text-sm text-gray-500">
+      <!-- The studio needs the height on a desktop, and its own tabs say what it does. -->
+      <p class="mt-1 max-w-2xl text-sm text-gray-500" :class="{ 'lg:hidden': engine === 'studio' }">
         {{ t("tools.textToVoice.listenToKhmerOrEnglishTextWithOnlineAudio") }}
       </p>
     </div>
 
-    <div class="space-y-2 sm:max-w-xs">
-      <label for="engine-select" class="block text-sm font-semibold text-gray-900 dark:text-white">
+    <div class="w-full space-y-2 sm:w-64">
+      <label
+        for="engine-select"
+        class="block text-sm font-semibold text-gray-900 dark:text-white"
+        :class="{ 'lg:sr-only': engine === 'studio' }"
+      >
         {{ t("tools.textToVoice.engine") }}
       </label>
       <ModernSelect
@@ -24,6 +32,7 @@
         <option value="browser">{{ t("tools.textToVoice.browserVoice") }}</option>
       </ModernSelect>
       <p v-if="engine === 'online'" class="text-xs text-gray-500">{{ t("tools.textToVoice.onlineModeSendsTextToTheChlatWorkApi") }}</p>
+    </div>
     </div>
 
     <VoiceStudio v-if="engine === 'studio'" v-model="text" />

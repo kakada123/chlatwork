@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import ModernSelect from "~/components/ModernSelect.vue";
 import { useVoiceCharacters } from "~/composables/useVoiceCharacters";
 import { useVoiceSettings, voiceLimits } from "~/composables/useVoiceSettings";
@@ -60,7 +60,18 @@ const customized = computed(
   () => !!selected.value && !samePreset(voice.value, selected.value.preset),
 );
 
+// Where there is room the list sits in the page. In a narrow inspector it opens as a popup,
+// so choosing a character never makes the settings column longer.
 const browsing = ref(props.expanded);
+const popup = ref<HTMLDialogElement | HTMLElement>();
+async function browse(open: boolean) {
+  browsing.value = open;
+  if (props.expanded) return;
+  await nextTick();
+  const dialog = popup.value as HTMLDialogElement | undefined;
+  if (open) dialog?.showModal();
+  else dialog?.close();
+}
 const query = ref("");
 const filter = ref<CharacterFilter>("all");
 const visible = computed(() =>
@@ -77,6 +88,7 @@ function select(character: VoiceCharacter) {
   apply(character, !isPlaceholderName(voice.value.name, characters.value));
   choose(voice.value, character.id);
   markRecent(character.id);
+  if (!props.expanded) void browse(false);
 }
 
 const previewed = ref("");
@@ -157,7 +169,7 @@ function updateCustom(character: VoiceCharacter) {
         type="button"
         class="character-action"
         :aria-expanded="browsing"
-        @click="browsing = !browsing"
+        @click="browse(!browsing)"
       >
         {{
           browsing
@@ -168,7 +180,25 @@ function updateCustom(character: VoiceCharacter) {
       </button>
     </div>
 
-    <template v-if="browsing">
+    <component
+      :is="expanded ? 'div' : 'dialog'"
+      v-if="browsing"
+      ref="popup"
+      class="character-browser"
+      @close="browsing = false"
+      @click.self="!expanded && browse(false)"
+    >
+      <div v-if="!expanded" class="character-browser-head">
+        <strong>{{ l("ChlatWork Original Characters", "តួអង្គដើម ChlatWork") }}</strong>
+        <button
+          type="button"
+          class="character-action"
+          :aria-label="l('Close', 'បិទ')"
+          @click="browse(false)"
+        >
+          ×
+        </button>
+      </div>
       <div class="character-fields">
         <label>
           <span>{{ l("Search", "ស្វែងរក") }}</span>
@@ -311,16 +341,15 @@ function updateCustom(character: VoiceCharacter) {
           </p>
         </div>
       </details>
-    </template>
-
-    <p class="character-meta">
-      {{
-        l(
-          `Characters are acting presets, not separate voices. Gemini provides ${baseVoices} base voices, so characters with the same base voice share its timbre. Personality, age and accent are directions and can vary between takes.`,
-          `តួអង្គជាការកំណត់របៀបសម្ដែង មិនមែនជាសំឡេងដាច់ដោយឡែកទេ។ Gemini មានសំឡេងមូលដ្ឋាន ${baseVoices} ដូច្នេះតួអង្គដែលប្រើសំឡេងមូលដ្ឋានតែមួយ មានសំនៀងដូចគ្នា។ បុគ្គលិកលក្ខណៈ អាយុ និងសំនៀង ជាការណែនាំ ហើយអាចប្រែប្រួលរាល់ពេលបង្កើត។`,
-        )
-      }}
-    </p>
+      <p class="character-meta">
+        {{
+          l(
+            `Characters are acting presets, not separate voices. Gemini provides ${baseVoices} base voices, so characters with the same base voice share its timbre. Personality, age and accent are directions and can vary between takes.`,
+            `តួអង្គជាការកំណត់របៀបសម្ដែង មិនមែនជាសំឡេងដាច់ដោយឡែកទេ។ Gemini មានសំឡេងមូលដ្ឋាន ${baseVoices} ដូច្នេះតួអង្គដែលប្រើសំឡេងមូលដ្ឋានតែមួយ មានសំនៀងដូចគ្នា។ បុគ្គលិកលក្ខណៈ អាយុ និងសំនៀង ជាការណែនាំ ហើយអាចប្រែប្រួលរាល់ពេលបង្កើត។`,
+          )
+        }}
+      </p>
+    </component>
   </div>
 </template>
 
@@ -411,6 +440,35 @@ summary {
   border: 1px solid var(--app-color-border);
   border-radius: 0.75rem;
   font-weight: 600;
+}
+.character-browser {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+dialog.character-browser {
+  width: min(64rem, calc(100vw - 2rem));
+  max-height: min(44rem, calc(100dvh - 2rem));
+  margin: auto;
+  padding: 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--app-color-border);
+  border-radius: 1rem;
+  background: var(--app-color-card-bg);
+  color: var(--app-color-text);
+}
+dialog.character-browser::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+/* The popup scrolls as a whole, so its list does not need a scroll of its own. */
+dialog.character-browser .character-grid {
+  max-height: none;
+}
+.character-browser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 /* Enough rows to browse without pushing the script off a phone screen. */
 .character-grid {
