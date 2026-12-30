@@ -117,6 +117,7 @@ export const TOOL_DIRECTORY_CATEGORIES: ToolDirectoryCategory[] = [
       "payback-calculator",
       "expense-tracker",
       "lucky-draw",
+      "room-13",
       "kla-klok",
       "text-to-voice",
       "khmer-unicode-fixer",

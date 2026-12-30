@@ -1,12 +1,34 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { gsap } from "gsap";
 import { loadSourceData } from "./helpers/load-source-data.ts";
 
 const registry = readFileSync("app/lib/chlat/registry.ts", "utf8");
 const packs = ["money", "codes", "documents", "everyday", "developer", "creator", "journey", "seasons"];
 const { ENABLED_TOOLS } = loadSourceData("app/lib/tool-registry.ts");
 const { CREATOR_TOOLS } = loadSourceData("app/data/creator-tools.ts");
+
+test("Room 13 shines a torch, opens the door, jumps and resets for replay", () => {
+  const { chlatKey } = loadSourceData("app/lib/chlat/registry.ts");
+  const { Act } = loadSourceData("app/lib/chlat/act.ts");
+  const { restPose } = loadSourceData("app/lib/chlat/rig.ts");
+  const scene = loadSourceData("app/lib/chlat/scenes/everyday.ts").default[chlatKey("room-13")];
+  const pose = restPose(scene.props, scene.rest);
+  const timeline = gsap.timeline({ paused: true });
+  scene.act(new Act(timeline, pose, restPose(scene.props, scene.rest)));
+  timeline.seek(0.5);
+  assert.ok(pose.p.torch.r < -20);
+  timeline.seek(1.75);
+  assert.ok(pose.p.door.sx < 0.3);
+  assert.equal(pose.p.eyes.o, 1);
+  assert.ok(pose.all.y < 0);
+  timeline.progress(1);
+  assert.equal(pose.p.door.sx, 1);
+  assert.equal(pose.p.eyes.o, 0);
+  assert.equal(pose.all.y, 0);
+  timeline.kill();
+});
 
 test("every open tool has its own Chlat character", () => {
   const missing = [...ENABLED_TOOLS.map((tool: { key: string }) => tool.key), ...CREATOR_TOOLS.map((tool: { id: string }) => tool.id)]

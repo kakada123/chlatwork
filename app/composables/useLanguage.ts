@@ -378,6 +378,10 @@ export const TOOL_TRANSLATIONS: Record<
     "name": "catalog.tool.scan_barcode.name",
     "description": "catalog.tool.scan_barcode.description"
   },
+  "room-13": {
+    "name": "catalog.tool.room_13.name",
+    "description": "catalog.tool.room_13.description"
+  },
   "kla-klok": {
     "name": "catalog.tool.kla_klok.name",
     "description": "catalog.tool.kla_klok.description"

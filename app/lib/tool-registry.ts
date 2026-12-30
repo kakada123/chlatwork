@@ -27,6 +27,15 @@ export const TOOLS: ToolDef[] = [
     description: "Explore Khmer lunar dates, Cambodian public holidays, Buddhist holy days and traditional Khmer year details.",
   },
   {
+    key: "room-13",
+    name: "Room 13",
+    route: "/tools/room-13",
+    enabled: true,
+    status: "stable",
+    category: "Utilities",
+    description: "Explore a haunted rental room in this first-person Cambodian horror game.",
+  },
+  {
     key: "youtube-downloader",
     name: "YouTube Video Downloader",
     route: "/tools/youtube-downloader",
@@ -433,6 +442,7 @@ export const TOOL_ICON_PATHS: Record<string, string[]> = {
     "M5 21l3-3",
     "M12 15.3V21",
   ],
+  "room-13": ["M5 21V3h14v18M3 21h18M15 13h1"],
   "kla-klok": [
     "M5 5h6v6H5V5Z",
     "M13 13h6v6h-6v-6Z",
@@ -507,6 +517,7 @@ export const TOOL_ICON_PATHS: Record<string, string[]> = {
 };
 
 export const TOOL_ICON_CLASSES: Record<string, string> = {
+  "room-13": "bg-indigo-50 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white",
   "khmer-calendar": "bg-rose-50 text-rose-700 group-hover:bg-rose-700 group-hover:text-white",
   stopwatch: "bg-cyan-50 text-cyan-700 group-hover:bg-cyan-600 group-hover:text-white",
   "youtube-downloader": "bg-red-50 text-red-700 group-hover:bg-red-600 group-hover:text-white",

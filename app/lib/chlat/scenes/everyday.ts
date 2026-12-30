@@ -6,6 +6,36 @@ const die = (color: string, mark: string) => `${solid(17, 17, 4, "#fff")}${box(1
 const confetti = (color: string) => box(6, 4, 1, color);
 
 export default defineScenes({
+  "room-13": {
+    accent: "#5450b8", wear: [],
+    props: {
+      frame: { ground: true, at: [131, 98], art: box(48, 88, 4, "#101229", EDGE) },
+      eyes: { ground: true, hidden: true, at: [127, 91], art: stroke("M-8-2l5 3M8-2L3 1", "#ff625b", 4) },
+      // Draw left of the right hinge so scaling the panel keeps its far edge fixed.
+      door: {
+        ground: true, at: [152, 98],
+        art: at(-21, 0, solid(42, 82, 2, "#414278") + at(0, -18, box(32, 23, 4, "#ffe39a") + text("13", 19, INK.dark))
+          + at(-14, 6, solid(8, 8, 4, "#ffc54d"))),
+      },
+      torch: {
+        at: [65, 116], r: -12, layer: "top",
+        art: '<path d="M16-5L80-24V24L16 5Z" fill="#ffe889" opacity=".38"/>'
+          + solid(24, 11, 4, INK.dark) + shape("M6-5L17-10V10L6 5Z", "#efa531") + stroke("M17-8V8", "#fff6bb", 4),
+      },
+    },
+    rest: { l: [65, 116], r: [99, 120], look: [4, 1] },
+    act(a) {
+      a.mood(0, "focus").look(0, 5, -2).prop(0, "torch", { r: -30 }, 0.45)
+        .hand(0.35, "r", [117, 104], 0.35).mood(0.65, "worry")
+        .prop(0.75, "door", { sx: 0.2 }, 0.65).hand(0.75, "r", [145, 104], 0.65)
+        .prop(0.75, "torch", { r: -21 }, 0.65).look(1.1, 6, 1)
+        .prop(1.45, "eyes", { o: 1 }, 0.08).mood(1.55, "wow", 0.08).hop(1.55, 13)
+        .hand(1.55, "r", [97, 95], 0.16).head(1.55, { r: -9 }, 0.15)
+        .prop(1.55, "torch", { r: -51 }, 0.15).prop(1.9, "torch", { r: -22 }, 0.3)
+        .prop(2.3, "eyes", { o: 0 }, 0.1).prop(2.4, "door", { sx: 1 }, 0.24, "power2.in")
+        .home(2.7);
+    },
+  },
   "khmer-calendar": {
     accent: INK.red, wear: ["krama", "flower"],
     props: {

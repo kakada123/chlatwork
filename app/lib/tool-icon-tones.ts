@@ -80,6 +80,7 @@ const APP_BY_TOOL_KEY: Record<string, string> = {
   "chlatwork-link": "link",
   "expense-tracker": "expense",
   "khmer-calendar": "calendar",
+  "room-13": "games",
   "kla-klok": "games",
   "lucky-draw": "draw",
 };

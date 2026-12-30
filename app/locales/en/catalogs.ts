@@ -96,6 +96,8 @@ export default {
   "catalog.tool.scan_qr.description": "Scan QR codes from uploaded images, screenshots, or photos locally in your browser.",
   "catalog.tool.scan_barcode.name": "Barcode Scanner",
   "catalog.tool.scan_barcode.description": "Scan barcodes from uploaded images, labels, screenshots, or camera photos locally.",
+  "catalog.tool.room_13.name": "Room 13",
+  "catalog.tool.room_13.description": "Explore a haunted rental room in this first-person Cambodian horror game.",
   "catalog.tool.kla_klok.name": "Kla Klok",
   "catalog.tool.kla_klok.description": "Play the Khmer three-dice game casually with virtual points only.",
   "catalog.tool.youtube_downloader.name": "YouTube Video Downloader",

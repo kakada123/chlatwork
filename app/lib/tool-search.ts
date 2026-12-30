@@ -40,6 +40,7 @@ export const TOOL_SEARCH_ALIASES: Record<string, string[]> = {
   "scan-barcode": ["ស្កេន Barcode", "ស្កេនបាកូដ", "scan barcode", "barcode scanner", "read barcode", "decode barcode"],
   "expense-tracker": ["ចំណាយ", "តាមដានចំណាយ", "ថវិកា", "លុយ", "budget tracker", "spending tracker", "money"],
   "lucky-draw": ["ចាប់ឆ្នោត", "រង្វាន់", "random winner", "raffle", "giveaway", "wheel"],
+  "room-13": ["room13", "the last tenant", "horror game", "ហ្គេមភ័យរន្ធត់", "បន្ទប់លេខ១៣"],
   "kla-klok": ["ខ្លាឃ្លោក", "ហ្គេម", "khla khlok", "klah klok", "dice game", "games"],
   "json-formatter": ["រៀបចំ JSON", "json validator", "pretty json", "minify json"],
   "jwt-decoder": ["បកស្រាយ JWT", "decode token", "jwt parser", "bearer token"],

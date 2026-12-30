@@ -96,6 +96,8 @@ export default {
   "catalog.tool.scan_qr.description": "ស្កេន QR code ពីរូបភាព ឯកសារ ឬកាមេរ៉ាដោយផ្ទាល់នៅលើ browser។",
   "catalog.tool.scan_barcode.name": "ស្កេន Barcode",
   "catalog.tool.scan_barcode.description": "ស្កេន និងអានកូដ barcode ពីរូបភាព ឬកាមេរ៉ាដោយសុវត្ថិភាព។",
+  "catalog.tool.room_13.name": "បន្ទប់ជួលលេខ ១៣",
+  "catalog.tool.room_13.description": "រុករកបន្ទប់ជួលដ៏គួរឱ្យខ្លាចក្នុងហ្គេមភ័យរន្ធត់ខ្មែរ។",
   "catalog.tool.kla_klok.name": "បោករឡុក ខ្លាឃ្លោក",
   "catalog.tool.kla_klok.description": "ល្បែងកម្សាន្តប្រជាប្រិយខ្មែរ ខ្លាឃ្លោក បង្វិលគ្រាប់ឡុកឡាក់ដោយចៃដន្យ។",
   "catalog.tool.youtube_downloader.name": "ទាញយកវីដេអូ YouTube",

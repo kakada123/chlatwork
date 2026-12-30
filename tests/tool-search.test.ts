@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { loadSourceData } from "./helpers/load-source-data.ts";
 import { catalogPartForKey, translateMessage } from "../app/lib/i18n.ts";
@@ -9,6 +10,18 @@ const { ENABLED_TOOLS } = loadSourceData("app/lib/tool-registry.ts");
 const { PRODUCTS } = loadSourceData("app/lib/product-domains.ts");
 const { TOOL_TRANSLATIONS } = loadSourceData("app/composables/useLanguage.ts");
 const { getIconGlyph } = loadSourceData("app/lib/icon-glyphs.ts");
+
+test("Room 13 opens from the first homepage tools and loads analytics independently", () => {
+  for (const locale of ["en", "km"] as const) {
+    const room = catalog(locale).tools.slice(0, 12).find((tool: any) => tool.key === "room-13");
+    assert.equal(room?.path, "/tools/room-13");
+    assert.equal(room.name, locale === "km" ? "បន្ទប់ជួលលេខ ១៣" : "Room 13");
+  }
+  const page = readFileSync("app/pages/tools/room-13.vue", "utf8");
+  assert.ok(page.includes('navigateTo("/games/room-13/index.html", { external: true'));
+  const game = readFileSync("public/games/room-13/index.html", "utf8");
+  assert.equal(game.split('src="/_vercel/insights/script.js"').length, 2);
+});
 
 function catalog(locale: "en" | "km", websiteEnabled = (_key: string) => true) {
   return buildAppCatalog({

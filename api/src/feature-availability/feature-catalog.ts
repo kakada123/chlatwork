@@ -1,6 +1,7 @@
 import { AiFeature } from '@prisma/client';
 
 const websiteNames: Record<string, string> = {
+  'room-13': 'Room 13',
   'khmer-calendar': 'Khmer Calendar',
   stopwatch: 'Stopwatch',
   'youtube-downloader': 'YouTube Downloader',

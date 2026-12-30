@@ -2609,6 +2609,21 @@ const RAW_GUIDES: Record<string, ToolGuideContent> = {
     ],
     applicationCategory: "UtilitiesApplication",
   },
+  "room-13": {
+    metaTitle: "How to Play Room 13 | ChlatWork",
+    metaDescription: "Start or resume Room 13, a Cambodian horror game set in a rented room.",
+    heroTitle: "How to Play Room 13",
+    heroDescription: "Explore the room in first person and listen for clues.",
+    ctaLabel: "Play Room 13",
+    whatIs: ["Room 13 is a Cambodian horror game that runs in your browser."],
+    whyUse: ["Explore the room from the tenant’s perspective."],
+    steps: ["Open Room 13.", "Choose New Game.", "Look around the room for clues."],
+    useCases: ["Return to a saved game with Continue."],
+    tips: ["Use headphones to hear where sounds come from."],
+    faqs: [{ question: "Can I resume?", answer: "Choose Continue when a saved game is available." }],
+    keywords: ["Room 13", "The Last Tenant", "Cambodian horror game"],
+    applicationCategory: "UtilitiesApplication",
+  },
   "kla-klok": {
     metaTitle: "How to Play Kla Klok with Virtual Points | ChlatWork",
     metaDescription:

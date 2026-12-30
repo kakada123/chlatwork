@@ -1151,6 +1151,14 @@ export const TOOL_GUIDES_KM: Record<string, ToolGuideKm> = localizeMessageTree({
       }
     ]
   },
+  "room-13": {
+    whatIs: ["catalog.tool_guides.room_13.what_is"],
+    steps: ["catalog.tool_guides.room_13.step"],
+    whyUse: ["catalog.tool_guides.room_13.goal"],
+    useCases: ["catalog.tool_guides.room_13.use"],
+    tips: ["catalog.tool_guides.room_13.tip"],
+    faqs: [{ question: "catalog.tool_guides.room_13.question", answer: "catalog.tool_guides.room_13.answer" }],
+  },
   "kla-klok": {
     "heroTitle": "catalog.tool_guides.kla_klok.hero_title",
     "heroDescription": "catalog.tool_guides.kla_klok.hero_description",

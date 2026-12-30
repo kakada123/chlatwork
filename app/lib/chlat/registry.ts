@@ -18,7 +18,7 @@ const KEYS: Record<Pack, readonly string[]> = {
   money: ["jekluy", "payback-calculator", "expense-tracker", "invoice-to-pdf"],
   codes: ["scan-qr", "qr", "barcode", "scan-barcode", "wifi-qr"],
   documents: ["image-compress", "image-to-pdf", "pdf-to-jpg", "merge-pdf", "split-pdf", "compress-pdf", "remove-pdf-pages", "reorder-pdf-pages", "html-to-pdf", "text-to-pdf"],
-  everyday: ["khmer-calendar", "youtube-downloader", "chlatwork-link", "text-to-voice", "khmer-unicode-fixer", "calculator", "stopwatch", "lucky-draw", "kla-klok", "tasks", "prep", "moment", "food", "creator"],
+  everyday: ["khmer-calendar", "youtube-downloader", "chlatwork-link", "text-to-voice", "khmer-unicode-fixer", "calculator", "stopwatch", "lucky-draw", "kla-klok", "room-13", "tasks", "prep", "moment", "food", "creator"],
   developer: ["json-formatter", "jwt-decoder", "base64", "url-encoder", "regex-tester", "uuid-generator", "unix-timestamp", "cron-explainer", "hash-generator", "password-generator"],
   creator: ["create-post", "script-generator", "hook-generator", "content-ideas", "video-subtitle", "video-caption", "video-summary", "video-content-pack", "facebook-to-tiktok", "video-to-social", "long-to-short", "khmer-grammar", "khmer-rewrite", "latin-to-khmer", "khmer-to-latin", "khmer-to-english", "latin-to-english", "english-to-latin", "khmer-humanize"],
   // Homepage chapters, not tools.

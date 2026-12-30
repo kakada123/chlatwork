@@ -32,6 +32,7 @@ const GUIDE_SLUGS = [
   ["scan-barcode", "how-to-scan-barcode-from-image"],
   ["expense-tracker", "how-to-track-expenses-online"],
   ["lucky-draw", "how-to-run-lucky-draw-online"],
+  ["room-13", "how-to-play-room-13"],
   ["kla-klok", "how-to-play-kla-klok"],
   ["json-formatter", "how-to-format-json-online"],
   ["jwt-decoder", "how-to-decode-jwt-token"],
