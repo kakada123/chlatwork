@@ -36,14 +36,18 @@ test("every age, emotion, style and voice has a Khmer label", () => {
 
 test("previews and final audio send the same voice through one request", () => {
   assert.equal(gemini.match(/provider: "gemini"/g)?.length, 1);
-  assert.match(gemini, /text: queue\[i\]/);
-  assert.match(gemini, /actor: \{ \.\.\.voice\.value/);
+  assert.match(gemini, /speak\(voice\.value, queue\[i\]!, signal, take\)/);
+  assert.match(gemini, /speak\(speaker, line, signal\)/);
+  assert.match(gemini, /actor: \{ \.\.\.speaker/);
   assert.match(gemini, /count\.value > 12000/);
 });
 
 test("the voice panel exposes every shared setting and compiles", async () => {
   const { parse, compileScript } = await import("vue/compiler-sfc");
-  const names = ["VoiceSettingsPanel", "VoiceSelector", "VoiceAdvancedSettings", "VoicePronunciations"];
+  const names = [
+    "VoiceSettingsPanel", "VoiceSelector", "VoiceAdvancedSettings", "VoicePronunciations",
+    "VoiceCharacterLibrary", "VoicePlayer",
+  ];
   let markup = "";
   for (const name of names) {
     const { descriptor, errors } = parse(read(`app/components/voice/${name}.vue`));

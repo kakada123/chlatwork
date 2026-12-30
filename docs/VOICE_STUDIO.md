@@ -19,7 +19,7 @@ Preview a voice with a fixed sample, listen to an individual line or generate th
 Gemini AI and Voice Studio use the same voice settings, options and defaults. Gemini AI stays a single-speaker editor with a 12,000-character limit. Studio adds the cast, timeline and verification.
 
 - app/composables/useVoiceSettings.ts holds defaults, limits, labels and the preview sentence. The option lists come from api/src/text-to-voice/studio-contract.ts, which .vercelignore uploads for the Nuxt build. Keep that file free of imports.
-- app/components/voice contains VoiceSettingsPanel, VoiceSelector, VoiceAdvancedSettings and VoicePronunciations. None of them make requests.
+- app/components/voice contains VoiceSettingsPanel, VoiceCharacterLibrary, VoiceSelector, VoiceAdvancedSettings, VoicePronunciations and VoicePlayer. None of them make requests. The panel shows the character, voice, emotion, style and speed. Everything else is under Advanced settings.
 - api/src/text-to-voice/voice-instructions.ts builds the direction for both editors. A new preset needs a description there and a Khmer label in the composable. Tests check both.
 
 | Setting | How it is applied |
@@ -33,6 +33,19 @@ Gemini AI and Voice Studio use the same voice settings, options and defaults. Ge
 | Speaker name | Labels files and cast members. Never part of the direction or the spoken text. |
 
 The former Gemini AI styles remain. Friendly, storytelling, children education, emotional and energetic were added to the shared list. Natural, professional, news and advertisement map to casual conversation, professional narration, news reporting and commercial advertisement. Calm is an emotion.
+
+## ChlatWork Original Characters
+
+A character is an acting preset on one of Gemini's eight base voices: a voice ID with its own speed, pitch, emotion, style and direction. It is not a new provider voice. Characters that share a voice ID share its timbre, and the interface shows each character's base voice. Age, accent and personality remain approximate directions that can vary between takes.
+
+- app/lib/voice-characters.ts is the only registry. Add a character there. tests/voice-characters.test.ts rejects any value the API would not accept, duplicate presets and missing Khmer copy.
+- Choosing a character copies its preset into the actor, so later edits never change the registry. The actor contract is unchanged and saved projects open as before. A reopened voice is matched to its character by preset, then by name.
+- A name set by the user or by script analysis is kept when a character is cast. Placeholder names such as Narrator or Actor 2 take the character's name.
+- Favourites, recently used and a person's own characters stay in that browser's localStorage. They are checked against the same limits when read back.
+- Previews: the first request for a voice and sentence goes to Gemini, then the PCM is kept in Cache Storage (48 entries) and replayed. Audio that skipped FFmpeg processing is not kept.
+- Approved previews: listen to a character, download the take you approve, save it as public/voice-previews/<id>.wav and set `preview: "/voice-previews/<id>.wav"` on the character. That file then plays without any request while the voice still equals the preset and no pronunciation is set.
+
+The Studio shows Text to Speech and Dialogue (the single and multi modes), Voice Library and History as tabs. History lists finished mixes from the current visit only. Nothing is stored on the server.
 
 ## HTTP contract
 

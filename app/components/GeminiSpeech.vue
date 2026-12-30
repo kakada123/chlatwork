@@ -12,10 +12,20 @@ import {
   voiceSample,
   type Pronunciation,
 } from "~/composables/useVoiceSettings";
+import { useVoiceCharacters } from "~/composables/useVoiceCharacters";
+import {
+  approvedPreview,
+  defaultCharacter,
+  previewLine,
+  type VoiceCharacter,
+} from "~/lib/voice-characters";
+import { readPreview, writePreview } from "~/lib/voice-preview-cache";
+import type { VoiceActor } from "../../api/src/text-to-voice/studio-contract";
 const text = defineModel<string>({ required: true });
 const { user } = useAuth();
 const { l } = useVoiceSettings();
-const voice = ref(createVoice());
+const { voiceOf } = useVoiceCharacters();
+const voice = ref(createVoice(voiceOf(defaultCharacter)));
 const dictionary = ref<Pronunciation[]>([]);
 const panel = ref<InstanceType<typeof VoiceSettingsPanel>>();
 const pronunciations = ref<InstanceType<typeof VoicePronunciations>>();
@@ -108,7 +118,47 @@ async function requestAudio(
   return response.blob();
 }
 
-async function run(action: "preview" | "generate" | "mp3") {
+// Previews and final audio describe the voice to the API in exactly the same way.
+async function speak(
+  speaker: VoiceActor,
+  passage: string,
+  signal: AbortSignal,
+  takeId = "",
+) {
+  const pcm = await requestAudio(
+    {
+      provider: "gemini",
+      lang: speaker.language,
+      actor: { ...speaker, name: speaker.name.trim() || "Speaker" },
+      dictionary: usedPronunciations(dictionary.value),
+      text: passage,
+      format: "pcm",
+      take: takeId,
+    },
+    signal,
+  );
+  if (
+    !signal.aborted &&
+    (!pcm.size || pcm.size % 2 || !pcm.type.startsWith("application/octet-stream"))
+  )
+    throw new Error();
+  return pcm;
+}
+async function playPreview(source: string) {
+  if (preview.value) URL.revokeObjectURL(preview.value);
+  // Clear first, so choosing the same approved recording again plays it again.
+  preview.value = "";
+  await nextTick();
+  preview.value = source;
+  await nextTick();
+  await player.value?.play().catch(() => {});
+}
+
+async function run(
+  action: "preview" | "generate" | "mp3",
+  speaker: VoiceActor = voice.value,
+  character?: VoiceCharacter,
+) {
   if (busy.value) return;
   if (action !== "mp3" && dictionary.value.some(isIncomplete)) {
     panel.value?.openAdvanced();
@@ -135,38 +185,25 @@ async function run(action: "preview" | "generate" | "mp3") {
       save(mp3, fileName.value + ".mp3");
       return;
     }
-    const queue = action === "preview" ? [voiceSample(voice.value.language)] : chunks.value;
-    for (
-      let i = action === "preview" ? 0 : parts.length;
-      i < queue.length;
-      i++
-    ) {
-      const pcm = await requestAudio(
-        {
-          provider: "gemini",
-          lang: voice.value.language,
-          actor: { ...voice.value, name: voice.value.name.trim() || "Speaker" },
-          dictionary: usedPronunciations(dictionary.value),
-          text: queue[i],
-          format: "pcm",
-          take: action === "preview" ? "" : take,
-        },
-        signal,
-      );
-      if (signal.aborted) return;
-      if (
-        !pcm.size ||
-        pcm.size % 2 ||
-        !pcm.type.startsWith("application/octet-stream")
-      )
-        throw new Error();
-      if (action === "preview") {
-        if (preview.value) URL.revokeObjectURL(preview.value);
-        preview.value = URL.createObjectURL(recording([pcm], 0));
-        await nextTick();
-        await player.value?.play().catch(() => {});
-        return;
+    if (action === "preview") {
+      const words = usedPronunciations(dictionary.value);
+      const approved = !words.length && approvedPreview(speaker, character);
+      if (approved) return await playPreview(approved);
+      const line = previewLine(speaker, character, voiceSample(speaker.language));
+      const sound = [voicePerformance(speaker), words, line];
+      let pcm = await readPreview(sound);
+      if (!pcm) {
+        pcm = await speak(speaker, line, signal);
+        if (signal.aborted) return;
+        // Audio that skipped processing is not what this voice sounds like, so it is not kept.
+        if (!warning.value) void writePreview(sound, pcm);
       }
+      return await playPreview(URL.createObjectURL(recording([pcm], 0)));
+    }
+    const queue = chunks.value;
+    for (let i = parts.length; i < queue.length; i++) {
+      const pcm = await speak(voice.value, queue[i]!, signal, take);
+      if (signal.aborted) return;
       parts.push(pcm);
       done.value = parts.length;
     }
@@ -311,9 +348,10 @@ async function run(action: "preview" | "generate" | "mp3") {
       <VoiceSettingsPanel
         ref="panel"
         v-model="voice"
+        browse-characters
         :preview-disabled="!user || busy"
         :previewing="sampling"
-        @preview="run('preview')"
+        @preview="(speaker, character) => run('preview', speaker, character)"
       >
         <template #preview>
           <audio

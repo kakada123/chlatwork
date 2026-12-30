@@ -229,6 +229,9 @@ import { useAppI18n } from "~/composables/useAppI18n";
 import { localizeSpeechError } from "~/data/tool-ui-km";
 import { useLanguage } from "~/composables/useLanguage";
 
+// The seasonal snow drifts across the script and waveform, so the voice workspace opts out.
+definePageMeta({ calmBackdrop: true });
+
 const { t } = useAppI18n();
 
 const { isKhmer } = useLanguage();

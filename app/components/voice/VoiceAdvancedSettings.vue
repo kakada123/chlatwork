@@ -30,6 +30,8 @@ defineExpose({
       <span v-if="active" class="voice-count">{{ active }}</span>
     </summary>
     <div class="mt-3 space-y-3">
+      <!-- The speaker's identity. A character fills it in, and it stays editable here. -->
+      <slot name="manual" />
       <div class="voice-grid">
         <label>
           <span>{{ l("Tone", "ទឹកដមសំឡេង") }} <i aria-hidden="true">≈</i></span>

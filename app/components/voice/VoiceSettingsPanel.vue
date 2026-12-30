@@ -2,19 +2,28 @@
 import { ref, watch } from "vue";
 import ModernSelect from "~/components/ModernSelect.vue";
 import VoiceAdvancedSettings from "~/components/voice/VoiceAdvancedSettings.vue";
+import VoiceCharacterLibrary from "~/components/voice/VoiceCharacterLibrary.vue";
 import VoiceSelector from "~/components/voice/VoiceSelector.vue";
 import {
   useVoiceSettings,
   voiceLimits,
   voicesFor,
 } from "~/composables/useVoiceSettings";
+import type { VoiceCharacter } from "~/lib/voice-characters";
 import type { VoiceActor } from "../../../api/src/text-to-voice/studio-contract";
 
 const voice = defineModel<VoiceActor>({ required: true });
-defineProps<{ previewDisabled?: boolean; previewing?: boolean }>();
-defineEmits<{ preview: [] }>();
+defineProps<{
+  /** Start with the character list open. Leave it closed where many voices share a page. */
+  browseCharacters?: boolean;
+  previewDisabled?: boolean;
+  previewing?: boolean;
+}>();
+// Carries the voice to play, which is a character's own preset when previewing from the list.
+defineEmits<{ preview: [voice: VoiceActor, character?: VoiceCharacter] }>();
 const { l, capabilities, preset } = useVoiceSettings();
 const advanced = ref<InstanceType<typeof VoiceAdvancedSettings>>();
+const library = ref<InstanceType<typeof VoiceCharacterLibrary>>();
 defineExpose({ openAdvanced: () => advanced.value?.open() });
 
 // Gender picks from the matching voices. Keep the current one whenever it still fits.
@@ -31,57 +40,27 @@ watch(
 <template>
   <div class="voice-settings">
     <section class="voice-group">
-      <h3>{{ l("Voice identity", "អត្តសញ្ញាណសំឡេង") }}</h3>
+      <h3>{{ l("ChlatWork Original Characters", "តួអង្គដើម ChlatWork") }}</h3>
+      <VoiceCharacterLibrary
+        ref="library"
+        v-model="voice"
+        :expanded="browseCharacters"
+        :preview-disabled="previewDisabled"
+        :previewing="previewing"
+        @preview="(...sound) => $emit('preview', ...sound)"
+      />
+      <slot name="preview" />
+    </section>
+
+    <section class="voice-group">
+      <h3>{{ l("Voice", "សំឡេង") }}</h3>
       <VoiceSelector
         v-model="voice.voiceId"
         :gender="voice.gender"
         :preview-disabled="previewDisabled"
         :previewing="previewing"
-        @preview="$emit('preview')"
+        @preview="library?.preview()"
       />
-      <slot name="preview" />
-      <div class="voice-grid">
-        <label>
-          <span>{{ l("Speaker name", "ឈ្មោះ") }}</span>
-          <input
-            v-model="voice.name"
-            :maxlength="voiceLimits.name"
-            :title="
-              l(
-                'Labels your files. Never read aloud.',
-                'ប្រើសម្រាប់ដាក់ឈ្មោះឯកសារ។ មិនអានចេញសំឡេងទេ។',
-              )
-            "
-          />
-        </label>
-        <label>
-          <span>{{ l("Gender", "ភេទ") }}</span>
-          <ModernSelect v-model="voice.gender" class="w-full">
-            <option value="any">{{ l("Any", "ណាមួយក៏បាន") }}</option>
-            <option value="male">{{ l("Male", "ប្រុស") }}</option>
-            <option value="female">{{ l("Female", "ស្រី") }}</option>
-          </ModernSelect>
-        </label>
-        <label>
-          <span>{{ l("Age", "អាយុ") }} <i aria-hidden="true">≈</i></span>
-          <ModernSelect v-model="voice.ageGroup" class="w-full">
-            <option v-for="v in capabilities.ages" :key="v" :value="v">
-              {{ preset(v) }}
-            </option>
-          </ModernSelect>
-        </label>
-        <label>
-          <span>{{ l("Language", "ភាសា") }}</span>
-          <ModernSelect v-model="voice.language" class="w-full">
-            <option value="km">ខ្មែរ</option>
-            <option value="en">English</option>
-          </ModernSelect>
-        </label>
-      </div>
-    </section>
-
-    <section class="voice-group">
-      <h3>{{ l("Voice expression", "ការបញ្ចេញសំឡេង") }}</h3>
       <div class="voice-grid">
         <label>
           <span>{{ l("Emotion", "អារម្មណ៍") }} <i aria-hidden="true">≈</i></span>
@@ -117,6 +96,46 @@ watch(
     </section>
 
     <VoiceAdvancedSettings ref="advanced" v-model="voice">
+      <template #manual>
+        <div class="voice-grid">
+          <label>
+            <span>{{ l("Speaker name", "ឈ្មោះ") }}</span>
+            <input
+              v-model="voice.name"
+              :maxlength="voiceLimits.name"
+              :title="
+                l(
+                  'Labels your files. Never read aloud.',
+                  'ប្រើសម្រាប់ដាក់ឈ្មោះឯកសារ។ មិនអានចេញសំឡេងទេ។',
+                )
+              "
+            />
+          </label>
+          <label>
+            <span>{{ l("Gender", "ភេទ") }}</span>
+            <ModernSelect v-model="voice.gender" class="w-full">
+              <option value="any">{{ l("Any", "ណាមួយក៏បាន") }}</option>
+              <option value="male">{{ l("Male", "ប្រុស") }}</option>
+              <option value="female">{{ l("Female", "ស្រី") }}</option>
+            </ModernSelect>
+          </label>
+          <label>
+            <span>{{ l("Age", "អាយុ") }} <i aria-hidden="true">≈</i></span>
+            <ModernSelect v-model="voice.ageGroup" class="w-full">
+              <option v-for="v in capabilities.ages" :key="v" :value="v">
+                {{ preset(v) }}
+              </option>
+            </ModernSelect>
+          </label>
+          <label>
+            <span>{{ l("Language", "ភាសា") }}</span>
+            <ModernSelect v-model="voice.language" class="w-full">
+              <option value="km">ខ្មែរ</option>
+              <option value="en">English</option>
+            </ModernSelect>
+          </label>
+        </div>
+      </template>
       <slot name="advanced" />
     </VoiceAdvancedSettings>
 
