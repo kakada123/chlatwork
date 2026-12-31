@@ -14,6 +14,7 @@ import VoiceCharacterLibrary from "~/components/voice/VoiceCharacterLibrary.vue"
 import VoicePlayer from "~/components/voice/VoicePlayer.vue";
 import VoicePronunciations from "~/components/voice/VoicePronunciations.vue";
 import VoiceSettingsPanel from "~/components/voice/VoiceSettingsPanel.vue";
+import ProductionStudio from "~/components/voice/production/ProductionStudio.vue";
 import { useLanguage } from "~/composables/useLanguage";
 import {
   createVoice,
@@ -34,12 +35,12 @@ import {
 } from "~/lib/voice-characters";
 import { readPreview, writePreview } from "~/lib/voice-preview-cache";
 import { clock } from "~/lib/voice-waveform";
+import type { ProductionKind } from "~/lib/voice-production/project";
 const original = defineModel<string>({ required: true });
 const { user } = useAuth();
 const { isKhmer } = useLanguage();
 const { l, preset } = useVoiceSettings();
 const { voiceOf } = useVoiceCharacters();
-const mode = ref<"single" | "multi">("single");
 const options = ref<typeof capabilities>();
 const actors = ref<Actor[]>([]),
   lines = ref<Line[]>([]),
@@ -56,13 +57,37 @@ const busy = ref(false),
   job = ref(""),
   preview = ref("");
 useReportToolActivity({ busy: () => busy.value, failed: () => Boolean(error.value) });
-const single = computed(() => mode.value === "single");
-// Text to Speech and Dialogue are the two modes of one editor. The library and history sit beside it.
-const view = ref<"editor" | "library" | "history">("editor");
-function open(next: "single" | "multi") {
-  view.value = "editor";
-  mode.value = next;
-}
+// Quick Voice is this one-voice editor. The other workflows share the production workspace.
+const view = ref<"editor" | "library" | "history" | ProductionKind>("editor");
+const kind = computed(() =>
+  view.value === "story" || view.value === "game" || view.value === "podcast" ? view.value : undefined,
+);
+const workflows = computed(() => [
+  { id: "editor" as const, label: l("Quick Voice", "សំឡេងរហ័ស") },
+  { id: "story" as const, label: l("Story & Animation", "រឿង និងតុក្កតា") },
+  { id: "game" as const, label: l("Game Dialogue", "សន្ទនាហ្គេម") },
+  { id: "podcast" as const, label: l("Podcast & Conversation", "ផតខាស្ត និងសន្ទនា") },
+]);
+// A refresh returns to the workflow that was open in this tab.
+const VIEW_KEY = "chlatwork-voice-view";
+onMounted(() => {
+  try {
+    const last = sessionStorage.getItem(VIEW_KEY);
+    const workflow = workflows.value.find(({ id }) => id === last);
+    if (workflow) view.value = workflow.id;
+  } catch {
+    // Blocked storage only costs the shortcut.
+  }
+  watch(view, (next) => {
+    try {
+      sessionStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // As above.
+    }
+  });
+});
+// A saved script with several actors opens as a project.
+const incoming = shallowRef<File>();
 // On a desktop the studio takes exactly the screen left below the page header, and its panes
 // scroll inside it. The header's height varies by language and account, so it is measured.
 const shell = ref<HTMLElement>();
@@ -77,11 +102,6 @@ onMounted(() => {
   window.addEventListener("resize", measure);
 });
 onBeforeUnmount(() => window.removeEventListener("resize", measure));
-// Only one cast member's settings are open at a time, so a large cast does not become a long form.
-const activeActorId = ref("");
-const activeActor = computed(
-  () => actors.value.find((a) => a.id === activeActorId.value) ?? actors.value[0],
-);
 // What the player holds: the PCM draws its waveform and is what Download saves.
 const playing = shallowRef<{ pcm?: Blob; label: string }>({ label: "" });
 // Finished mixes from this visit. Nothing is uploaded, so they are gone after a reload.
@@ -221,37 +241,28 @@ watch(
 );
 onBeforeUnmount(clear);
 function initNarrator() {
-  if (!single.value || !options.value || actors.value.length) return;
-  // A single voice starts as an original character. The cast of a script is chosen per actor.
+  if (!options.value || actors.value.length) return;
+  // Start as an original character instead of an anonymous voice.
   const actor = Object.assign(addActor(), voiceOf(defaultCharacter));
   if (!/[\u1780-\u17ff]/u.test(original.value) && /[a-z]/i.test(original.value))
     actor.language = "en";
   lines.value = [line(actor, original.value)];
 }
-watch(
-  mode,
-  () => {
-    clear();
-    initNarrator();
-  },
-  { flush: "sync" },
-);
 // One character can also speak several lines, each with its own performance controls.
-const split = computed(() => single.value && lines.value.length > 1);
+const split = computed(() => lines.value.length > 1);
 const scriptInput = computed({
   get: () =>
-    single.value && analyzed.value
+    analyzed.value
       ? lines.value.map((s) => s.spokenText).join("\n")
       : original.value,
   set: (value: string) => {
     if (split.value) return;
-    if (!single.value || !analyzed.value) original.value = value;
-    if (single.value && lines.value[0]) lines.value[0].spokenText = value;
+    if (!analyzed.value) original.value = value;
+    if (lines.value[0]) lines.value[0].spokenText = value;
   },
 });
 const needsAnalysis = computed(
   () =>
-    single.value &&
     !analyzed.value &&
     /(?:[\[\]()（）【】]|^\s*(?:#{1,6}\s|(?:INT|EXT)\.|(?:scene|ឈុត)\s|\**\p{L}[^៖:\n]{0,79}[៖:](?![\d០-៩/])))/imu.test(
       original.value,
@@ -283,20 +294,20 @@ function line(a: Actor, text = ""): Line {
     trimStartMs: 0,
     trimEndMs: 0,
     take: "",
-    confirmed: single.value,
+    confirmed: true,
   };
 }
 const count = computed(() => Array.from(scriptInput.value).length);
 const ready = computed(
   () =>
     !!lines.value.length &&
-    lines.value.every((s) => s.confirmed && s.spokenText.trim()),
+    lines.value.every((s) => s.spokenText.trim()),
 );
 function manual() {
   const a = actors.value[0] || addActor();
   lines.value.push(line(a));
   // From here the lines, not the original script, hold the spoken text.
-  if (single.value) analyzed.value = true;
+  analyzed.value = true;
 }
 // Prefer the writer's own line breaks. Use sentences only for one unbroken passage.
 const passages = computed(() => {
@@ -350,29 +361,12 @@ function analyze() {
       segments: Line[];
       notes: string[];
       fallback?: Fallback;
-    }>("analyze", { original: original.value, mode: mode.value });
+    }>("analyze", { original: original.value, mode: "single" });
     if (id !== epoch) return;
-    // Retain a reviewed casting choice when analyzing a revised script.
-    const mapping = new Map<string, string>();
-    actors.value = data.actors.map((a) => {
-      const actor = (mode.value === "single"
-        ? actors.value[0]
-        : actors.value.find(
-            (old) =>
-              old.name === a.name &&
-              !Array.from(mapping.values()).includes(old.id),
-          )) || {
-        ...a,
-        id: uid(),
-      };
-      mapping.set(a.id, actor.id);
-      return actor;
-    });
-    lines.value = data.segments.map((s) => ({
-      ...s,
-      actorId: mapping.get(s.actorId)!,
-      id: uid(),
-    }));
+    // Keep the voice that was already chosen. Analysis only separates the words from the directions.
+    const actor = actors.value[0] ?? { ...data.actors[0]!, id: uid() };
+    actors.value = [actor];
+    lines.value = data.segments.map((s) => ({ ...s, actorId: actor.id, id: uid() }));
     analyzed.value = true;
     fallback.value = data.fallback;
     notes.value = data.notes;
@@ -405,7 +399,7 @@ function key(s: Line) {
 }
 function clip(s: Line) {
   const c = clips.get(s.id);
-  return c?.key === key(s) && s.confirmed ? c : undefined;
+  return c?.key === key(s) ? c : undefined;
 }
 const mix = computed(() =>
   lines.value.length &&
@@ -450,7 +444,7 @@ function generate(list: Line[], sample?: Sample) {
     }
     const missing = list.filter((s) => !clip(s));
     if (missing.length && cooldown.value) return;
-    if (!sample && single.value && needsAnalysis.value)
+    if (!sample && needsAnalysis.value)
       throw new Error(
         l(
           "Use Analyze script to separate directions from speech first.",
@@ -459,7 +453,7 @@ function generate(list: Line[], sample?: Sample) {
       );
     if (missing.length) {
       const { id: jobId } = await call<{ id: string }>("jobs", {
-        mode: mode.value,
+        mode: "single",
         // A character can be auditioned before it is cast, so a sample brings its own voice.
         actors: sample ? [sample.actor] : actors.value,
         segments: missing,
@@ -575,7 +569,7 @@ function json(value: unknown) {
 }
 const script = computed(() => ({
   original: original.value,
-  mode: mode.value,
+  mode: "single" as const,
   actors: actors.value,
   segments: lines.value,
   notes: notes.value,
@@ -591,11 +585,6 @@ function checkAll(states: () => boolean[], set: (value: boolean) => void) {
     some: computed(() => states().some(Boolean) && !states().every(Boolean)),
   };
 }
-const spoken = computed(() => lines.value.filter((s) => s.spokenText.trim()));
-const { all: allConfirmed, some: someConfirmed } = checkAll(
-  () => spoken.value.map((s) => s.confirmed),
-  (value) => spoken.value.forEach((s) => (s.confirmed = value)),
-);
 const { all: allAudio, some: someAudio } = checkAll(
   () => [settings.compress, settings.trim, settings.verify],
   (value) => {
@@ -610,6 +599,11 @@ function restore(file: File) {
       notes: excluded,
       ...request
     } = JSON.parse(await file.text());
+    if (request.mode === "multi" || request.format) {
+      incoming.value = file;
+      view.value = request.kind === "game" || request.kind === "podcast" ? request.kind : "story";
+      return;
+    }
     if (
       typeof source !== "string" ||
       source.length > 24000 ||
@@ -623,28 +617,19 @@ function restore(file: File) {
     );
     if (id !== epoch) return;
     clear();
-    mode.value = data.mode;
     original.value = source;
     notes.value = excluded;
     actors.value = data.actors;
     analyzed.value = true;
-    lines.value = data.segments.map((s) => ({ ...s, confirmed: single.value }));
+    lines.value = data.segments.map((s) => ({ ...s, confirmed: true }));
     settings.dictionary = data.dictionary;
     settings.trim = data.trim;
     settings.compress = data.compress;
     settings.verify = data.verify;
   });
 }
-function group(field: "actorId" | "sceneId", value: string) {
-  // Actor stems retain the mix timebase for video editors.
-  if (field === "actorId") {
-    const parts = lines.value.map((s) => {
-      const pcm = clip(s)!.pcm;
-      return s.actorId === value ? pcm : new Blob([new Uint8Array(pcm.size)]);
-    });
-    return wav(timeline(lines.value, parts).pcm);
-  }
-  const groupLines = lines.value.filter((s) => s[field] === value);
+function group(scene: string) {
+  const groupLines = lines.value.filter((s) => s.sceneId === scene);
   return wav(
     timeline(
       groupLines,
@@ -675,9 +660,8 @@ function archive() {
     const { zipSync } = await import("fflate");
     if (id !== epoch) return;
     const m = mix.value!;
-    const stems = new Set(lines.value.map((s) => s.actorId)).size;
     const bytesNeeded =
-      m.pcm.size * (stems + 3) +
+      m.pcm.size * 4 +
       lines.value.reduce((total, s) => total + (clip(s)?.backup?.size || 0), 0);
     if (bytesNeeded > 240000000)
       throw Error("Export tracks individually for this project");
@@ -704,13 +688,9 @@ function archive() {
       files["lines/" + s.id + ".wav"] = wav(c.pcm);
       if (c.backup) files["backup/" + s.id + ".wav"] = wav(c.backup);
     }
-    for (const field of ["actorId", "sceneId"] as const)
-      Array.from(new Set(lines.value.map((s) => s[field]))).forEach((v, i) => {
-        files[field + "-" + (field === "actorId" ? v : i + 1) + ".wav"] = group(
-          field,
-          v,
-        );
-      });
+    Array.from(new Set(lines.value.map((s) => s.sceneId))).forEach((scene, i) => {
+      files["sceneId-" + (i + 1) + ".wav"] = group(scene);
+    });
     const bytes: Record<string, Uint8Array> = {};
     for (const [name, file] of Object.entries(files))
       bytes[name] = new Uint8Array(await file.arrayBuffer());
@@ -743,28 +723,13 @@ function archive() {
     <template v-else>
       <div class="studio-tabs" role="tablist">
         <button
+          v-for="workflow in workflows"
+          :key="workflow.id"
           role="tab"
-          :aria-selected="view === 'editor' && single"
-          :disabled="busy || (!single && !!lines.length)"
-          :title="
-            !single && lines.length
-              ? l(
-                  'Reset the cast and timeline to switch.',
-                  'សម្អាតតួ និងសន្ទនាជាមុនសិន ដើម្បីប្ដូរ។',
-                )
-              : undefined
-          "
-          @click="open('single')"
+          :aria-selected="view === workflow.id"
+          @click="view = workflow.id"
         >
-          {{ l("Text to Speech", "អត្ថបទទៅសំឡេង") }}
-        </button>
-        <button
-          role="tab"
-          :aria-selected="view === 'editor' && !single"
-          :disabled="busy"
-          @click="open('multi')"
-        >
-          {{ l("Dialogue", "សន្ទនា") }}
+          {{ workflow.label }}
         </button>
         <button
           role="tab"
@@ -789,7 +754,7 @@ function archive() {
             <div class="studio-heading">
               <label for="studio-script">
                 {{
-                  single && analyzed
+                  analyzed
                     ? l("Spoken text", "អត្ថបទដែលត្រូវអាន")
                     : l("Script", "អត្ថបទ")
                 }}
@@ -803,7 +768,6 @@ function archive() {
               id="studio-script"
               v-model="scriptInput"
               class="studio-script leading-8"
-              :class="{ 'is-source': !single && lines.length }"
               maxlength="12000"
               lang="km"
               :readonly="split"
@@ -821,18 +785,18 @@ function archive() {
             </p>
             <div class="flex flex-wrap gap-2">
               <button
-                v-if="!single || !analyzed"
-                :class="{ primary: !single || needsAnalysis }"
+                v-if="!analyzed"
+                :class="{ primary: needsAnalysis }"
                 :disabled="!original.trim()"
                 @click="analyze"
               >
                 {{ l("Analyze script", "វិភាគអត្ថបទ") }}
               </button>
-              <button v-if="single && analyzed" @click="backToOriginal">
+              <button v-else @click="backToOriginal">
                 {{ l("Back to original script", "ត្រឡប់ទៅអត្ថបទដើម") }}
               </button>
               <button
-                v-if="single && !split"
+                v-if="!split"
                 :disabled="
                   needsAnalysis || passages.length < 2 || passages.length > 120
                 "
@@ -840,28 +804,17 @@ function archive() {
               >
                 {{ l("Split into lines", "បំបែកជាឃ្លាៗ") }}
               </button>
-              <button v-if="!single && !lines.length" @click="manual">
-                {{ l("Enter dialogue manually", "បញ្ចូលសន្ទនាដោយខ្លួនឯង") }}
-              </button>
-              <button v-else-if="!single" @click="clear">
-                {{ l("Reset cast and timeline", "សម្អាតតួ និងសន្ទនា") }}
-              </button>
             </div>
             <p class="studio-muted">
               {{
-                single
-                  ? l(
-                      "Split for per-line emotion and pauses. Analyze scripts that contain directions. Requests go to Gemini.",
-                      "បំបែកដើម្បីកំណត់អារម្មណ៍ និងការឈប់តាមឃ្លា។ វិភាគបើមានការណែនាំសម្ដែង។ សំណើផ្ញើទៅ Gemini។",
-                    )
-                  : l(
-                      "Analysis replaces the timeline. Script and voice requests go to Gemini. Review every line before generating.",
-                      "ការវិភាគនឹងជំនួសបញ្ជីសន្ទនា។ អត្ថបទ និងសំណើសំឡេងត្រូវផ្ញើទៅ Gemini។ សូមពិនិត្យគ្រប់ឃ្លា។",
-                    )
+                l(
+                  "Split for per-line emotion and pauses. Analyze scripts that contain directions. Requests go to Gemini.",
+                  "បំបែកដើម្បីកំណត់អារម្មណ៍ និងការឈប់តាមឃ្លា។ វិភាគបើមានការណែនាំសម្ដែង។ សំណើផ្ញើទៅ Gemini។",
+                )
               }}
             </p>
             <ModernFilePicker
-              v-if="!actors.length || (single && !analyzed)"
+              v-if="!analyzed"
               accept=".json"
               :title="l('Open studio JSON', 'បើកឯកសារ JSON')"
               :hint="l('Choose or drop a saved project', 'ជ្រើស ឬទម្លាក់គម្រោងដែលបានរក្សាទុក')"
@@ -874,15 +827,7 @@ function archive() {
             >
               {{ draftNotice[fallback] }}
               {{
-                single
-                  ? l(
-                      "Check the spoken text before generating.",
-                      "សូមពិនិត្យអត្ថបទដែលត្រូវអាន។",
-                    )
-                  : l(
-                      "This draft uses your original lines. Check speakers, directions and excluded text before confirming.",
-                      "សេចក្ដីព្រាងនេះប្រើឃ្លាដើមរបស់អ្នក។ សូមពិនិត្យតួ ការណែនាំ និងអត្ថបទដែលមិនអាន មុនពេលបញ្ជាក់។",
-                    )
+                l("Check the spoken text before generating.", "សូមពិនិត្យអត្ថបទដែលត្រូវអាន។")
               }}
             </div>
             <details v-if="notes.some((n) => n.trim())">
@@ -897,33 +842,15 @@ function archive() {
             <div class="studio-heading">
               <h2>
                 {{
-                  single && !split
+                  !split
                     ? l("Performance", "ការសម្ដែង")
                     : l("Dialogue timeline", "លំដាប់សន្ទនា")
                 }}
               </h2>
-              <ModernCheckbox
-                v-if="!single && spoken.length"
-                v-model="allConfirmed"
-                :indeterminate="someConfirmed"
-              >
-                {{ l("Confirm all lines", "បញ្ជាក់គ្រប់ឃ្លា") }}
-              </ModernCheckbox>
             </div>
             <article v-for="(s, i) in lines" :key="s.id" class="studio-line">
               <div class="flex flex-wrap items-center gap-2">
-                <b v-if="!single || split" class="studio-index">{{ i + 1 }}</b>
-                <ModernSelect
-                  v-if="!single"
-                  v-model="s.actorId"
-                  class="w-48"
-                  :aria-label="l('Actor', 'តួ')"
-                  @change="s.confirmed = false"
-                >
-                  <option v-for="a in actors" :key="a.id" :value="a.id">
-                    {{ a.name }} · {{ a.voiceId }}
-                  </option>
-                </ModernSelect>
+                <b v-if="split" class="studio-index">{{ i + 1 }}</b>
                 <ModernSelect
                   v-model="s.emotion"
                   class="w-40"
@@ -934,7 +861,7 @@ function archive() {
                     {{ preset(v) }}
                   </option>
                 </ModernSelect>
-                <span v-if="!single || split" class="ml-auto flex gap-1">
+                <span v-if="split" class="ml-auto flex gap-1">
                   <button
                     class="studio-icon"
                     :disabled="!i"
@@ -964,12 +891,11 @@ function archive() {
                 </span>
               </div>
               <textarea
-                v-if="!single || split"
+                v-if="split"
                 v-model="s.spokenText"
                 rows="2"
                 :aria-label="l('Spoken dialogue', 'ពាក្យដែលត្រូវអាន')"
                 class="leading-8"
-                @input="s.confirmed = single"
               />
               <details>
                 <summary>
@@ -1013,13 +939,10 @@ function archive() {
                 </div>
               </details>
               <div class="flex flex-wrap items-center gap-2">
-                <ModernCheckbox v-if="!single" v-model="s.confirmed">
-                  {{ l("Confirm speaker and words", "បញ្ជាក់តួ និងពាក្យ") }}
-                </ModernCheckbox>
                 <button
-                  v-if="!single || split"
+                  v-if="split"
                   :disabled="
-                    !s.confirmed || !s.spokenText.trim() || (!!cooldown && !clip(s))
+                    !s.spokenText.trim() || (!!cooldown && !clip(s))
                   "
                   @click="generate([s])"
                 >
@@ -1036,7 +959,7 @@ function archive() {
                     {{ l("New take", "បង្កើតឡើងវិញ") }}
                   </button>
                   <button
-                    v-if="!single || split"
+                    v-if="split"
                     @click="save(wav(clip(s)!.pcm), s.id + '.wav')"
                   >
                     WAV
@@ -1061,7 +984,7 @@ function archive() {
               </p>
             </article>
             <button
-              v-if="!single || split"
+              v-if="split"
               :disabled="lines.length >= 120 || needsAnalysis"
               @click="manual"
             >
@@ -1074,48 +997,15 @@ function archive() {
           <section>
             <div class="studio-heading">
               <h2>
-                {{ single ? l("Voice settings", "ការកំណត់សំឡេង") : l("Cast", "តួអង្គ") }}
+                {{ l("Voice settings", "ការកំណត់សំឡេង") }}
               </h2>
               <span class="studio-muted">Gemini</span>
             </div>
-            <div v-if="!single" class="flex flex-wrap gap-2">
-              <button
-                v-for="a in actors"
-                :key="a.id"
-                class="studio-chip"
-                :aria-pressed="a.id === activeActor?.id"
-                @click="activeActorId = a.id"
-              >
-                {{ a.name }} · {{ a.voiceId }}
-              </button>
-              <button
-                v-if="actors.length < 20"
-                class="studio-chip"
-                @click="activeActorId = addActor().id"
-              >
-                + {{ l("Add actor", "បន្ថែមតួ") }}
-              </button>
-            </div>
-            <!-- Hidden panels stay mounted, so each actor keeps its open sections. -->
-            <div
-              v-for="(a, i) in actors"
-              v-show="a.id === activeActor?.id"
-              :key="a.id"
-              class="grid min-w-0 gap-3"
-            >
-              <VoiceSettingsPanel
-                v-model="actors[i]!"
-                :preview-disabled="!!cooldown"
-                @preview="sample"
-              />
-              <button
-                v-if="actors.length > 1"
-                :disabled="lines.some((s) => s.actorId === a.id)"
-                @click="actors.splice(actors.indexOf(a), 1)"
-              >
-                {{ l("Remove unused actor", "លុបតួដែលមិនប្រើ") }}
-              </button>
-            </div>
+            <VoiceSettingsPanel
+              v-model="actors[0]!"
+              :preview-disabled="!!cooldown"
+              @preview="sample"
+            />
           </section>
 
           <section>
@@ -1166,24 +1056,13 @@ function archive() {
                   {{ l("Timeline", "លំដាប់ពេល") }}
                 </button>
                 <button @click="archive">ZIP</button>
-                <template v-if="!single || split">
-                  <button
-                    v-for="a in actors.filter((a) =>
-                      lines.some((s) => s.actorId === a.id),
-                    )"
-                    :key="a.id"
-                    @click="save(group('actorId', a.id), a.id + '.wav')"
-                  >
-                    {{ a.name }} WAV
-                  </button>
-                  <button
-                    v-for="v in new Set(lines.map((s) => s.sceneId))"
-                    :key="v"
-                    @click="save(group('sceneId', v), 'scene.wav')"
-                  >
-                    {{ l("Scene", "ឈុត") }} {{ v }}
-                  </button>
-                </template>
+                <button
+                  v-for="v in split ? new Set(lines.map((s) => s.sceneId)) : []"
+                  :key="v"
+                  @click="save(group(v), 'scene.wav')"
+                >
+                  {{ l("Scene", "ឈុត") }} {{ v }}
+                </button>
               </template>
             </div>
             <p v-if="!mix" class="studio-muted">
@@ -1202,39 +1081,14 @@ function archive() {
       <section>
         <div class="studio-heading">
           <h2>{{ l("ChlatWork Original Characters", "តួអង្គដើម ChlatWork") }}</h2>
-          <ModernSelect
-            v-if="actors.length > 1"
-            :model-value="activeActor?.id"
-            class="w-56"
-            @update:model-value="activeActorId = $event"
-            :aria-label="l('Cast for', 'ជ្រើសសម្រាប់តួ')"
-          >
-            <option v-for="a in actors" :key="a.id" :value="a.id">
-              {{ l("For", "សម្រាប់") }} {{ a.name }}
-            </option>
-          </ModernSelect>
         </div>
         <VoiceCharacterLibrary
-          v-if="activeActor"
-          :key="activeActor.id"
-          v-model="actors[actors.indexOf(activeActor)]!"
+          v-if="actors[0]"
+          v-model="actors[0]"
           expanded
           :preview-disabled="busy || !!cooldown"
           @preview="sample"
         />
-        <template v-else>
-          <p class="studio-muted">
-            {{
-              l(
-                "Add an actor first, then choose a character for it.",
-                "សូមបន្ថែមតួជាមុនសិន រួចជ្រើសតួអង្គឱ្យវា។",
-              )
-            }}
-          </p>
-          <button @click="activeActorId = addActor().id">
-            + {{ l("Add actor", "បន្ថែមតួ") }}
-          </button>
-        </template>
       </section>
       </fieldset>
 
@@ -1269,7 +1123,18 @@ function archive() {
         </p>
       </section>
 
-      <div class="studio-bar" aria-live="polite">
+      <!-- Keyed by account, so signing in as someone else never shows the previous projects. -->
+      <ProductionStudio
+        v-if="kind"
+        :key="user.id + kind"
+        class="studio-production"
+        :owner="user.id"
+        :kind="kind"
+        :incoming="incoming"
+        @received="incoming = undefined"
+      />
+
+      <div v-show="!kind" class="studio-bar" aria-live="polite">
         <p
           v-if="quotaPaused"
           role="status"
@@ -1482,10 +1347,6 @@ textarea {
   margin-top: 0;
   resize: vertical;
 }
-/* Once a dialogue is on the timeline, the script is only its source. */
-.studio-script.is-source {
-  height: 9rem;
-}
 button {
   width: fit-content;
   cursor: pointer;
@@ -1510,16 +1371,6 @@ button:disabled {
   min-width: 2.25rem;
   min-height: 2.25rem;
   padding: 0;
-}
-.studio-chip {
-  border-radius: 999px;
-  padding: 0.35rem 0.8rem;
-}
-.studio-chip[aria-pressed="true"] {
-  border-color: var(--app-color-accent);
-  background: var(--app-color-accent-soft);
-  color: var(--app-color-accent);
-  font-weight: 600;
 }
 .studio-bar {
   position: sticky;

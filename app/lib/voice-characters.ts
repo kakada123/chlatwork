@@ -503,7 +503,7 @@ export type CharacterLibrary = {
   custom: VoiceCharacter[];
 };
 
-export const libraryLimits = { recent: 6, custom: 24, personality: 120 } as const;
+export const libraryLimits = { recent: 6, custom: 100, personality: 120, avatar: 8 } as const;
 
 export const emptyLibrary = (): CharacterLibrary => ({
   favorites: [],
@@ -513,7 +513,7 @@ export const emptyLibrary = (): CharacterLibrary => ({
 
 export function createCustomCharacter(
   id: string,
-  details: { name: string; personality: string; category: CharacterCategory },
+  details: { name: string; personality: string; category: CharacterCategory; avatar?: string },
   voice: VoicePreset,
 ): VoiceCharacter {
   const name = details.name.trim();
@@ -521,7 +521,7 @@ export function createCustomCharacter(
   return {
     id: "custom-" + id,
     name: [name, name],
-    avatar: (Array.from(name)[0] ?? "?").toUpperCase(),
+    avatar: details.avatar?.trim() || (Array.from(name)[0] ?? "?").toUpperCase(),
     personality: [personality, personality],
     category: details.category,
     tags: [],
@@ -568,7 +568,12 @@ export function parseLibrary(raw: string | null, limits: PresetLimits): Characte
     library.custom.push(
       createCustomCharacter(
         entry.id.slice("custom-".length),
-        { name, personality, category: entry.category },
+        {
+          name,
+          personality,
+          category: entry.category,
+          avatar: typeof entry.avatar === "string" ? entry.avatar.slice(0, libraryLimits.avatar) : "",
+        },
         entry.preset,
       ),
     );
@@ -579,12 +584,15 @@ export function parseLibrary(raw: string | null, limits: PresetLimits): Characte
 export const touchRecent = (recent: readonly string[], id: string) =>
   [id, ...recent.filter((other) => other !== id)].slice(0, libraryLimits.recent);
 
+export type CharacterTraits = { gender?: string; ageGroup?: string };
+
 /** Search covers both languages, so a Khmer interface still finds "Pu Jek". */
 export function filterCharacters(
   characters: readonly VoiceCharacter[],
   library: Pick<CharacterLibrary, "favorites" | "recent">,
   filter: CharacterFilter,
   query: string,
+  traits: CharacterTraits = {},
 ) {
   const needle = query.trim().toLowerCase();
   const rank = (character: VoiceCharacter) => {
@@ -602,6 +610,8 @@ export function filterCharacters(
           (filter === "recent" && library.recent.includes(character.id)) ||
           (filter === "mine" && character.custom) ||
           filter === character.category) &&
+        (!traits.gender || character.preset.gender === traits.gender) &&
+        (!traits.ageGroup || character.preset.ageGroup === traits.ageGroup) &&
         (!needle ||
           [
             ...character.name,

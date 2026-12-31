@@ -1,5 +1,9 @@
+<script lang="ts">
+// Several editors can each hold a player. Only one of them may be heard at a time.
+let audible: HTMLAudioElement | undefined;
+</script>
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { Pause, Play } from "lucide-vue-next";
 import { useVoiceSettings } from "~/composables/useVoiceSettings";
 import { clock, waveformPeaks } from "~/lib/voice-waveform";
@@ -11,6 +15,7 @@ const props = defineProps<{
   label?: string;
   autoplay?: boolean;
 }>();
+const emit = defineEmits<{ time: [seconds: number] }>();
 const { l } = useVoiceSettings();
 const BARS = 96;
 const audio = ref<HTMLAudioElement>();
@@ -38,6 +43,15 @@ watch(
     time.value = duration.value = 0;
   },
 );
+watch(time, (seconds) => emit("time", seconds));
+function started() {
+  if (audible !== audio.value) audible?.pause();
+  audible = audio.value;
+  playing.value = true;
+}
+onBeforeUnmount(() => {
+  if (audible === audio.value) audible = undefined;
+});
 const played = computed(() =>
   duration.value ? (time.value / duration.value) * BARS : 0,
 );
@@ -50,6 +64,7 @@ function seek(seconds: number) {
   if (!audio.value || !duration.value) return;
   audio.value.currentTime = Math.min(duration.value, Math.max(0, seconds));
 }
+defineExpose({ seek, toggle, playing });
 function scrub(event: PointerEvent) {
   // Only while the button is held, so moving the mouse across the bar does nothing.
   if (!event.buttons && event.type !== "pointerdown") return;
@@ -67,7 +82,7 @@ function scrub(event: PointerEvent) {
       :autoplay="autoplay"
       @loadedmetadata="duration = audio!.duration"
       @timeupdate="time = audio!.currentTime"
-      @play="playing = true"
+      @play="started"
       @pause="playing = false"
       @ended="playing = false"
     />

@@ -27,7 +27,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   preview: [voice: VoiceActor, character?: VoiceCharacter];
 }>();
-const { l, capabilities, voiceNote } = useVoiceSettings();
+const { l, capabilities, preset, voiceNote } = useVoiceSettings();
 const {
   library,
   characters,
@@ -74,9 +74,23 @@ async function browse(open: boolean) {
 }
 const query = ref("");
 const filter = ref<CharacterFilter>("all");
+const traits = reactive({ gender: "", ageGroup: "" });
 const visible = computed(() =>
-  filterCharacters(characters.value, library.value, filter.value, query.value),
+  filterCharacters(characters.value, library.value, filter.value, query.value, traits),
 );
+
+// Arrow keys move between characters as they are laid out, whatever the number of columns.
+function walk(event: KeyboardEvent) {
+  const step = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key];
+  const list = event.currentTarget as HTMLElement;
+  const picks = Array.from(list.querySelectorAll<HTMLElement>(".character-pick"));
+  const at = picks.indexOf(event.target as HTMLElement);
+  if (!step || at < 0) return;
+  event.preventDefault();
+  const top = picks[0]!.getBoundingClientRect().top;
+  const columns = Math.max(1, picks.filter((pick) => Math.abs(pick.getBoundingClientRect().top - top) < 4).length);
+  picks[at + step[0]! + step[1]! * columns]?.focus();
+}
 
 function apply(character: VoiceCharacter, keepName: boolean) {
   const next = voiceOf(character);
@@ -106,6 +120,7 @@ const draft = reactive({
   name: "",
   personality: "",
   category: "narration" as CharacterCategory,
+  avatar: "",
 });
 function saveCustom() {
   const name = draft.name.trim() || voice.value.name.trim();
@@ -118,7 +133,7 @@ function saveCustom() {
   addCustom(character);
   choose(voice.value, character.id);
   filter.value = "mine";
-  draft.name = draft.personality = "";
+  draft.name = draft.personality = draft.avatar = "";
 }
 // Editing one of your own characters: keep its identity, store the voice as it sounds now.
 function updateCustom(character: VoiceCharacter) {
@@ -221,9 +236,24 @@ function updateCustom(character: VoiceCharacter) {
             </option>
           </ModernSelect>
         </label>
+        <label>
+          <span>{{ l("Gender", "ភេទ") }}</span>
+          <ModernSelect v-model="traits.gender" class="w-full">
+            <option value="">{{ l("Any", "ណាមួយក៏បាន") }}</option>
+            <option value="male">{{ l("Male", "ប្រុស") }}</option>
+            <option value="female">{{ l("Female", "ស្រី") }}</option>
+          </ModernSelect>
+        </label>
+        <label>
+          <span>{{ l("Age", "អាយុ") }}</span>
+          <ModernSelect v-model="traits.ageGroup" class="w-full">
+            <option value="">{{ l("Any", "ណាមួយក៏បាន") }}</option>
+            <option v-for="v in capabilities.ages" :key="v" :value="v">{{ preset(v) }}</option>
+          </ModernSelect>
+        </label>
       </div>
 
-      <ul class="character-grid">
+      <ul class="character-grid" @keydown="walk">
         <li
           v-for="character in visible"
           :key="character.id"
@@ -300,6 +330,10 @@ function updateCustom(character: VoiceCharacter) {
                 :maxlength="voiceLimits.name"
                 :placeholder="voice.name"
               />
+            </label>
+            <label>
+              <span>{{ l("Avatar (emoji)", "រូបតំណាង (emoji)") }}</span>
+              <input v-model="draft.avatar" :maxlength="libraryLimits.avatar" placeholder="🧑‍🚀" />
             </label>
             <label>
               <span>{{ l("Category", "ប្រភេទ") }}</span>

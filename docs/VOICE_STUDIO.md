@@ -10,9 +10,9 @@ Reference checked against https://ai.google.dev/gemini-api/docs/speech-generatio
 
 Single Voice starts with one narrator and one editable passage. Paste plain narration and generate directly without analysis or confirmation. For a screenplay, choose Analyze script to remove labels and directions. The spoken passage replaces the editor contents while the project retains the original. Review excluded text before generating. Quotes keep the same speaker. The character has the same name, gender, voice, age, emotion and style choices as a Multi-Actor cast member. Split into lines divides the passage at line breaks, or at sentences when there are none. Each line then has its own emotion, delivery, scene, pauses, cuts, order and take, without confirmation. Back to original script returns to one passage. Importing a single-voice JSON keeps its lines and timing.
 
-Multi-Actor keeps the editable timeline. Analyze the script or enter lines manually. Analysis replaces the timeline and reuses actors by name. Confirm each speaker and line before generating. Changing the assignment or editing speech requires confirmation again.
+Scripts with several speakers use the production workspace described below. A multi-voice JSON from the former Dialogue tab opens there as a project.
 
-Preview a voice with a fixed sample, listen to an individual line or generate the mix. Preview and new takes consume usage. Pause edits and reordering reuse recorded clips. New take changes only that turn's cache discriminator. Download script JSON to retain the cast, scene IDs, notes, settings and original across sessions. Open it again from an empty studio. Import validates settings on the API and clears multi-actor confirmations. Keep private exports safe. There is no automatic cloud project save. Switching engines or navigating away closes the editor.
+Preview a voice with a fixed sample, listen to an individual line or generate the mix. Preview and new takes consume usage. Pause edits and reordering reuse recorded clips. New take changes only that turn's cache discriminator. Download script JSON to retain the cast, scene IDs, notes, settings and original across sessions. Open it again from an empty studio. Import validates settings on the API. Keep private exports safe. Quick Voice itself is not saved. Switching engines or navigating away closes it.
 
 ## Shared voice settings
 
@@ -45,7 +45,29 @@ A character is an acting preset on one of Gemini's eight base voices: a voice ID
 - Previews: the first request for a voice and sentence goes to Gemini, then the PCM is kept in Cache Storage (48 entries) and replayed. Audio that skipped FFmpeg processing is not kept.
 - Approved previews: listen to a character, download the take you approve, save it as public/voice-previews/<id>.wav and set `preview: "/voice-previews/<id>.wav"` on the character. That file then plays without any request while the voice still equals the preset and no pronunciation is set.
 
-The Studio shows Text to Speech and Dialogue (the single and multi modes), Voice Library and History as tabs. History lists finished mixes from the current visit only. Nothing is stored on the server.
+The Studio shows Quick Voice, the three production workflows, Voice Library and History as tabs. History lists finished mixes from the current visit only. Nothing is stored on the server.
+
+## Production workspace
+
+Story & Animation, Game Dialogue and Podcast & Conversation are one workspace (app/components/voice/production) with different templates. Game projects also show dialogue IDs, event types, event keys and next-dialogue links. No API change was needed.
+
+- app/lib/voice-production/project.ts is the document: chapters, scenes, cast, lines and takes. parseProject repairs everything read from storage or a file, including the older studio JSON.
+- script-parser.ts finds speakers, scenes and directions locally. Spoken text is always an exact slice of the source, and nothing is added before the user confirms the casting. Analyze with Gemini is optional, for scripts without speaker labels.
+- engine.ts sends batches of up to six lines, one job at a time. The API's limit of 20 actors applies to a job, so a project's cast has no such limit. Each finished batch is stored before the next starts. The running job is saved with the project, and a reload within ten minutes collects it instead of paying again.
+- lineKey hashes only what changes a recording: voice, emotion, delivery, pronounced text, silence trimming and compression. Pauses, cuts, names, scenes and IDs never cause a new recording. Lines with the same key share one.
+- Native two-speaker generation is not used. It returns one combined recording, which rules out per-line takes, regeneration and game files.
+- useProduction.ts holds one open project: autosave, generation, the single player and exports.
+
+Projects and audio are stored in IndexedDB, per account, **in that browser only**. The API has no audio storage. Clearing site data deletes them, and another device does not see them. Project JSON moves the script and cast without audio. Saving checks a revision, so a second tab cannot overwrite newer work.
+
+The ZIP holds manifest.json, subtitles.srt, project.json, the full mix, and chapter-NN/scene-NN/NNN-speaker files with a scene mix. Speaker names are transliterated for file names. Use the dialogue IDs in the manifest, not file names, as stable references, because numbers follow the line order. MP3 packages encode one file per request and slow down at the API's 60 requests a minute.
+
+Test it with a production build and a disposable API that replaces only sign-in and Gemini:
+
+```sh
+CHLATWORK_NUXT_BUILD_DIR="$PWD/.tmp/voice-production/nuxt" CHLATWORK_NITRO_OUTPUT_DIR="$PWD/.tmp/voice-production/output" npx nuxt build --preset node-server --dotenv .env.example
+node tests/e2e/voice-production.e2e.mjs
+```
 
 ## HTTP contract
 
@@ -90,7 +112,7 @@ Use one long-lived Nest process. No Redis/Bull queue is wired in this API. Jobs,
 Run from the repository root with dependencies installed.
 
 ```sh
-node --test --experimental-strip-types tests/gemini-speech.test.ts tests/voice-studio.test.ts tests/voice-settings.test.ts
+node --test --experimental-strip-types tests/gemini-speech.test.ts tests/voice-studio.test.ts tests/voice-settings.test.ts tests/voice-characters.test.ts tests/voice-production.test.ts
 (cd api && TEST_SPEECH_ENCODER=1 node_modules/.bin/jest --runInBand text-to-voice)
 ```
 
