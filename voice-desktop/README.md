@@ -29,7 +29,7 @@ The DMG is in `.tmp/voice-mac/` for the installed Electron architecture.
 Open it and drag ChlatWork Voice Studio into Applications. This local build
 uses an ad hoc signature and has no Apple notarization.
 
-The installed app connects to https://chlatwork.com/tools/text-to-voice.
+The installed app connects to https://chlatwork.com/desktop/voice, a page with only the studio: no site header, navigation, footer or ads. Sign-in and sign-out happen inside that page.
 It needs internet access and a deployed Studio API. Sign in inside the
 installed app and close it before using the packaged CLI.
 

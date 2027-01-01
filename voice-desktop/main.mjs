@@ -47,7 +47,8 @@ async function run() {
       });
     }
     app.on("window-all-closed", () => app.quit());
-    await win.loadURL(origin + "/tools/text-to-voice");
+    // The studio alone: the tool page would bring the whole site's chrome into the window.
+    await win.loadURL(origin + "/desktop/voice");
     return;
   }
   if (

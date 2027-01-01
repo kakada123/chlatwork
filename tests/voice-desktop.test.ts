@@ -70,3 +70,14 @@ test("desktop fails closed on quota or missing audio", async () => {
     /Incomplete/,
   );
 });
+
+test("desktop window opens the studio-only page, not the site's tool page", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const shell = await readFile("voice-desktop/main.mjs", "utf8");
+  assert.match(shell, /loadURL\(origin \+ "\/desktop\/voice"\)/);
+  const page = await readFile("app/pages/desktop/voice.vue", "utf8");
+  // No layout means no site header, navigation or footer; blankCanvas keeps ads and banners out.
+  assert.match(page, /definePageMeta\(\{[^}]*layout: false[^}]*blankCanvas: true/);
+  assert.match(page, /<VoiceStudio v-if="user"/);
+  assert.match(page, /<AuthSocialAuthButtons/);
+});
