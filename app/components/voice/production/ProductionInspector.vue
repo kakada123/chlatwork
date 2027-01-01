@@ -4,6 +4,7 @@ import ModernCheckbox from "~/components/ModernCheckbox.vue";
 import ModernSelect from "~/components/ModernSelect.vue";
 import VoicePronunciations from "~/components/voice/VoicePronunciations.vue";
 import VoiceSettingsPanel from "~/components/voice/VoiceSettingsPanel.vue";
+import ProductionCue from "~/components/voice/production/ProductionCue.vue";
 import { useProduction } from "~/composables/useProduction";
 import { useVoiceCharacters } from "~/composables/useVoiceCharacters";
 import { useVoiceSettings, voiceLimits } from "~/composables/useVoiceSettings";
@@ -13,6 +14,7 @@ import {
   type VoiceOverride,
 } from "~/lib/voice-production/project";
 
+defineEmits<{ library: [] }>();
 const { l, project, scene, sceneId, line, member, inspecting, audio, busy, cooldown, playTake, previewVoice } = useProduction();
 const { preset, voiceNote, capabilities } = useVoiceSettings();
 const { characters, choiceFor } = useVoiceCharacters();
@@ -86,7 +88,9 @@ const time = (at: number) => new Date(at).toLocaleTimeString([], { timeStyle: "s
     <div class="vp-tabs" role="tablist">
       <button type="button" role="tab" :aria-selected="inspecting === 'line'" @click="inspecting = 'line'">{{ l("Line", "ឃ្លា") }}</button>
       <button type="button" role="tab" :aria-selected="inspecting === 'voice'" @click="inspecting = 'voice'">{{ l("Character", "តួអង្គ") }}</button>
+      <button type="button" role="tab" :aria-selected="inspecting === 'cue'" @click="inspecting = 'cue'">{{ l("Sound", "សំឡេងផ្សំ") }}</button>
     </div>
+    <ProductionCue v-if="inspecting === 'cue'" @library="$emit('library')" />
 
     <template v-if="inspecting === 'line'">
       <p v-if="!line" class="vp-muted">{{ l("Select a line to direct it.", "ជ្រើសឃ្លាមួយ ដើម្បីកំណត់ការសម្ដែង។") }}</p>

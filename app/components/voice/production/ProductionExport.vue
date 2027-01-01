@@ -7,8 +7,9 @@ import { allLines, allScenes, dialogueProblems, lineState, milliseconds, project
 
 const {
   l, project, scene, line, busy, task, progress, error, cancel,
-  exportLine, exportScenes, exportSubtitles, exportProject, exportPackage,
+  exportLine, exportScenes, exportSubtitles, exportProject, exportPackage, exportTimeline, exportStems, sound,
 } = useProduction();
+const withSound = computed(() => sound.hasSound(allScenes(project.value)));
 const dialog = ref<HTMLDialogElement>();
 const lines = computed(() => allLines(project.value).filter((entry) => entry.text.trim()));
 const ready = computed(() => lines.value.filter((entry) => lineState(project.value, entry) === "ready").length);
@@ -49,6 +50,8 @@ defineExpose({ show: () => dialog.value?.showModal() });
           <button type="button" class="vp-btn" :disabled="!line || lineState(project, line) !== 'ready'" @click="exportLine(line!)">{{ l("Selected line", "ឃ្លាដែលបានជ្រើស") }}</button>
           <button type="button" class="vp-btn" :disabled="!ready" @click="exportSubtitles">SRT</button>
           <button type="button" class="vp-btn" @click="exportProject">{{ l("Project JSON", "គម្រោង JSON") }}</button>
+          <button type="button" class="vp-btn" :disabled="!ready" @click="exportTimeline">{{ l("Timeline JSON", "បន្ទាត់ពេល JSON") }}</button>
+          <button v-if="withSound" type="button" class="vp-btn" :disabled="!ready" @click="exportStems">{{ l("Stems: voice and sound (WAV)", "Stems៖ សំឡេងនិយាយ និងសំឡេងផ្សំ (WAV)") }}</button>
         </div>
       </fieldset>
       <p v-if="task === 'export'" role="status" class="vp-row">
@@ -56,6 +59,7 @@ defineExpose({ show: () => dialog.value?.showModal() });
         <button type="button" class="vp-btn" @click="cancel">{{ l("Cancel", "បោះបង់") }}</button>
       </p>
       <p v-if="error" role="alert" class="vp-error">{{ error }}</p>
+      <p v-if="withSound" class="vp-muted">{{ l("With sound, WAV is the full mix at 44.1 kHz stereo and MP3 is 24 kHz mono. The timeline JSON lists every clip with its track, start, length, volume and fades.", "ពេលមានសំឡេងផ្សំ WAV គឺជាការលាយពេញ 44.1 kHz stereo ហើយ MP3 គឺ 24 kHz mono។ បន្ទាត់ពេល JSON រាយគ្រប់ក្លីបជាមួយផ្លូវ ពេលចាប់ផ្ដើម ប្រវែង កម្រិតសំឡេង និងការចូល/ចេញ។") }}</p>
       <p class="vp-muted">{{ l("Each line is already levelled to about −18 LUFS. The project JSON holds the script and cast, not the audio.", "ឃ្លានីមួយៗត្រូវបានតម្រឹមកម្រិតសំឡេងប្រហែល −18 LUFS រួចហើយ។ គម្រោង JSON មានអត្ថបទ និងតួអង្គ មិនមានសំឡេងទេ។") }}</p>
     </div>
   </dialog>

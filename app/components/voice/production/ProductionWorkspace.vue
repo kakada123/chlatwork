@@ -8,6 +8,12 @@ import ProductionInspector from "~/components/voice/production/ProductionInspect
 import ProductionLine from "~/components/voice/production/ProductionLine.vue";
 import ProductionSidebar from "~/components/voice/production/ProductionSidebar.vue";
 import ProductionTimeline from "~/components/voice/production/ProductionTimeline.vue";
+import ProductionAssets from "~/components/voice/production/ProductionAssets.vue";
+import ProductionMixer from "~/components/voice/production/ProductionMixer.vue";
+import ProductionSound from "~/components/voice/production/ProductionSound.vue";
+import ProductionSoundscape from "~/components/voice/production/ProductionSoundscape.vue";
+import { adoptAsset } from "~/lib/voice-production/soundscape";
+import type { AudioAssetView } from "../../../../api/src/audio-studio/audio-contract";
 import { createProduction, productionKey } from "~/composables/useProduction";
 import { estimateRequests, pendingLines } from "~/lib/voice-production/engine";
 import { allLines, allScenes, createLine, lineState, projectLimits, type Project } from "~/lib/voice-production/project";
@@ -18,8 +24,21 @@ const production = createProduction(props.initial);
 provide(productionKey, production);
 const {
   l, project, loaded, scene, line, selectLine, inspecting, saving, save, open, close,
-  playing, playScenes, task, busy, progress, error, notice, cooldown, generate, cancel,
+  playing, playScenes, task, busy, progress, error, notice, cooldown, generate, cancel, sound,
 } = production;
+const library = ref<InstanceType<typeof ProductionAssets>>();
+const soundscape = ref<InstanceType<typeof ProductionSoundscape>>();
+const mixed = computed(() => scene.value.cues.some((cue) => !cue.proposed && sound.lengths.value.has(cue.assetId)));
+/** A library sound goes into the cue being edited, or becomes a new cue of this scene. */
+function useAsset(asset: AudioAssetView) {
+  sound.record();
+  const target = inspecting.value === "cue" && sound.cue.value?.kind === asset.kind
+    ? sound.cue.value
+    : sound.addCue(asset.kind, { label: asset.name.slice(0, 60) });
+  Object.assign(target, { prompt: asset.prompt, seconds: Math.round(asset.durationMs / 100) / 10, variation: 0 });
+  adoptAsset(target, asset.id);
+  library.value?.close();
+}
 onMounted(open);
 useReportToolActivity({ busy: () => busy.value, failed: () => Boolean(error.value) });
 const importer = ref<InstanceType<typeof ProductionImport>>();
@@ -66,6 +85,21 @@ function addLine() {
 const pane = ref<"scenes" | "script" | "settings">("script");
 watch([() => line.value?.id, () => scene.value.id], () => pane.value === "scenes" && (pane.value = "script"));
 watch(inspecting, (value) => value === "voice" && (pane.value = "settings"));
+// Sound editing keys work wherever the focus is, except in a text field or an open dialog, where
+// the same keys belong to the browser's own editing.
+function soundKeys(event: KeyboardEvent) {
+  if ((event.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    if (event.shiftKey) sound.redo();
+    else sound.undo();
+  } else if ((event.key === "Delete" || event.key === "Backspace") && inspecting.value === "cue" && sound.cue.value) {
+    event.preventDefault();
+    sound.removeCue(sound.cue.value);
+  }
+}
+onMounted(() => window.addEventListener("keydown", soundKeys));
+onBeforeUnmount(() => window.removeEventListener("keydown", soundKeys));
 function shortcut(event: KeyboardEvent) {
   if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || !line.value || busy.value || cooldown.value) return;
   event.preventDefault();
@@ -103,6 +137,7 @@ onBeforeUnmount(() => {
       <ProductionSidebar />
       <main class="vp-script" :aria-label="l('Script', 'អត្ថបទ')">
         <input :key="scene.id" v-model="scene.title" class="vp-quiet vp-heading" :maxlength="projectLimits.title" :aria-label="l('Scene title', 'ចំណងជើងឈុត')" />
+        <ProductionSound @library="library?.show()" @soundscape="soundscape?.show()" />
         <p v-if="!loaded" class="vp-muted">{{ l("Loading audio…", "កំពុងផ្ទុកសំឡេង…") }}</p>
         <Draggable v-model="scene.lines" item-key="id" handle=".vp-grip" :animation="150" class="vp-lines">
           <template #item="{ index }">
@@ -115,7 +150,7 @@ onBeforeUnmount(() => {
         </div>
         <button type="button" class="vp-btn" @click="addLine"><Plus :size="16" aria-hidden="true" />{{ l("Add line", "បន្ថែមឃ្លា") }}</button>
       </main>
-      <ProductionInspector />
+      <ProductionInspector @library="library?.show()" />
     </div>
 
     <!-- "studio-bar" keeps the site's floating quick-expense button clear of the controls. -->
@@ -123,7 +158,8 @@ onBeforeUnmount(() => {
       <p v-if="error" role="alert" class="vp-error">{{ error }}</p>
       <p v-if="notice" role="status" class="vp-warning">{{ notice }}</p>
       <progress v-if="task === 'generate' && progress.total" :value="progress.done" :max="progress.total" :aria-label="activity" />
-      <ProductionTimeline :seconds="seconds" @seek="player?.seek($event)" />
+      <ProductionMixer v-if="mixed" :seconds="seconds" @seek="player?.seek($event)" />
+      <ProductionTimeline v-else :seconds="seconds" @seek="player?.seek($event)" />
       <VoicePlayer ref="player" :src="playing.src" :pcm="playing.pcm" :label="activity || playing.label" autoplay @time="seconds = $event">
         <button v-if="busy" type="button" class="vp-btn" @click="cancel">{{ l("Cancel", "បោះបង់") }}</button>
         <button type="button" class="vp-btn" :disabled="!audible" @click="playScenes([scene], scene.title)">{{ l("Preview scene", "ស្ដាប់ឈុត") }}</button>
@@ -139,5 +175,7 @@ onBeforeUnmount(() => {
     </footer>
     <ProductionImport ref="importer" />
     <ProductionExport ref="exporter" />
+    <ProductionAssets ref="library" @use="useAsset" />
+    <ProductionSoundscape ref="soundscape" />
   </div>
 </template>

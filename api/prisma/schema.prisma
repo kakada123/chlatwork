@@ -249,6 +249,8 @@ model User {
   aiUsageLogs                                AiUsageLog[]
   aiVideoJobs                                AiVideoJob[]
   personalMemories                           PersonalMemory[]
+  audioAssets                                AudioAsset[]
+  audioJobs                                  AudioJob[]
   personalTasks                              PersonalTask[]
   personalReminders                          PersonalReminder[]
   foodAiRecipes                              FoodAiRecipe[]
@@ -1846,4 +1848,85 @@ model SiteAppearance {
   khmerFont String @map("khmer_font") @db.VarChar(20)
 
   @@map("site_appearance")
+}
+
+// Generated sound effects, ambience and music. The bytes live beside the row, as moment photos do:
+// the API has no object storage, and a paid result must outlive the process that bought it.
+model AudioAsset {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        String   @db.VarChar(16)
+  name        String   @db.VarChar(120)
+  prompt      String   @db.VarChar(400)
+  provider    String   @db.VarChar(32)
+  model       String   @db.VarChar(80)
+  // SHA-256 of what decides the sound. A copy made by the user carries its own value.
+  contentHash String   @map("content_hash") @db.Char(64)
+  mimeType    String   @map("mime_type") @db.VarChar(32)
+  byteSize    Int      @map("byte_size")
+  durationMs  Int      @map("duration_ms")
+  loop        Boolean  @default(false)
+  favorite    Boolean  @default(false)
+  collection  String   @default("") @db.VarChar(60)
+  license     String   @db.VarChar(200)
+  peaks       Json
+  costUsd     Decimal  @default(0) @map("cost_usd") @db.Decimal(12, 6)
+  content     Bytes
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  jobs        AudioJob[]
+
+  @@index([userId, contentHash])
+  @@index([userId, kind, createdAt(sort: Desc)])
+  @@map("audio_assets")
+}
+
+// The generation queue. Rows survive restarts, so accepted work is finished without being asked twice.
+model AudioJob {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String      @db.VarChar(16)
+  provider     String      @db.VarChar(32)
+  model        String      @db.VarChar(80)
+  contentHash  String      @map("content_hash") @db.Char(64)
+  request      Json
+  // queued, running, waiting, completed, failed or cancelled.
+  status       String      @default("queued") @db.VarChar(16)
+  priority     Int         @default(0)
+  attempts     Int         @default(0)
+  runAfter     DateTime    @default(now()) @map("run_after") @db.Timestamptz
+  errorMessage String?     @map("error_message") @db.VarChar(200)
+  costUsd      Decimal     @default(0) @map("cost_usd") @db.Decimal(12, 6)
+  assetId      String?     @map("asset_id") @db.Uuid
+  asset        AudioAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  startedAt    DateTime?   @map("started_at") @db.Timestamptz
+  completedAt  DateTime?   @map("completed_at") @db.Timestamptz
+
+  @@index([status, runAfter])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, contentHash])
+  @@map("audio_jobs")
+}
+
+// One row per request actually sent to a provider. Budgets are counted from here, so they hold
+// across restarts and across API instances.
+model AudioProviderCall {
+  id       String    @id @default(uuid()) @db.Uuid
+  provider String    @db.VarChar(32)
+  userId   String    @map("user_id") @db.Uuid
+  units    Int       @default(0)
+  costUsd  Decimal   @default(0) @map("cost_usd") @db.Decimal(12, 6)
+  // ok, failed or limited.
+  outcome  String    @default("ok") @db.VarChar(16)
+  // Set when the provider refused the call and said when to return.
+  retryAt  DateTime? @map("retry_at") @db.Timestamptz
+  at       DateTime  @default(now()) @db.Timestamptz
+
+  @@index([provider, at])
+  @@index([userId, at])
+  @@map("audio_provider_calls")
 }

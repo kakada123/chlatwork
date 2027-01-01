@@ -1,7 +1,8 @@
 /**
  * A disposable Voice Studio API for tests/e2e/voice-production.e2e.mjs. Controllers, validation, the job
- * queue, the rate limit and FFmpeg are the real ones. Only sign-in and the paid Gemini call are replaced:
- * every line becomes a tone whose length follows its text.
+ * queue, the rate limit and FFmpeg are the real ones. Only sign-in and the paid provider calls are replaced:
+ * every line and every sound becomes a tone, and the story analysis returns a fixed plan. Sound jobs and
+ * assets are kept in memory instead of the database.
  */
 import 'reflect-metadata';
 import { Controller, ExecutionContext, Get, Module, ValidationPipe } from '@nestjs/common';
@@ -13,10 +14,20 @@ import { SpeechController, SpeechService } from '../src/text-to-voice/speech';
 import { StudioController, StudioJobs } from '../src/text-to-voice/studio';
 import { GeminiStudioProvider, StudioProvider } from '../src/text-to-voice/studio-provider';
 import type { Actor, DialogueSegment } from '../src/text-to-voice/studio.dto';
+import { AudioBudget } from '../src/audio-studio/audio-budget';
+import type { AudioRequest, GenerationMode, PlanSceneInput } from '../src/audio-studio/audio-contract';
+import { AudioJobs } from '../src/audio-studio/audio-jobs.service';
+import { AudioPlanner, cleanPlan } from '../src/audio-studio/audio-plan.service';
+import { AUDIO_PROVIDERS, AudioProvider, AudioProviders } from '../src/audio-studio/audio-provider';
+import { AudioStore } from '../src/audio-studio/audio-store';
+import { AudioStudioController } from '../src/audio-studio/audio-studio.controller';
+import { MemoryAudioStore } from './audio-studio-memory';
 
 const calls: { text: string; voice: string; emotion: string }[] = [];
 const user = { id: 'e2e-user', email: null, phone: null, name: 'Tester', avatarUrl: null, role: 'USER', providers: [] };
-const config = new ConfigService({ VOICE_CONCURRENCY: '3' });
+const config = new ConfigService({ VOICE_CONCURRENCY: '3', AUDIO_WORKER_POLL_MS: '200' });
+const sounds: { kind: string; prompt: string; seconds: number }[] = [];
+const plans: string[][] = [];
 
 class ToneProvider extends GeminiStudioProvider {
   async render(_user: string, actor: Actor, segment: DialogueSegment, text: string) {
@@ -31,22 +42,92 @@ class ToneProvider extends GeminiStudioProvider {
     return pcm;
   }
 }
+/** Stands in for the paid sound services: a real WAV file whose pitch follows the kind of sound. */
+class ToneSounds extends AudioProvider {
+  readonly id = 'tones';
+  readonly label = 'Test tones';
+  readonly seconds = { sfx: { min: 0.5, max: 30 }, ambience: { min: 0.5, max: 30 }, music: { min: 3, max: 60 } };
+  readonly loops = true;
+  readonly license = 'Test tones, free to use';
+  readonly licenseUrl = 'https://example.com/terms';
+  readonly standalone = true;
+  configured() {
+    return true;
+  }
+  model() {
+    return 'tone-1';
+  }
+  costUsd(request: AudioRequest) {
+    return request.seconds * 0.002;
+  }
+  async generate(request: AudioRequest) {
+    sounds.push({ kind: request.kind, prompt: request.prompt, seconds: request.seconds });
+    await new Promise((done) => setTimeout(done, 150));
+    if (request.prompt.includes('refuse')) throw new Error('Synthetic failure');
+    const rate = 22050;
+    const samples = Math.round(request.seconds * rate);
+    const wav = Buffer.alloc(44 + samples * 2);
+    wav.write('RIFF');
+    wav.writeUInt32LE(36 + samples * 2, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(rate, 24);
+    wav.writeUInt32LE(rate * 2, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(samples * 2, 40);
+    const pitch = { sfx: 880, ambience: 110, music: 330 }[request.kind];
+    for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(12000 * Math.sin((2 * Math.PI * pitch * i) / rate)), 44 + i * 2);
+    return { bytes: wav, mimeType: 'audio/wav' };
+  }
+}
+/** The model's answer is replaced. What the API does with an answer is the real code. */
+class ScriptedPlanner extends AudioPlanner {
+  configured() {
+    return true;
+  }
+  async plan(_user: string, scenes: PlanSceneInput[], mode: GenerationMode) {
+    plans.push(scenes.map((scene) => scene.title));
+    return cleanPlan(
+      scenes.map((scene) => ({
+        id: scene.id,
+        cues: [
+          { kind: 'ambience', label: 'Rain', prompt: 'Steady rain on a tin roof', lineId: '', offsetMs: 0, seconds: 12, volume: 0.25 },
+          { kind: 'sfx', label: 'Door', prompt: 'Old wooden door creaks', lineId: scene.lines[0]?.id ?? '', offsetMs: -200, seconds: 2, volume: 0.8 },
+          { kind: 'sfx', label: 'Nowhere', prompt: 'A sound tied to no line', lineId: 'missing', offsetMs: 0, seconds: 2, volume: 0.8 },
+        ],
+      })),
+      scenes,
+      mode,
+    );
+  }
+}
 @SkipThrottle()
 @Controller()
 class TestController {
   @Get('auth/me') me() { return user; }
   @Get('feature-availability') features() { return { disabled: [] }; }
   @Get('calls') all() { return calls; }
+  @Get('sounds') made() { return { sounds, plans }; }
 }
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }])],
-  controllers: [TestController, StudioController, SpeechController],
+  controllers: [TestController, StudioController, SpeechController, AudioStudioController],
   providers: [
     { provide: ConfigService, useValue: config },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     SpeechService,
     { provide: StudioProvider, useFactory: (speech: SpeechService) => new ToneProvider(config, speech), inject: [SpeechService] },
     StudioJobs,
+    { provide: AudioStore, useClass: MemoryAudioStore },
+    { provide: AUDIO_PROVIDERS, useValue: [new ToneSounds()] },
+    AudioProviders,
+    AudioBudget,
+    AudioJobs,
+    { provide: AudioPlanner, useClass: ScriptedPlanner },
   ],
 })
 class TestModule {}
