@@ -67,7 +67,33 @@ Test it with a production build and a disposable API that replaces only sign-in 
 ```sh
 CHLATWORK_NUXT_BUILD_DIR="$PWD/.tmp/voice-production/nuxt" CHLATWORK_NITRO_OUTPUT_DIR="$PWD/.tmp/voice-production/output" npx nuxt build --preset node-server --dotenv .env.example
 node tests/e2e/voice-production.e2e.mjs
+node tests/e2e/voice-soundscape.e2e.mjs
 ```
+
+## Sound: effects, ambience, music and the mix
+
+A scene holds sound cues beside its lines. An effect is tied to a line with an offset. An ambience or music bed covers its scene and is looped locally. When consecutive scenes use the same bed it plays on unbroken. Speech providers are never asked for sound: ElevenLabs makes effects, ambience and (on a paid plan) music, and Google Lyria makes 30-second music clips. A provider is offered only when the deployment has its key and switch (`api/.env.example`). With none configured the editor still plans cues and plays library sounds, and says generation is not set up.
+
+**Storage and queue.** Run `database/updates/2026-12-31-add-audio-studio.sql` before deploying the API. Generated files are kept per account in `audio_assets` (bytes in Postgres, as moment photos are), work in `audio_jobs`, and every provider request in `audio_provider_calls`. The worker in AudioJobs polls the queue, so accepted work survives a restart. `AudioStore` is the seam for moving bytes to object storage later.
+
+**What costs a request, and what never does.**
+
+- A sound is identified by the SHA-256 of provider, model, kind, normalised prompt, length, loop and variation. The same sound is found again in any project of the account: enqueueing it returns the library asset and sends nothing. The same sound still queued is joined, not asked for twice.
+- Volume, speed and pitch, fades, timing, looping, trimming and mixing are done in the browser with the Web Audio API. Changing them never marks a cue as changed.
+- Story to Soundscape sends every new or changed scene in one analysis request. Each scene remembers a hash of what was analysed, so an unchanged scene is not sent again. Suggestions are proposals: they are neither generated nor mixed until accepted.
+- The analysis is told to repeat a prompt exactly when a sound returns. Economy and Balanced vary a repeated effect by playback speed. Only Quality asks for a second generation.
+- Before generating, the estimate endpoint returns requests, list-price cost, sounds reused from the library and money saved. It asks no provider.
+- Budgets: `AUDIO_<PROVIDER>_RPM`, `_RPD` and `_UPM` (units a minute: tokens for the analysis model) are counted from `audio_provider_calls`, so they hold across restarts and instances. A job is held as waiting before a limit would be passed. A provider's own refusal stops all dispatch to it until the time it gave. `AUDIO_DAILY_BUDGET_USD` and `AUDIO_STORAGE_MB` cap one account.
+- Failures retry after 5, 10 and 20 seconds, then fail. A refusal of the prompt fails at once.
+- Speech verification stays off unless the project turns it on.
+
+Modes set how much is generated: Economy 2 s effects, 8 s ambience, 20 s music and two cues a scene, Balanced (default) 3, 12, 30 and four, Quality 5, 22, 60 and six.
+
+**Not done:** consecutive lines are not merged into one speech request. Gemini returns one recording without timestamps, so splitting it back into lines would be a guess and subtitles would drift. Identical lines in the same voice are already recorded once.
+
+**Licence.** ElevenLabs forbids offering its output as isolated files or a library, so its sounds carry `standalone: false`: no download button, no file in the package and no path in the timeline. They are heard in the mix files only. Check the plan's commercial terms before enabling it for customers.
+
+**Export.** With sound, WAV exports are the full mix at 44.1 kHz stereo and MP3 uses the existing encoder at 24 kHz mono. Stems are `voice` and `sound`. `timeline.json` (`chlatwork-audio-timeline`) lists four tracks of clips with scene, actor and dialogue IDs, file path, start, duration, volume, fades, rate and loop, for PixiJS, Remotion, FFmpeg or a game to rebuild the mix.
 
 ## HTTP contract
 

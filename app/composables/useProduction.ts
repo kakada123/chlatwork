@@ -16,7 +16,7 @@ import {
   type Outcome,
   type Transport,
 } from "~/lib/voice-production/engine";
-import { mixScenes, normalizePeak, planAssets, takeAudio, type Mix } from "~/lib/voice-production/export";
+import { fileSlug, mixScenes, normalizePeak, planAssets, takeAudio, type Mix } from "~/lib/voice-production/export";
 import {
   addTake,
   allLines,
@@ -35,6 +35,8 @@ import {
 } from "~/lib/voice-production/project";
 import { ConflictError, loadAudio, saveAudio, saveProject } from "~/lib/voice-production/store";
 import { blankProject } from "~/lib/voice-production/templates";
+import { createProductionSound } from "~/composables/useProductionSound";
+import { timelineFile } from "~/lib/voice-production/soundscape";
 import type { VoiceActor } from "../../api/src/text-to-voice/studio-contract";
 
 const ROOT = "/api/text-to-voice/v2/";
@@ -60,6 +62,11 @@ export const analyzeScript = async (original: string) =>
   (await request("analyze", { original, mode: "multi" })).json();
 
 export type Playing = { src: string; pcm?: Blob; label: string; mix?: Mix; scene?: string };
+/** Stems of a production with sound: the dialogue alone, and everything else together. */
+const STEMS = [
+  { name: "voice", tracks: ["voice"] },
+  { name: "sound", tracks: ["sfx", "ambience", "music"] },
+] as const;
 
 /** One open project: its edits, saving, generation and playback. */
 export function createProduction(initial: Project) {
@@ -72,7 +79,7 @@ export function createProduction(initial: Project) {
   const sceneId = ref(allScenes(initial)[0]?.id ?? "");
   const lineId = ref("");
   const memberId = ref(initial.cast[0]?.id ?? "");
-  const inspecting = ref<"line" | "voice">("line");
+  const inspecting = ref<"line" | "voice" | "cue">("line");
   const scene = computed(
     () => allScenes(project.value).find((entry) => entry.id === sceneId.value) ?? allScenes(project.value)[0]!,
   );
@@ -85,6 +92,8 @@ export function createProduction(initial: Project) {
     memberId.value = next.actorId;
     inspecting.value = "line";
   }
+
+  const sound = createProductionSound({ project, scene, audio, inspecting, l });
 
   // ---- Saving ----
   const saving = ref<"saved" | "saving" | "failed" | "conflict">("saved");
@@ -142,6 +151,11 @@ export function createProduction(initial: Project) {
     release();
     playing.value = { src: URL.createObjectURL(recording([pcm], 0)), pcm, label, ...extra };
   }
+  /** Plays a file by address, such as a library sound. */
+  function listen(src: string, label: string) {
+    release();
+    playing.value = { src, label };
+  }
   function lineLabel(entry: DialogueLine) {
     return project.value.cast.find((actor) => actor.id === entry.actorId)?.name ?? "";
   }
@@ -159,7 +173,14 @@ export function createProduction(initial: Project) {
     notice.value = mix.skipped
       ? l(`${mix.skipped} lines have no current audio and were skipped.`, `${mix.skipped} ឃ្លាមិនទាន់មានសំឡេងថ្មី ហើយត្រូវបានរំលង។`)
       : "";
-    play(mix.pcm, label, { mix, scene: scenes.length === 1 ? scenes[0]!.id : undefined });
+    const extra = { mix, scene: scenes.length === 1 ? scenes[0]!.id : undefined };
+    if (!sound.hasSound(scenes)) return play(mix.pcm, label, extra);
+    // With sound the scene is mixed first. Nothing is requested: every part is already here.
+    return perform("preview", async () => {
+      const { file } = await sound.wav(scenes);
+      release();
+      playing.value = { src: URL.createObjectURL(file), label, ...extra };
+    });
   }
 
   // ---- Generation ----
@@ -364,11 +385,35 @@ export function createProduction(initial: Project) {
   const root = () => planAssets(project.value, new Map()).root;
   const finish = async (mix: Mix) => (project.value.export.normalize ? normalizePeak(mix.pcm) : mix.pcm);
 
+  /** The file for these scenes: dialogue alone, or the full mix once the scenes have sound. */
+  async function sceneFile(scenes: Scene[], signal: AbortSignal) {
+    if (!sound.hasSound(scenes)) return encode(await finish(mixScenes(project.value, scenes, audio)), signal);
+    return project.value.export.format === "mp3" ? encode(await sound.pcm(scenes), signal) : (await sound.wav(scenes)).file;
+  }
   const exportScenes = (scenes: Scene[], name: string) =>
     perform("export", async (signal) => {
-      const mix = mixScenes(project.value, scenes, audio);
-      if (mix.rows.length)
-        download(await encode(await finish(mix), signal), `${root()}-${name}.${project.value.export.format}`);
+      if (mixScenes(project.value, scenes, audio).rows.length)
+        download(await sceneFile(scenes, signal), `${root()}-${name}.${project.value.export.format}`);
+    });
+  /** Where each clip's file sits in the package. A sound that may not be handed over alone has none. */
+  function clipPaths(plan: ReturnType<typeof planAssets>) {
+    const paths = new Map<string, string>();
+    const lines = new Map(allLines(project.value).map((entry) => [entry.dialogueId, entry.id]));
+    for (const chapter of plan.manifest.chapters as { scenes: { lines: { id: string; file: string | null }[] }[] }[])
+      for (const entry of chapter.scenes.flatMap((item) => item.lines))
+        if (entry.file && lines.has(entry.id)) paths.set(lines.get(entry.id)!, entry.file);
+    const sounds = [...sound.studio.assets.value.values()].filter((asset) => asset.standalone);
+    for (const asset of sounds) paths.set(asset.id, `sounds/${asset.kind}/${fileSlug(asset.name, asset.kind)}-${asset.id.slice(0, 8)}.mp3`);
+    return paths;
+  }
+  const exportTimeline = () => {
+    const scenes = allScenes(project.value);
+    download(jsonFile(timelineFile(project.value, sound.timeline(scenes).timeline, clipPaths(planAssets(project.value, audio)))), root() + "-timeline.json");
+  };
+  const exportStems = () =>
+    perform("export", async () => {
+      const scenes = allScenes(project.value);
+      for (const stem of STEMS) download((await sound.wav(scenes, stem.tracks)).file, `${root()}-${stem.name}.wav`);
     });
   const exportLine = (entry: DialogueLine) =>
     perform("export", async (signal) => {
@@ -383,15 +428,24 @@ export function createProduction(initial: Project) {
       const { Zip, ZipPassThrough } = await import("fflate");
       const plan = planAssets(project.value, audio);
       const whole = mixScenes(project.value, allScenes(project.value), audio);
+      const scenes = allScenes(project.value);
+      const built = sound.timeline(scenes).timeline;
+      const paths = clipPaths(plan);
+      const used = new Set(built.clips.flatMap((clip) => (clip.assetId && paths.has(clip.assetId) ? [clip.assetId] : [])));
       const files: [string, () => Blob | Promise<Blob>][] = [
         ["manifest.json", () => jsonFile(plan.manifest)],
+        ["timeline.json", () => jsonFile(timelineFile(project.value, built, paths))],
         ["subtitles.srt", () => textFile(whole.srt)],
         ["project.json", () => jsonFile(portableProject(project.value))],
-        [`full.${project.value.export.format}`, async () => encode(await finish(whole), signal)],
+        [`full.${project.value.export.format}`, () => sceneFile(scenes, signal)],
+        ...(sound.hasSound(scenes)
+          ? STEMS.map(({ name, tracks }) => [`stems/${name}.wav`, async () => (await sound.wav(scenes, tracks)).file] as [string, () => Promise<Blob>])
+          : []),
+        ...[...used].map((id) => [paths.get(id)!, async () => (await fetch(sound.studio.url(id))).blob()] as [string, () => Promise<Blob>]),
         ...plan.clips.map(({ path, pcm }) => [path, () => encode(pcm, signal)] as [string, () => Promise<Blob>]),
         ...plan.scenes.map(
           ({ path, scene: entry }) =>
-            [path, async () => encode(await finish(mixScenes(project.value, [entry], audio)), signal)] as [string, () => Promise<Blob>],
+            [path, () => sceneFile([entry], signal)] as [string, () => Promise<Blob>],
         ),
       ];
       progress.total = files.length;
@@ -428,11 +482,13 @@ export function createProduction(initial: Project) {
       error.value = l("Saved audio could not be read.", "មិនអាចអានសំឡេងដែលបានរក្សាទុកទេ។");
     }
     loaded.value = true;
+    void sound.open();
     await recover();
   }
   async function close() {
     // A running job is remembered in the project and collected when it is opened again.
     closed = true;
+    sound.close();
     clearInterval(ticker);
     window.removeEventListener("pagehide", flush);
     document.removeEventListener("visibilitychange", hidden);
@@ -442,9 +498,10 @@ export function createProduction(initial: Project) {
   }
 
   return {
+    sound, exportTimeline, exportStems,
     l, project, audio, loaded, scene, sceneId, line, lineId, member, memberId, inspecting, selectLine,
     saving, save, open, close,
-    playing, play, playTake, playable, playScenes,
+    playing, play, listen, playTake, playable, playScenes,
     task, busy, progress, error, notice, cooldown, generate, cancel, previewVoice,
     exportScenes, exportLine, exportSubtitles, exportProject, exportPackage,
   };

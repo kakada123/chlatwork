@@ -6,6 +6,7 @@ import {
   type VoiceActor,
 } from "../../../api/src/text-to-voice/studio-contract.ts";
 import { presetProblems, type PresetLimits } from "../voice-characters.ts";
+import { parseCues, parseSound, type SoundCue, type SoundSettings } from "./soundscape.ts";
 
 export type ProductionKind = "story" | "game" | "podcast";
 export const productionKinds: readonly ProductionKind[] = ["story", "game", "podcast"];
@@ -53,7 +54,15 @@ export interface DialogueLine {
   eventKey: string;
   next: string[];
 }
-export interface Scene { id: string; title: string; lines: DialogueLine[] }
+export interface Scene {
+  id: string;
+  title: string;
+  lines: DialogueLine[];
+  /** Sound effects, ambience and music around the dialogue. */
+  cues: SoundCue[];
+  /** What the sound analysis last read here, so an unchanged scene is not analysed again. */
+  planKey: string;
+}
 export interface Chapter { id: string; title: string; scenes: Scene[] }
 export interface Pronunciation { word: string; reading: string }
 export interface ExportSettings {
@@ -82,6 +91,7 @@ export interface Project {
   compress: boolean;
   verify: boolean;
   export: ExportSettings;
+  sound: SoundSettings;
   nextDialogueNumber: number;
   job?: PendingJob;
 }
@@ -171,7 +181,7 @@ export function newDialogueId(project: Project) {
     if (!used.has(id)) return id;
   }
 }
-export const createScene = (title: string): Scene => ({ id: uid(), title, lines: [] });
+export const createScene = (title: string): Scene => ({ id: uid(), title, lines: [], cues: [], planKey: "" });
 export const createChapter = (title: string, scenes: Scene[]): Chapter => ({ id: uid(), title, scenes });
 
 export function createProject(owner: string, kind: ProductionKind, title: string): Project {
@@ -191,6 +201,7 @@ export function createProject(owner: string, kind: ProductionKind, title: string
     compress: false,
     verify: false,
     export: { format: "wav", lineGapMs: 250, sceneGapMs: 1000, normalize: false, speakerNames: false },
+    sound: parseSound(undefined),
     nextDialogueNumber: 1,
   };
 }
@@ -397,12 +408,18 @@ function parseCurrent(raw: Raw, owner: string): Project {
   project.chapters = objects(raw.chapters).map((chapter, i) => ({
     id: idOf(chapter.id),
     title: text(chapter.title, projectLimits.title) || String(i + 1),
-    scenes: objects(chapter.scenes).map((scene, j) => ({
-      id: idOf(scene.id),
-      title: text(scene.title, projectLimits.title) || String(j + 1),
-      lines: objects(scene.lines).map((line) => parseLine(project, line)),
-    })),
+    scenes: objects(chapter.scenes).map((scene, j) => {
+      const lines = objects(scene.lines).map((line) => parseLine(project, line));
+      return {
+        id: idOf(scene.id),
+        title: text(scene.title, projectLimits.title) || String(j + 1),
+        lines,
+        cues: parseCues(scene.cues, new Set(lines.map((line) => line.id))),
+        planKey: text(scene.planKey, projectLimits.key),
+      };
+    }),
   }));
+  project.sound = parseSound(raw.sound);
   if (isObject(raw.job) && /^[a-f0-9]{64}$/.test(String(raw.job.id)))
     project.job = {
       id: raw.job.id as string,
@@ -473,7 +490,10 @@ export function parseProject(raw: unknown, owner: string, title = "Untitled"): P
 export function portableProject(project: Project) {
   const { owner: _owner, revision: _revision, job: _job, ...shared } = JSON.parse(JSON.stringify(project)) as Project;
   for (const chapter of shared.chapters)
-    for (const scene of chapter.scenes)
+    for (const scene of chapter.scenes) {
       for (const line of scene.lines) Object.assign(line, { takes: [], takeId: "", approvedKey: "", error: "" });
+      // Library sounds belong to an account. Elsewhere the cue keeps its description and is generated again.
+      for (const cue of scene.cues) Object.assign(cue, { assetId: "", assetKey: "", jobId: "", error: "" });
+    }
   return shared;
 }

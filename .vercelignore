@@ -9,4 +9,7 @@
 !/api/src/text-to-voice/
 /api/src/text-to-voice/*
 !/api/src/text-to-voice/studio-contract.ts
+!/api/src/audio-studio/
+/api/src/audio-studio/*
+!/api/src/audio-studio/audio-contract.ts
 /.tmp/

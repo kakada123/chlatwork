@@ -27,6 +27,7 @@ import { FoodModule } from './food/food.module';
 import { RosterModule } from './roster/roster.module';
 import { PrepHubModule } from './prephub/prephub.module';
 import { WorkTasksModule } from './work-tasks/work-tasks.module';
+import { AudioStudioModule } from './audio-studio/audio-studio.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { WorkTasksModule } from './work-tasks/work-tasks.module';
     RosterModule,
     PrepHubModule,
     WorkTasksModule,
+    AudioStudioModule,
   ],
   controllers: [SpeechController, StudioController],
   providers: [
